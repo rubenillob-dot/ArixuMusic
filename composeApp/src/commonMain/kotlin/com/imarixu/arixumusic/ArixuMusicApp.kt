@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -39,9 +40,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
-import com.imarixu.arixumusic.domain.catalog.CatalogSearchFilter
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.model.Playlist
+import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.domain.repository.CatalogLoadState
 import com.imarixu.arixumusic.ui.components.BottomNavBar
@@ -52,14 +53,18 @@ import com.imarixu.arixumusic.ui.screens.HomeScreen
 import com.imarixu.arixumusic.ui.screens.LibraryScreen
 import com.imarixu.arixumusic.ui.screens.NowPlayingScreen
 import com.imarixu.arixumusic.ui.screens.PlaylistDetailScreen
+import com.imarixu.arixumusic.ui.state.CatalogUiModel
+import com.imarixu.arixumusic.ui.state.ExploreFilterState
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import com.imarixu.arixumusic.ui.theme.ArixuTheme
-import com.imarixu.arixumusic.ui.theme.parseAccentHex
 import kotlinx.coroutines.launch
 
 /**
- * Raíz compartida de ArixuMusic con catálogo remoto Ktor + caché offline,
- * navegación de 3 pestañas, `MiniPlayerBar` persistente y `NowPlayingScreen`.
+ * Raíz compartida de ArixuMusic optimizada para evitar recomposiciones globales:
+ * - Solo observa [PlayerManager.metaState] (baja frecuencia) y delega [PlayerManager.progressState]
+ *   exclusivamente a los composables hoja de progreso en `MiniPlayerBar` y `NowPlayingScreen`.
+ * - Precalcula [CatalogUiModel] una sola vez por catálogo descargado.
+ * - Preserva [ExploreFilterState] y el `LazyListState` de cada pestaña al cambiar entre vistas.
  */
 @Composable
 fun ArixuMusicApp(
@@ -67,7 +72,7 @@ fun ArixuMusicApp(
     catalogRepository: RemoteCatalogRepository,
     libraryManager: LibraryManager,
 ) {
-    val playerState by playerManager.state.collectAsState()
+    val playbackMeta by playerManager.metaState.collectAsState()
     val libraryState by libraryManager.state.collectAsState()
     val catalogLoadState by catalogRepository.state.collectAsState()
     val coroutineScope = rememberCoroutineScope()
@@ -76,28 +81,93 @@ fun ArixuMusicApp(
     var openedPlaylist by remember { mutableStateOf<Playlist?>(null) }
     var isNowPlayingOpen by remember { mutableStateOf(false) }
 
-    // Estado de búsqueda y filtros persistente entre cambios de pestaña
-    var exploreQuery by remember { mutableStateOf("") }
-    var exploreEraId by remember { mutableStateOf<String?>(null) }
-    var exploreStyle by remember { mutableStateOf<String?>(null) }
+    // Estados de scroll y filtros retenidos al cambiar de pestaña sin recomponer la raíz
+    val exploreFilterState = remember { ExploreFilterState() }
+    val homeListState = rememberLazyListState()
+    val exploreListState = rememberLazyListState()
+    val libraryListState = rememberLazyListState()
 
     LaunchedEffect(catalogRepository) {
         catalogRepository.loadCatalog()
     }
 
-    // Guarda automáticamente cada pista reproducida en el historial reciente persistido
-    LaunchedEffect(playerState.currentTrack?.id) {
-        playerState.currentTrack?.id?.let { trackId ->
+    LaunchedEffect(playbackMeta.currentTrack?.id) {
+        playbackMeta.currentTrack?.id?.let { trackId ->
             libraryManager.recordPlayedTrack(trackId)
         }
     }
 
     val loadedCatalog = (catalogLoadState as? CatalogLoadState.Success)?.catalog
-    val erasById = remember(loadedCatalog) {
-        loadedCatalog?.eras?.associateBy { it.id }.orEmpty()
+    val catalogUi = remember(loadedCatalog) {
+        loadedCatalog?.let(CatalogUiModel::from)
     }
-    val activeTrackEra = playerState.currentTrack?.let { erasById[it.eraId] }
-    val activeAccentColor = parseAccentHex(activeTrackEra?.accentHex)
+    val activeTrackEra = playbackMeta.currentTrack?.let { catalogUi?.erasById?.get(it.eraId) }
+    val activeAccentColor = catalogUi?.accentForEra(playbackMeta.currentTrack?.eraId)
+        ?: ArixuColors.AccentDefault
+
+    // Callbacks estables memorizados para favorecer el skipping de hijos en recomposición
+    val onPlayTrackInContext = remember<(List<Track>, Int) -> Unit>(playerManager) {
+        { tracks, index -> playerManager.playQueue(tracks, startIndex = index) }
+    }
+    val onPlayPlaylist = remember<(Playlist) -> Unit>(playerManager, catalogUi) {
+        { playlist ->
+            val tracks = catalogUi?.tracksForPlaylist(playlist.id).orEmpty()
+            if (tracks.isNotEmpty()) {
+                playerManager.playQueue(tracks, startIndex = 0)
+            }
+        }
+    }
+    val onToggleFavoriteTrack = remember<(String) -> Unit>(libraryManager) {
+        libraryManager::toggleFavoriteTrack
+    }
+    val onToggleSavedPlaylist = remember<(String) -> Unit>(libraryManager) {
+        libraryManager::toggleSavedPlaylist
+    }
+    val onOpenPlaylist = remember<(Playlist) -> Unit> {
+        { playlist -> openedPlaylist = playlist }
+    }
+    val onClosePlaylist = remember<() -> Unit> {
+        { openedPlaylist = null }
+    }
+    val onSelectTab = remember<(MainTab) -> Unit> {
+        { tab ->
+            selectedTab = tab
+            openedPlaylist = null
+        }
+    }
+    val onTogglePlayPause = remember<() -> Unit>(playerManager) {
+        playerManager::togglePlayPause
+    }
+    val onNextTrack = remember<() -> Unit>(playerManager) {
+        { playerManager.next(fromTrackEnd = false) }
+    }
+    val onPreviousTrack = remember<() -> Unit>(playerManager) {
+        playerManager::previous
+    }
+    val onToggleShuffle = remember<() -> Unit>(playerManager) {
+        playerManager::toggleShuffle
+    }
+    val onCycleRepeatMode = remember<() -> Unit>(playerManager) {
+        playerManager::cycleRepeatMode
+    }
+    val onSeekTo = remember<(Long) -> Unit>(playerManager) {
+        playerManager::seekTo
+    }
+    val onDismissError = remember<() -> Unit>(playerManager) {
+        playerManager::clearError
+    }
+    val onOpenNowPlaying = remember<() -> Unit> {
+        { isNowPlayingOpen = true }
+    }
+    val onCollapseNowPlaying = remember<() -> Unit> {
+        { isNowPlayingOpen = false }
+    }
+    val onRetryCatalog = remember<() -> Unit>(catalogRepository, coroutineScope) {
+        { coroutineScope.launch { catalogRepository.retry() } }
+    }
+    val onLoadDemoCatalog = remember<() -> Unit>(catalogRepository, coroutineScope) {
+        { coroutineScope.launch { catalogRepository.loadDemoCatalog() } }
+    }
 
     ArixuTheme {
         Box(
@@ -113,21 +183,19 @@ fun ArixuMusicApp(
                 containerColor = ArixuColors.Background,
                 bottomBar = {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        if (playerState.hasActiveTrack) {
+                        if (playbackMeta.hasActiveTrack) {
                             MiniPlayerBar(
-                                playerState = playerState,
+                                playbackMeta = playbackMeta,
+                                progressStateFlow = playerManager.progressState,
                                 accentColor = activeAccentColor,
-                                onTogglePlayPause = playerManager::togglePlayPause,
-                                onOpenNowPlaying = { isNowPlayingOpen = true },
+                                onTogglePlayPause = onTogglePlayPause,
+                                onOpenNowPlaying = onOpenNowPlaying,
                             )
                         }
                         BottomNavBar(
                             selectedTab = selectedTab,
                             accentColor = activeAccentColor,
-                            onSelectTab = { tab ->
-                                selectedTab = tab
-                                openedPlaylist = null
-                            },
+                            onSelectTab = onSelectTab,
                         )
                     }
                 },
@@ -145,102 +213,78 @@ fun ArixuMusicApp(
                     is CatalogLoadState.Error -> {
                         CatalogErrorView(
                             message = state.message,
-                            onRetry = {
-                                coroutineScope.launch { catalogRepository.retry() }
-                            },
-                            onLoadDemo = {
-                                coroutineScope.launch { catalogRepository.loadDemoCatalog() }
-                            },
+                            onRetry = onRetryCatalog,
+                            onLoadDemo = onLoadDemoCatalog,
                             modifier = contentModifier,
                         )
                     }
 
                     is CatalogLoadState.Success -> {
-                        val catalog = state.catalog
+                        val readyCatalogUi = catalogUi ?: return@Scaffold
+                        val activeTrackId = playbackMeta.currentTrack?.id
+                        val isPlaying = playbackMeta.isPlaying
+
                         Column(modifier = contentModifier) {
                             state.syncWarning?.let { warning ->
                                 OfflineSyncBanner(
                                     message = warning,
-                                    onRetry = {
-                                        coroutineScope.launch { catalogRepository.retry() }
-                                    },
+                                    onRetry = onRetryCatalog,
                                 )
                             }
 
                             val activePlaylistDetail = openedPlaylist
                             if (activePlaylistDetail != null) {
                                 PlaylistDetailScreen(
-                                    catalog = catalog,
+                                    catalogUi = readyCatalogUi,
                                     playlist = activePlaylistDetail,
-                                    playerState = playerState,
+                                    currentTrackId = activeTrackId,
+                                    isPlaying = isPlaying,
                                     libraryState = libraryState,
-                                    onBack = { openedPlaylist = null },
-                                    onPlayTrackInContext = { tracks, index ->
-                                        playerManager.playQueue(tracks, startIndex = index)
-                                    },
-                                    onToggleFavoriteTrack = libraryManager::toggleFavoriteTrack,
-                                    onToggleSavedPlaylist = libraryManager::toggleSavedPlaylist,
+                                    onBack = onClosePlaylist,
+                                    onPlayTrackInContext = onPlayTrackInContext,
+                                    onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                    onToggleSavedPlaylist = onToggleSavedPlaylist,
                                     modifier = Modifier.weight(1f),
                                 )
                             } else {
                                 when (selectedTab) {
                                     MainTab.HOME -> HomeScreen(
-                                        catalog = catalog,
-                                        playerState = playerState,
+                                        catalogUi = readyCatalogUi,
+                                        currentTrackId = activeTrackId,
+                                        isPlaying = isPlaying,
                                         libraryState = libraryState,
-                                        onPlayTrackInContext = { tracks, index ->
-                                            playerManager.playQueue(tracks, startIndex = index)
-                                        },
-                                        onOpenPlaylist = { playlist -> openedPlaylist = playlist },
-                                        onPlayPlaylist = { playlist ->
-                                            val tracks = CatalogSearchFilter.resolvePlaylistTracks(catalog, playlist)
-                                            if (tracks.isNotEmpty()) {
-                                                playerManager.playQueue(tracks, startIndex = 0)
-                                            }
-                                        },
-                                        onToggleFavoriteTrack = libraryManager::toggleFavoriteTrack,
-                                        onToggleSavedPlaylist = libraryManager::toggleSavedPlaylist,
+                                        listState = homeListState,
+                                        onPlayTrackInContext = onPlayTrackInContext,
+                                        onOpenPlaylist = onOpenPlaylist,
+                                        onPlayPlaylist = onPlayPlaylist,
+                                        onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                        onToggleSavedPlaylist = onToggleSavedPlaylist,
                                         modifier = Modifier.weight(1f),
                                     )
 
                                     MainTab.EXPLORE -> ExploreScreen(
-                                        catalog = catalog,
-                                        query = exploreQuery,
-                                        selectedEraId = exploreEraId,
-                                        selectedStyle = exploreStyle,
-                                        playerState = playerState,
+                                        catalogUi = readyCatalogUi,
+                                        filterState = exploreFilterState,
+                                        currentTrackId = activeTrackId,
+                                        isPlaying = isPlaying,
                                         libraryState = libraryState,
-                                        onQueryChange = { exploreQuery = it },
-                                        onSelectEra = { exploreEraId = it },
-                                        onSelectStyle = { exploreStyle = it },
-                                        onClearFilters = {
-                                            exploreQuery = ""
-                                            exploreEraId = null
-                                            exploreStyle = null
-                                        },
-                                        onPlayTrackInContext = { tracks, index ->
-                                            playerManager.playQueue(tracks, startIndex = index)
-                                        },
-                                        onToggleFavoriteTrack = libraryManager::toggleFavoriteTrack,
+                                        listState = exploreListState,
+                                        onPlayTrackInContext = onPlayTrackInContext,
+                                        onToggleFavoriteTrack = onToggleFavoriteTrack,
                                         modifier = Modifier.weight(1f),
                                     )
 
                                     MainTab.LIBRARY -> LibraryScreen(
-                                        catalog = catalog,
-                                        playerState = playerState,
+                                        catalogUi = readyCatalogUi,
+                                        currentTrackId = activeTrackId,
+                                        isPlaying = isPlaying,
                                         libraryState = libraryState,
-                                        onPlayTrackInContext = { tracks, index ->
-                                            playerManager.playQueue(tracks, startIndex = index)
-                                        },
-                                        onOpenPlaylist = { playlist -> openedPlaylist = playlist },
-                                        onPlayPlaylist = { playlist ->
-                                            val tracks = CatalogSearchFilter.resolvePlaylistTracks(catalog, playlist)
-                                            if (tracks.isNotEmpty()) {
-                                                playerManager.playQueue(tracks, startIndex = 0)
-                                            }
-                                        },
-                                        onToggleFavoriteTrack = libraryManager::toggleFavoriteTrack,
-                                        onToggleSavedPlaylist = libraryManager::toggleSavedPlaylist,
+                                        listState = libraryListState,
+                                        onPlayTrackInContext = onPlayTrackInContext,
+                                        onOpenPlaylist = onOpenPlaylist,
+                                        onPlayPlaylist = onPlayPlaylist,
+                                        onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                        onToggleSavedPlaylist = onToggleSavedPlaylist,
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
@@ -250,27 +294,30 @@ fun ArixuMusicApp(
                 }
             }
 
-            // Pantalla expandida NowPlaying superpuesta sin desmontar la navegación ni cortar audio
             AnimatedVisibility(
-                visible = isNowPlayingOpen && playerState.hasActiveTrack,
+                visible = isNowPlayingOpen && playbackMeta.hasActiveTrack,
                 enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
                 exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(),
             ) {
-                val activeTrack = playerState.currentTrack
+                val activeTrack = playbackMeta.currentTrack
                 if (activeTrack != null) {
+                    val onToggleCurrentFavorite = remember(libraryManager, activeTrack.id) {
+                        { libraryManager.toggleFavoriteTrack(activeTrack.id) }
+                    }
                     NowPlayingScreen(
-                        playerState = playerState,
+                        playbackMeta = playbackMeta,
+                        progressStateFlow = playerManager.progressState,
                         era = activeTrackEra,
                         isFavorite = activeTrack.id in libraryState.favoriteTrackIds,
-                        onCollapse = { isNowPlayingOpen = false },
-                        onToggleFavorite = { libraryManager.toggleFavoriteTrack(activeTrack.id) },
-                        onTogglePlayPause = playerManager::togglePlayPause,
-                        onNext = { playerManager.next(fromTrackEnd = false) },
-                        onPrevious = playerManager::previous,
-                        onToggleShuffle = playerManager::toggleShuffle,
-                        onCycleRepeatMode = playerManager::cycleRepeatMode,
-                        onSeekTo = playerManager::seekTo,
-                        onDismissError = playerManager::clearError,
+                        onCollapse = onCollapseNowPlaying,
+                        onToggleFavorite = onToggleCurrentFavorite,
+                        onTogglePlayPause = onTogglePlayPause,
+                        onNext = onNextTrack,
+                        onPrevious = onPreviousTrack,
+                        onToggleShuffle = onToggleShuffle,
+                        onCycleRepeatMode = onCycleRepeatMode,
+                        onSeekTo = onSeekTo,
+                        onDismissError = onDismissError,
                     )
                 }
             }

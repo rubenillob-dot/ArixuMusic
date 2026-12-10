@@ -3,6 +3,7 @@ package com.imarixu.arixumusic.domain.player
 import com.imarixu.arixumusic.data.repository.MockCatalogRepository
 import com.imarixu.arixumusic.domain.model.RepeatMode
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
@@ -223,5 +224,42 @@ class PlayerManagerTest {
 
         manager.dispose()
         assertTrue(controller.isDisposed)
+    }
+
+    @Test
+    fun progressTicksUpdateProgressStateWithoutReEmittingMetaState() = runTest {
+        val tracks = repository.getCatalog().tracks.take(2)
+        val controller = FakeAudioPlayerController()
+        val manager = PlayerManager(controller = controller, scope = backgroundScope)
+
+        manager.playQueue(tracks, startIndex = 0)
+        runCurrent()
+
+        var metaEmissions = 0
+        var progressEmissions = 0
+
+        val metaJob = backgroundScope.launch {
+            manager.metaState.collect { metaEmissions++ }
+        }
+        val progressJob = backgroundScope.launch {
+            manager.progressState.collect { progressEmissions++ }
+        }
+        runCurrent()
+
+        val initialMetaEmissions = metaEmissions
+        val initialProgressEmissions = progressEmissions
+
+        listOf(1_000L, 2_000L, 3_000L, 4_000L, 5_000L).forEach { position ->
+            controller.emitProgress(position)
+            runCurrent()
+        }
+
+        // Los ticks de tiempo solo deben actualizar progressState, nunca metaState
+        assertEquals(initialMetaEmissions, metaEmissions)
+        assertEquals(initialProgressEmissions + 5, progressEmissions)
+        assertEquals(5_000L, manager.progressState.value.progressMs)
+
+        metaJob.cancel()
+        progressJob.cancel()
     }
 }

@@ -29,6 +29,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,22 +43,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.domain.model.Era
-import com.imarixu.arixumusic.domain.model.PlayerState
+import com.imarixu.arixumusic.domain.model.PlaybackMetaState
+import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.CoverArtwork
-import com.imarixu.arixumusic.ui.components.formatTimeMs
+import com.imarixu.arixumusic.ui.components.formatTimeSeconds
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import com.imarixu.arixumusic.ui.theme.parseAccentHex
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Pantalla expandida del reproductor con controles completos, barra interactiva de progreso,
  * ficha de lore/meme del directo (`loreNote`) y letra (`lyrics`).
+ *
+ * Aísla la colección de [progressStateFlow] en [NowPlayingProgressSection] para que portada,
+ * metadatos, controles, lore y letra permanezcan intactos durante los ticks de tiempo.
  */
 @Composable
 fun NowPlayingScreen(
-    playerState: PlayerState,
+    playbackMeta: PlaybackMetaState,
+    progressStateFlow: StateFlow<PlaybackProgressState>,
     era: Era?,
     isFavorite: Boolean,
     onCollapse: () -> Unit,
@@ -71,32 +78,23 @@ fun NowPlayingScreen(
     onDismissError: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val track = playerState.currentTrack ?: return
-    val accentColor = parseAccentHex(era?.accentHex)
-    val scrollState = rememberScrollState()
-
-    var isScrubbing by remember(track.id) { mutableStateOf(false) }
-    var scrubbingFraction by remember(track.id) { mutableStateOf(0f) }
-
-    val displayedFraction = if (isScrubbing) scrubbingFraction else playerState.progressFraction
-    val displayedProgressMs = if (isScrubbing) {
-        (scrubbingFraction * playerState.durationMs).toLong()
-    } else {
-        playerState.progressMs
+    val track = playbackMeta.currentTrack ?: return
+    val accentColor = remember(era?.accentHex) { parseAccentHex(era?.accentHex) }
+    val backgroundBrush = remember(accentColor) {
+        Brush.verticalGradient(
+            colors = listOf(
+                accentColor.copy(alpha = 0.26f),
+                ArixuColors.Background,
+                ArixuColors.Background,
+            ),
+        )
     }
+    val scrollState = rememberScrollState()
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        accentColor.copy(alpha = 0.26f),
-                        ArixuColors.Background,
-                        ArixuColors.Background,
-                    ),
-                ),
-            )
+            .background(brush = backgroundBrush)
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentAlignment = Alignment.TopCenter,
@@ -110,7 +108,6 @@ fun NowPlayingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            // Cabecera con botón de colapsar, Era y favorito
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -148,23 +145,20 @@ fun NowPlayingScreen(
                 }
             }
 
-            // Portada principal
             CoverArtwork(
                 title = track.title,
                 accentColor = accentColor,
                 size = 240.dp,
                 cornerRadius = 28.dp,
-                isPlayingIndicator = playerState.isPlaying,
+                isPlayingIndicator = playbackMeta.isPlaying,
             )
 
-            // Título, créditos y metadatos
             TrackMetadataHeader(
                 track = track,
                 accentColor = accentColor,
             )
 
-            // Banner de error no intrusivo si ocurre algún fallo de audio
-            playerState.errorMessage?.let { errorMsg ->
+            playbackMeta.errorMessage?.let { errorMsg ->
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
@@ -199,47 +193,16 @@ fun NowPlayingScreen(
                 }
             }
 
-            // Progreso y scrubbing
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Slider(
-                    value = displayedFraction.coerceIn(0f, 1f),
-                    onValueChange = { fraction ->
-                        isScrubbing = true
-                        scrubbingFraction = fraction
-                    },
-                    onValueChangeFinished = {
-                        val targetMs = (scrubbingFraction * playerState.durationMs).toLong()
-                        isScrubbing = false
-                        onSeekTo(targetMs)
-                    },
-                    colors = SliderDefaults.colors(
-                        thumbColor = accentColor,
-                        activeTrackColor = accentColor,
-                        inactiveTrackColor = ArixuColors.SurfaceHighlight,
-                    ),
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = formatTimeMs(displayedProgressMs),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ArixuColors.TextSecondary,
-                    )
-                    Text(
-                        text = formatTimeMs(playerState.durationMs),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = ArixuColors.TextSecondary,
-                    )
-                }
-            }
+            // Único bloque que observa el progreso de alta frecuencia
+            NowPlayingProgressSection(
+                trackId = track.id,
+                progressStateFlow = progressStateFlow,
+                accentColor = accentColor,
+                onSeekTo = onSeekTo,
+            )
 
-            // Controles de reproducción completos
             TransportControlsRow(
-                playerState = playerState,
+                playbackMeta = playbackMeta,
                 accentColor = accentColor,
                 onToggleShuffle = onToggleShuffle,
                 onPrevious = onPrevious,
@@ -248,7 +211,6 @@ fun NowPlayingScreen(
                 onCycleRepeatMode = onCycleRepeatMode,
             )
 
-            // Ficha con historia / meme del directo (loreNote)
             track.loreNote?.takeIf { it.isNotBlank() }?.let { lore ->
                 LoreNoteCard(
                     loreNote = lore,
@@ -257,7 +219,6 @@ fun NowPlayingScreen(
                 )
             }
 
-            // Tarjeta de letra (lyrics)
             LyricsCard(
                 lyrics = track.lyrics,
                 accentColor = accentColor,
@@ -269,12 +230,76 @@ fun NowPlayingScreen(
 }
 
 @Composable
+private fun NowPlayingProgressSection(
+    trackId: String,
+    progressStateFlow: StateFlow<PlaybackProgressState>,
+    accentColor: Color,
+    onSeekTo: (Long) -> Unit,
+) {
+    val progress by progressStateFlow.collectAsState()
+    var isScrubbing by remember(trackId) { mutableStateOf(false) }
+    var scrubbingFraction by remember(trackId) { mutableStateOf(0f) }
+
+    val displayedFraction = if (isScrubbing) scrubbingFraction else progress.progressFraction
+    val displayedProgressMs = if (isScrubbing) {
+        (scrubbingFraction * progress.durationMs).toLong()
+    } else {
+        progress.progressMs
+    }
+    val elapsedSec = (displayedProgressMs / 1_000L).toInt()
+    val totalSec = (progress.durationMs / 1_000L).toInt()
+    val elapsedText = remember(elapsedSec) { formatTimeSeconds(elapsedSec) }
+    val totalText = remember(totalSec) { formatTimeSeconds(totalSec) }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Slider(
+            value = displayedFraction.coerceIn(0f, 1f),
+            onValueChange = { fraction ->
+                isScrubbing = true
+                scrubbingFraction = fraction
+            },
+            onValueChangeFinished = {
+                val targetMs = (scrubbingFraction * progress.durationMs).toLong()
+                isScrubbing = false
+                onSeekTo(targetMs)
+            },
+            colors = SliderDefaults.colors(
+                thumbColor = accentColor,
+                activeTrackColor = accentColor,
+                inactiveTrackColor = ArixuColors.SurfaceHighlight,
+            ),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = elapsedText,
+                style = MaterialTheme.typography.labelMedium,
+                color = ArixuColors.TextSecondary,
+            )
+            Text(
+                text = totalText,
+                style = MaterialTheme.typography.labelMedium,
+                color = ArixuColors.TextSecondary,
+            )
+        }
+    }
+}
+
+@Composable
 private fun TrackMetadataHeader(
     track: Track,
     accentColor: Color,
 ) {
-    val lyricists = track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
-    val producers = track.credits.producersOrTools.joinToString(" · ")
+    val lyricists = remember(track.credits.lyricists) {
+        track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
+    }
+    val producers = remember(track.credits.producersOrTools) {
+        track.credits.producersOrTools.joinToString(" · ")
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -318,7 +343,7 @@ private fun TrackMetadataHeader(
 
 @Composable
 private fun TransportControlsRow(
-    playerState: PlayerState,
+    playbackMeta: PlaybackMetaState,
     accentColor: Color,
     onToggleShuffle: () -> Unit,
     onPrevious: () -> Unit,
@@ -326,13 +351,13 @@ private fun TransportControlsRow(
     onNext: () -> Unit,
     onCycleRepeatMode: () -> Unit,
 ) {
-    val shuffleActive = playerState.shuffleState.isEnabled
-    val repeatIcon = if (playerState.repeatMode == RepeatMode.ONE) {
+    val shuffleActive = playbackMeta.shuffleEnabled
+    val repeatIcon = if (playbackMeta.repeatMode == RepeatMode.ONE) {
         ArixuIcons.RepeatOne
     } else {
         ArixuIcons.Repeat
     }
-    val repeatActive = playerState.repeatMode != RepeatMode.OFF
+    val repeatActive = playbackMeta.repeatMode != RepeatMode.OFF
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -373,7 +398,7 @@ private fun TransportControlsRow(
             shadowElevation = 8.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                if (playerState.isBuffering) {
+                if (playbackMeta.isBuffering) {
                     CircularProgressIndicator(
                         color = ArixuColors.Background,
                         strokeWidth = 3.dp,
@@ -381,8 +406,8 @@ private fun TransportControlsRow(
                     )
                 } else {
                     Icon(
-                        imageVector = if (playerState.isPlaying) ArixuIcons.Pause else ArixuIcons.Play,
-                        contentDescription = if (playerState.isPlaying) "Pausar" else "Reproducir",
+                        imageVector = if (playbackMeta.isPlaying) ArixuIcons.Pause else ArixuIcons.Play,
+                        contentDescription = if (playbackMeta.isPlaying) "Pausar" else "Reproducir",
                         tint = ArixuColors.Background,
                         modifier = Modifier.size(34.dp),
                     )
@@ -406,7 +431,7 @@ private fun TransportControlsRow(
             IconButton(onClick = onCycleRepeatMode) {
                 Icon(
                     imageVector = repeatIcon,
-                    contentDescription = "Modo repetición: ${playerState.repeatMode.name}",
+                    contentDescription = "Modo repetición: ${playbackMeta.repeatMode.name}",
                     tint = if (repeatActive) accentColor else ArixuColors.TextMuted,
                     modifier = Modifier.size(22.dp),
                 )

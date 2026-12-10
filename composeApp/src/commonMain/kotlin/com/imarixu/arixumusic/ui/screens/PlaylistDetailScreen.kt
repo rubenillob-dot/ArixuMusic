@@ -28,27 +28,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
-import com.imarixu.arixumusic.domain.catalog.CatalogSearchFilter
 import com.imarixu.arixumusic.domain.library.LibraryState
-import com.imarixu.arixumusic.domain.model.Catalog
-import com.imarixu.arixumusic.domain.model.PlayerState
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.components.TrackRowCard
+import com.imarixu.arixumusic.ui.state.CatalogUiModel
 import com.imarixu.arixumusic.ui.theme.ArixuColors
-import com.imarixu.arixumusic.ui.theme.parseAccentHex
 
 /**
- * Vista de detalle de una playlist comunitaria que permite navegar y lanzar sus pistas
- * sin interrumpir la reproducción actual hasta que el usuario elija reproducir.
+ * Vista de detalle de una playlist comunitaria optimizada con [CatalogUiModel] precalculado.
  */
 @Composable
 fun PlaylistDetailScreen(
-    catalog: Catalog,
+    catalogUi: CatalogUiModel,
     playlist: Playlist,
-    playerState: PlayerState,
+    currentTrackId: String?,
+    isPlaying: Boolean,
     libraryState: LibraryState,
     onBack: () -> Unit,
     onPlayTrackInContext: (tracks: List<Track>, startIndex: Int) -> Unit,
@@ -56,30 +53,28 @@ fun PlaylistDetailScreen(
     onToggleSavedPlaylist: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val erasById = remember(catalog.eras) { catalog.eras.associateBy { it.id } }
-    val playlistEra = erasById[playlist.eraId]
-    val accentColor = parseAccentHex(playlistEra?.accentHex)
-    val playlistTracks = remember(catalog, playlist) {
-        CatalogSearchFilter.resolvePlaylistTracks(catalog, playlist)
-    }
+    val playlistEra = catalogUi.erasById[playlist.eraId]
+    val accentColor = catalogUi.accentForEra(playlist.eraId)
+    val playlistTracks = catalogUi.tracksForPlaylist(playlist.id)
     val isSaved = playlist.id in libraryState.savedPlaylistIds
+    val backgroundBrush = remember(accentColor) {
+        Brush.verticalGradient(
+            colors = listOf(
+                accentColor.copy(alpha = 0.20f),
+                ArixuColors.Background,
+                ArixuColors.Background,
+            ),
+        )
+    }
 
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        accentColor.copy(alpha = 0.20f),
-                        ArixuColors.Background,
-                        ArixuColors.Background,
-                    ),
-                ),
-            ),
+            .background(brush = backgroundBrush),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item(key = "playlist-top-bar") {
+        item(key = "playlist-top-bar", contentType = "top_bar") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -102,7 +97,7 @@ fun PlaylistDetailScreen(
             }
         }
 
-        item(key = "playlist-hero") {
+        item(key = "playlist-hero", contentType = "playlist_hero") {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -175,14 +170,15 @@ fun PlaylistDetailScreen(
         itemsIndexed(
             items = playlistTracks,
             key = { _, track -> "pl-${playlist.id}-${track.id}" },
+            contentType = { _, _ -> "track_row" },
         ) { index, track ->
-            val trackEra = erasById[track.eraId]
-            val trackAccent = parseAccentHex(trackEra?.accentHex)
+            val trackEra = catalogUi.erasById[track.eraId]
+            val trackAccent = catalogUi.accentForEra(track.eraId)
             TrackRowCard(
                 track = track,
                 accentColor = trackAccent,
-                isCurrentTrack = playerState.currentTrack?.id == track.id,
-                isPlaying = playerState.isPlaying,
+                isCurrentTrack = currentTrackId == track.id,
+                isPlaying = isPlaying,
                 isFavorite = track.id in libraryState.favoriteTrackIds,
                 eraLabel = trackEra?.name,
                 onClick = { onPlayTrackInContext(playlistTracks, index) },
@@ -190,7 +186,7 @@ fun PlaylistDetailScreen(
             )
         }
 
-        item(key = "playlist-bottom-spacer") {
+        item(key = "playlist-bottom-spacer", contentType = "spacer") {
             Spacer(modifier = Modifier.height(12.dp))
         }
     }

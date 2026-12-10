@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +32,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+
+private val FeaturedPlaylistShape = RoundedCornerShape(22.dp)
+private val CompactPlaylistShape = RoundedCornerShape(18.dp)
+private val PlaylistPillShape = RoundedCornerShape(999.dp)
 
 /**
  * Tarjeta destacada principal para la playlist protagonista de la pestaña Inicio.
@@ -47,29 +52,29 @@ fun FeaturedPlaylistCard(
     onToggleSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val heroBrush = remember(accentColor) {
+        Brush.linearGradient(
+            colors = listOf(
+                accentColor.copy(alpha = 0.28f),
+                ArixuColors.SurfaceElevated,
+                ArixuColors.Surface,
+            ),
+        )
+    }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
+            .clip(FeaturedPlaylistShape)
             .clickable(onClick = onOpenPlaylist),
-        shape = shape,
+        shape = FeaturedPlaylistShape,
         color = ArixuColors.Surface,
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = 0.28f),
-                            ArixuColors.SurfaceElevated,
-                            ArixuColors.Surface,
-                        ),
-                    ),
-                )
+                .background(brush = heroBrush)
                 .padding(18.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -79,7 +84,7 @@ fun FeaturedPlaylistCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
+                        shape = PlaylistPillShape,
                         color = accentColor.copy(alpha = 0.22f),
                     ) {
                         Text(
@@ -194,14 +199,12 @@ fun PlaylistCard(
     onToggleSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(18.dp)
-
     Surface(
         modifier = modifier
             .width(176.dp)
-            .clip(shape)
+            .clip(CompactPlaylistShape)
             .clickable(onClick = onOpenPlaylist),
-        shape = shape,
+        shape = CompactPlaylistShape,
         color = ArixuColors.Surface,
         border = BorderStroke(1.dp, ArixuColors.BorderSubtle.copy(alpha = 0.75f)),
     ) {

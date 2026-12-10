@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
+private val NavItemShape = RoundedCornerShape(12.dp)
+private val NavIndicatorShape = RoundedCornerShape(999.dp)
+
 /**
  * Barra de navegación inferior minimalista con las 3 pestañas principales.
  */
@@ -62,7 +65,7 @@ fun BottomNavBar(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(NavItemShape)
                             .clickable { onSelectTab(tab) }
                             .padding(vertical = 6.dp),
                         contentAlignment = Alignment.Center,
@@ -73,7 +76,7 @@ fun BottomNavBar(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
+                                    .clip(NavIndicatorShape)
                                     .background(
                                         if (isSelected) accentColor.copy(alpha = 0.16f) else Color.Transparent,
                                     )

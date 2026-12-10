@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,8 +28,12 @@ import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
+private val TrackCardShape = RoundedCornerShape(16.dp)
+private val EraBadgeShape = RoundedCornerShape(6.dp)
+
 /**
  * Tarjeta horizontal reutilizable para listar temazos de la comunidad.
+ * Recibe primitivos y objetos `@Immutable` y memoriza textos derivados para maximizar skips.
  */
 @Composable
 fun TrackRowCard(
@@ -42,7 +47,6 @@ fun TrackRowCard(
     eraLabel: String? = null,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(16.dp)
     val containerColor = if (isCurrentTrack) {
         accentColor.copy(alpha = 0.14f)
     } else {
@@ -54,14 +58,20 @@ fun TrackRowCard(
         ArixuColors.BorderSubtle.copy(alpha = 0.65f)
     }
 
-    val briefCredits = track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
+    val subtitleText = remember(track.credits.lyricists, track.style) {
+        val briefCredits = track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
+        "$briefCredits · ${track.style}"
+    }
+    val formattedDuration = remember(track.durationSec) {
+        formatTimeSeconds(track.durationSec)
+    }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
+            .clip(TrackCardShape)
             .clickable(onClick = onClick),
-        shape = shape,
+        shape = TrackCardShape,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
     ) {
@@ -95,7 +105,7 @@ fun TrackRowCard(
                 )
 
                 Text(
-                    text = "$briefCredits · ${track.style}",
+                    text = subtitleText,
                     style = MaterialTheme.typography.bodyMedium,
                     color = ArixuColors.TextSecondary,
                     maxLines = 1,
@@ -109,7 +119,7 @@ fun TrackRowCard(
                     ) {
                         if (eraLabel != null) {
                             Surface(
-                                shape = RoundedCornerShape(6.dp),
+                                shape = EraBadgeShape,
                                 color = accentColor.copy(alpha = 0.16f),
                             ) {
                                 Text(
@@ -121,7 +131,7 @@ fun TrackRowCard(
                             }
                         }
                         Text(
-                            text = formatTimeSeconds(track.durationSec),
+                            text = formattedDuration,
                             style = MaterialTheme.typography.labelMedium,
                             color = ArixuColors.TextMuted,
                         )
@@ -131,7 +141,7 @@ fun TrackRowCard(
 
             if (eraLabel == null && !track.isFeatured) {
                 Text(
-                    text = formatTimeSeconds(track.durationSec),
+                    text = formattedDuration,
                     style = MaterialTheme.typography.labelMedium,
                     color = ArixuColors.TextMuted,
                     modifier = Modifier.padding(end = 4.dp),

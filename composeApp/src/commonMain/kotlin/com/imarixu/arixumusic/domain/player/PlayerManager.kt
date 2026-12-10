@@ -1,9 +1,13 @@
 package com.imarixu.arixumusic.domain.player
 
+import com.imarixu.arixumusic.domain.model.PlaybackMetaState
+import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.domain.model.PlayerState
 import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.domain.model.ShuffleState
 import com.imarixu.arixumusic.domain.model.Track
+import com.imarixu.arixumusic.domain.model.toMetaState
+import com.imarixu.arixumusic.domain.model.toProgressState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,31 +33,47 @@ class PlayerManager(
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()
 
+    private val _metaState = MutableStateFlow(PlaybackMetaState())
+    val metaState: StateFlow<PlaybackMetaState> = _metaState.asStateFlow()
+
+    private val _progressState = MutableStateFlow(PlaybackProgressState())
+    val progressState: StateFlow<PlaybackProgressState> = _progressState.asStateFlow()
+
     private val collectorJobs = mutableListOf<Job>()
 
     init {
         observeController()
     }
 
+    private fun updatePlayerState(transform: (PlayerState) -> PlayerState): PlayerState {
+        var latest = _state.value
+        _state.update { current ->
+            transform(current).also { latest = it }
+        }
+        _metaState.value = latest.toMetaState()
+        _progressState.value = latest.toProgressState()
+        return latest
+    }
+
     private fun observeController() {
         collectorJobs += scope.launch {
             controller.isPlaying.collect { playing ->
-                _state.update { it.copy(isPlaying = playing) }
+                updatePlayerState { it.copy(isPlaying = playing) }
             }
         }
         collectorJobs += scope.launch {
             controller.isBuffering.collect { buffering ->
-                _state.update { it.copy(isBuffering = buffering) }
+                updatePlayerState { it.copy(isBuffering = buffering) }
             }
         }
         collectorJobs += scope.launch {
             controller.progress.collect { positionMs ->
-                _state.update { it.copy(progressMs = positionMs.coerceAtLeast(0L)) }
+                updatePlayerState { it.copy(progressMs = positionMs.coerceAtLeast(0L)) }
             }
         }
         collectorJobs += scope.launch {
             controller.duration.collect { durationMs ->
-                _state.update { current ->
+                updatePlayerState { current ->
                     val resolvedDuration = when {
                         durationMs > 0L -> durationMs
                         current.currentTrack != null -> current.currentTrack.durationSec * 1_000L
@@ -65,7 +85,7 @@ class PlayerManager(
         }
         collectorJobs += scope.launch {
             controller.errorMessage.collect { error ->
-                _state.update { it.copy(errorMessage = error) }
+                updatePlayerState { it.copy(errorMessage = error) }
             }
         }
         collectorJobs += scope.launch {
@@ -105,16 +125,17 @@ class PlayerManager(
             ShuffleState.Disabled
         }
 
-        val updatedState = currentState.copy(
-            currentTrack = selectedTrack,
-            queue = tracks,
-            currentIndex = safeIndex,
-            progressMs = 0L,
-            durationMs = selectedTrack.durationSec * 1_000L,
-            shuffleState = updatedShuffle,
-            errorMessage = null,
-        )
-        _state.value = updatedState
+        val updatedState = updatePlayerState { state ->
+            state.copy(
+                currentTrack = selectedTrack,
+                queue = tracks,
+                currentIndex = safeIndex,
+                progressMs = 0L,
+                durationMs = selectedTrack.durationSec * 1_000L,
+                shuffleState = updatedShuffle,
+                errorMessage = null,
+            )
+        }
 
         controller.clearError()
         syncControllerQueue(updatedState)
@@ -189,7 +210,7 @@ class PlayerManager(
         } else {
             positionMs.coerceAtLeast(0L)
         }
-        _state.update { it.copy(progressMs = clamped) }
+        updatePlayerState { it.copy(progressMs = clamped) }
         controller.seekTo(clamped)
     }
 
@@ -233,7 +254,7 @@ class PlayerManager(
             RepeatMode.ONE,
             -> {
                 controller.pause()
-                _state.update { it.copy(isPlaying = false) }
+                updatePlayerState { it.copy(isPlaying = false) }
             }
         }
     }
@@ -286,8 +307,7 @@ class PlayerManager(
             ShuffleState.Disabled
         }
 
-        val updatedState = currentState.copy(shuffleState = updatedShuffle)
-        _state.value = updatedState
+        val updatedState = updatePlayerState { it.copy(shuffleState = updatedShuffle) }
         syncControllerQueue(updatedState)
     }
 
@@ -298,7 +318,7 @@ class PlayerManager(
 
     /** Establece explícitamente el modo de repetición. */
     fun setRepeatMode(mode: RepeatMode) {
-        _state.update { it.copy(repeatMode = mode) }
+        updatePlayerState { it.copy(repeatMode = mode) }
         controller.setRepeatMode(mode)
     }
 
@@ -326,11 +346,12 @@ class PlayerManager(
             ShuffleState.Disabled
         }
 
-        val updatedState = currentState.copy(
-            queue = updatedQueue,
-            shuffleState = updatedShuffle,
-        )
-        _state.value = updatedState
+        val updatedState = updatePlayerState {
+            it.copy(
+                queue = updatedQueue,
+                shuffleState = updatedShuffle,
+            )
+        }
         syncControllerQueue(updatedState)
     }
 
@@ -338,7 +359,7 @@ class PlayerManager(
     fun clearQueue() {
         controller.pause()
         controller.setQueue(emptyList(), 0)
-        _state.update {
+        updatePlayerState {
             PlayerState(
                 repeatMode = it.repeatMode,
                 shuffleState = if (it.shuffleState.isEnabled) {
@@ -352,13 +373,13 @@ class PlayerManager(
 
     /** Registra un error de dominio o reproducción visible en [PlayerState.errorMessage]. */
     fun reportError(message: String) {
-        _state.update { it.copy(errorMessage = message, isPlaying = false, isBuffering = false) }
+        updatePlayerState { it.copy(errorMessage = message, isPlaying = false, isBuffering = false) }
     }
 
     /** Limpia el error actual tanto del estado como del controlador de plataforma. */
     fun clearError() {
         controller.clearError()
-        _state.update { it.copy(errorMessage = null) }
+        updatePlayerState { it.copy(errorMessage = null) }
     }
 
     /** Libera los recursos de corrutinas y del motor de audio subyacente. */
@@ -376,7 +397,7 @@ class PlayerManager(
     }
 
     private fun selectAndPlayTrack(track: Track, queueIndex: Int) {
-        _state.update {
+        updatePlayerState {
             it.copy(
                 currentTrack = track,
                 currentIndex = queueIndex,
@@ -390,7 +411,7 @@ class PlayerManager(
     }
 
     private fun replayTrackFromStart(track: Track) {
-        _state.update {
+        updatePlayerState {
             it.copy(
                 currentTrack = track,
                 progressMs = 0L,
@@ -404,8 +425,8 @@ class PlayerManager(
     }
 
     private fun syncExternalTrackSelection(track: Track) {
-        _state.update { current ->
-            if (current.currentTrack?.id == track.id) return@update current
+        updatePlayerState { current ->
+            if (current.currentTrack?.id == track.id) return@updatePlayerState current
             val existingIndex = current.queue.indexOfFirst { it.id == track.id }
             if (existingIndex >= 0) {
                 current.copy(

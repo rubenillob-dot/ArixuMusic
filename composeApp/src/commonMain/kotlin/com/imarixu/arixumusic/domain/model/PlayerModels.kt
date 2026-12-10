@@ -54,3 +54,51 @@ data class PlayerState(
             0f
         }
 }
+
+/**
+ * Proyección inmutable de baja frecuencia del reproductor.
+ * No incluye `progressMs`, evitando recomposiciones de pantallas completas durante los ticks de tiempo.
+ */
+@Immutable
+data class PlaybackMetaState(
+    val currentTrack: Track? = null,
+    val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
+    val repeatMode: RepeatMode = RepeatMode.OFF,
+    val shuffleEnabled: Boolean = false,
+    val errorMessage: String? = null,
+) {
+    val hasActiveTrack: Boolean
+        get() = currentTrack != null
+}
+
+/**
+ * Proyección inmutable de alta frecuencia reservada únicamente para los composables hoja
+ * que dibujan la barra de progreso y los contadores de tiempo.
+ */
+@Immutable
+data class PlaybackProgressState(
+    val progressMs: Long = 0L,
+    val durationMs: Long = 0L,
+) {
+    val progressFraction: Float
+        get() = if (durationMs > 0L) {
+            (progressMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
+}
+
+fun PlayerState.toMetaState(): PlaybackMetaState = PlaybackMetaState(
+    currentTrack = currentTrack,
+    isPlaying = isPlaying,
+    isBuffering = isBuffering,
+    repeatMode = repeatMode,
+    shuffleEnabled = shuffleState.isEnabled,
+    errorMessage = errorMessage,
+)
+
+fun PlayerState.toProgressState(): PlaybackProgressState = PlaybackProgressState(
+    progressMs = progressMs,
+    durationMs = durationMs,
+)

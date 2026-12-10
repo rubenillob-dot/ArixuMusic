@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -27,26 +28,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.imarixu.arixumusic.domain.catalog.CatalogSearchFilter
 import com.imarixu.arixumusic.domain.library.LibraryState
-import com.imarixu.arixumusic.domain.model.Catalog
-import com.imarixu.arixumusic.domain.model.PlayerState
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.PlaylistCard
 import com.imarixu.arixumusic.ui.components.TrackRowCard
+import com.imarixu.arixumusic.ui.state.CatalogUiModel
 import com.imarixu.arixumusic.ui.theme.ArixuColors
-import com.imarixu.arixumusic.ui.theme.parseAccentHex
 
 /**
- * Pestaña Biblioteca: temazos marcados como favoritos y listas guardadas.
+ * Pestaña Biblioteca optimizada: favoritos, listas guardadas e historial reciente,
+ * sin recomposiciones por progreso de reproducción ni resoluciones redundantes de catálogo.
  */
 @Composable
 fun LibraryScreen(
-    catalog: Catalog,
-    playerState: PlayerState,
+    catalogUi: CatalogUiModel,
+    currentTrackId: String?,
+    isPlaying: Boolean,
     libraryState: LibraryState,
+    listState: LazyListState,
     onPlayTrackInContext: (tracks: List<Track>, startIndex: Int) -> Unit,
     onOpenPlaylist: (Playlist) -> Unit,
     onPlayPlaylist: (Playlist) -> Unit,
@@ -54,24 +55,23 @@ fun LibraryScreen(
     onToggleSavedPlaylist: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val erasById = remember(catalog.eras) { catalog.eras.associateBy { it.id } }
-    val tracksById = remember(catalog.tracks) { catalog.tracks.associateBy { it.id } }
-    val favoriteTracks = remember(catalog.tracks, libraryState.favoriteTrackIds) {
-        catalog.tracks.filter { it.id in libraryState.favoriteTrackIds }
+    val favoriteTracks = remember(catalogUi, libraryState.favoriteTrackIds) {
+        catalogUi.catalog.tracks.filter { it.id in libraryState.favoriteTrackIds }
     }
-    val savedPlaylists = remember(catalog.playlists, libraryState.savedPlaylistIds) {
-        catalog.playlists.filter { it.id in libraryState.savedPlaylistIds }
+    val savedPlaylists = remember(catalogUi, libraryState.savedPlaylistIds) {
+        catalogUi.catalog.playlists.filter { it.id in libraryState.savedPlaylistIds }
     }
-    val recentTracks = remember(tracksById, libraryState.recentTrackIds) {
-        libraryState.recentTrackIds.mapNotNull { tracksById[it] }
+    val recentTracks = remember(catalogUi, libraryState.recentTrackIds) {
+        libraryState.recentTrackIds.mapNotNull { catalogUi.tracksById[it] }
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        item(key = "library-header") {
+        item(key = "library-header", contentType = "screen_header") {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "Biblioteca",
@@ -86,7 +86,7 @@ fun LibraryScreen(
             }
         }
 
-        item(key = "library-playlists-header") {
+        item(key = "library-playlists-header", contentType = "section_title") {
             Text(
                 text = "Listas guardadas",
                 style = MaterialTheme.typography.titleLarge,
@@ -95,19 +95,22 @@ fun LibraryScreen(
         }
 
         if (savedPlaylists.isEmpty()) {
-            item(key = "library-playlists-empty") {
+            item(key = "library-playlists-empty", contentType = "empty_state") {
                 EmptyLibraryCard(
                     title = "Aún no guardaste ninguna lista",
                     description = "Pulsa el marcador en cualquier playlist de Inicio para tenerla siempre a mano.",
                 )
             }
         } else {
-            item(key = "library-playlists-row") {
+            item(key = "library-playlists-row", contentType = "playlist_carousel") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(items = savedPlaylists, key = { it.id }) { playlist ->
-                        val era = erasById[playlist.eraId]
-                        val accent = parseAccentHex(era?.accentHex)
-                        val count = CatalogSearchFilter.resolvePlaylistTracks(catalog, playlist).size
+                    items(
+                        items = savedPlaylists,
+                        key = { it.id },
+                        contentType = { "playlist_card" },
+                    ) { playlist ->
+                        val accent = catalogUi.accentForEra(playlist.eraId)
+                        val count = catalogUi.tracksForPlaylist(playlist.id).size
                         PlaylistCard(
                             playlist = playlist,
                             accentColor = accent,
@@ -122,7 +125,7 @@ fun LibraryScreen(
             }
         }
 
-        item(key = "library-favorites-header") {
+        item(key = "library-favorites-header", contentType = "section_title") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -164,7 +167,7 @@ fun LibraryScreen(
         }
 
         if (favoriteTracks.isEmpty()) {
-            item(key = "library-favorites-empty") {
+            item(key = "library-favorites-empty", contentType = "empty_state") {
                 EmptyLibraryCard(
                     title = "Todavía no tienes favoritos",
                     description = "Marca el corazón en cualquier temazo para añadirlo a tu colección.",
@@ -174,14 +177,15 @@ fun LibraryScreen(
             itemsIndexed(
                 items = favoriteTracks,
                 key = { _, track -> "fav-${track.id}" },
+                contentType = { _, _ -> "track_row" },
             ) { index, track ->
-                val era = erasById[track.eraId]
-                val accent = parseAccentHex(era?.accentHex)
+                val era = catalogUi.erasById[track.eraId]
+                val accent = catalogUi.accentForEra(track.eraId)
                 TrackRowCard(
                     track = track,
                     accentColor = accent,
-                    isCurrentTrack = playerState.currentTrack?.id == track.id,
-                    isPlaying = playerState.isPlaying,
+                    isCurrentTrack = currentTrackId == track.id,
+                    isPlaying = isPlaying,
                     isFavorite = true,
                     eraLabel = era?.name,
                     onClick = { onPlayTrackInContext(favoriteTracks, index) },
@@ -191,7 +195,7 @@ fun LibraryScreen(
         }
 
         if (recentTracks.isNotEmpty()) {
-            item(key = "library-recent-header") {
+            item(key = "library-recent-header", contentType = "section_title") {
                 Text(
                     text = "Escuchado recientemente",
                     style = MaterialTheme.typography.titleLarge,
@@ -202,14 +206,15 @@ fun LibraryScreen(
             itemsIndexed(
                 items = recentTracks,
                 key = { _, track -> "recent-${track.id}" },
+                contentType = { _, _ -> "track_row" },
             ) { index, track ->
-                val era = erasById[track.eraId]
-                val accent = parseAccentHex(era?.accentHex)
+                val era = catalogUi.erasById[track.eraId]
+                val accent = catalogUi.accentForEra(track.eraId)
                 TrackRowCard(
                     track = track,
                     accentColor = accent,
-                    isCurrentTrack = playerState.currentTrack?.id == track.id,
-                    isPlaying = playerState.isPlaying,
+                    isCurrentTrack = currentTrackId == track.id,
+                    isPlaying = isPlaying,
                     isFavorite = track.id in libraryState.favoriteTrackIds,
                     eraLabel = era?.name,
                     onClick = { onPlayTrackInContext(recentTracks, index) },
@@ -218,7 +223,7 @@ fun LibraryScreen(
             }
         }
 
-        item(key = "library-bottom-spacer") {
+        item(key = "library-bottom-spacer", contentType = "spacer") {
             Spacer(modifier = Modifier.height(12.dp))
         }
     }

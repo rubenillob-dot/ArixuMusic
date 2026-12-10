@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -20,32 +20,31 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import com.imarixu.arixumusic.domain.catalog.CatalogSearchFilter
 import com.imarixu.arixumusic.domain.library.LibraryState
-import com.imarixu.arixumusic.domain.model.Catalog
-import com.imarixu.arixumusic.domain.model.Era
-import com.imarixu.arixumusic.domain.model.PlayerState
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.components.FeaturedPlaylistCard
 import com.imarixu.arixumusic.ui.components.PlaylistCard
 import com.imarixu.arixumusic.ui.components.TrackRowCard
+import com.imarixu.arixumusic.ui.state.CatalogUiModel
+import com.imarixu.arixumusic.ui.state.EraPlaylistGroup
 import com.imarixu.arixumusic.ui.theme.ArixuColors
-import com.imarixu.arixumusic.ui.theme.parseAccentHex
 
 /**
- * Pestaña Inicio: playlist destacada, novedades de la comunidad y playlists agrupadas por Era.
+ * Pestaña Inicio optimizada: consume [CatalogUiModel] precalculado y primitivos de reproducción
+ * (`currentTrackId`, `isPlaying`) para no recomponerse con el progreso de audio.
  */
 @Composable
 fun HomeScreen(
-    catalog: Catalog,
-    playerState: PlayerState,
+    catalogUi: CatalogUiModel,
+    currentTrackId: String?,
+    isPlaying: Boolean,
     libraryState: LibraryState,
+    listState: LazyListState,
     onPlayTrackInContext: (tracks: List<Track>, startIndex: Int) -> Unit,
     onOpenPlaylist: (Playlist) -> Unit,
     onPlayPlaylist: (Playlist) -> Unit,
@@ -53,22 +52,17 @@ fun HomeScreen(
     onToggleSavedPlaylist: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val erasById = remember(catalog.eras) { catalog.eras.associateBy { it.id } }
-    val featuredPlaylist = remember(catalog) { CatalogSearchFilter.featuredPlaylist(catalog) }
-    val latestTracks = remember(catalog.tracks) { CatalogSearchFilter.latestReleases(catalog.tracks) }
-    val playlistsByEra = remember(catalog.eras, catalog.playlists) {
-        catalog.eras.mapNotNull { era ->
-            val eraPlaylists = catalog.playlists.filter { it.eraId == era.id }
-            if (eraPlaylists.isNotEmpty()) era to eraPlaylists else null
-        }
-    }
+    val featuredPlaylist = catalogUi.featuredPlaylist
+    val latestTracks = catalogUi.latestTracks
+    val playlistsByEra = catalogUi.playlistsByEra
 
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        item(key = "home-header") {
+        item(key = "home-header", contentType = "screen_header") {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "ArixuMusic",
@@ -84,10 +78,10 @@ fun HomeScreen(
         }
 
         if (featuredPlaylist != null) {
-            item(key = "featured-playlist") {
-                val era = erasById[featuredPlaylist.eraId]
-                val accent = parseAccentHex(era?.accentHex)
-                val trackCount = CatalogSearchFilter.resolvePlaylistTracks(catalog, featuredPlaylist).size
+            item(key = "featured-playlist", contentType = "featured_playlist") {
+                val era = catalogUi.erasById[featuredPlaylist.eraId]
+                val accent = catalogUi.accentForEra(featuredPlaylist.eraId)
+                val trackCount = catalogUi.tracksForPlaylist(featuredPlaylist.id).size
                 FeaturedPlaylistCard(
                     playlist = featuredPlaylist,
                     eraName = era?.name,
@@ -101,7 +95,7 @@ fun HomeScreen(
             }
         }
 
-        item(key = "latest-header") {
+        item(key = "latest-header", contentType = "section_title") {
             SectionTitle(
                 title = "Novedades destacadas",
                 subtitle = "Los temazos más recientes y destacados del directo",
@@ -111,14 +105,15 @@ fun HomeScreen(
         itemsIndexed(
             items = latestTracks,
             key = { _, track -> "latest-${track.id}" },
+            contentType = { _, _ -> "track_row" },
         ) { index, track ->
-            val era = erasById[track.eraId]
-            val accent = parseAccentHex(era?.accentHex)
+            val era = catalogUi.erasById[track.eraId]
+            val accent = catalogUi.accentForEra(track.eraId)
             TrackRowCard(
                 track = track,
                 accentColor = accent,
-                isCurrentTrack = playerState.currentTrack?.id == track.id,
-                isPlaying = playerState.isPlaying,
+                isCurrentTrack = currentTrackId == track.id,
+                isPlaying = isPlaying,
                 isFavorite = track.id in libraryState.favoriteTrackIds,
                 eraLabel = era?.name,
                 onClick = { onPlayTrackInContext(latestTracks, index) },
@@ -127,7 +122,7 @@ fun HomeScreen(
         }
 
         if (playlistsByEra.isNotEmpty()) {
-            item(key = "eras-section-header") {
+            item(key = "eras-section-header", contentType = "section_title") {
                 SectionTitle(
                     title = "Playlists por Era",
                     subtitle = "Recorre las distintas etapas de la comunidad",
@@ -136,12 +131,12 @@ fun HomeScreen(
 
             items(
                 items = playlistsByEra,
-                key = { (era, _) -> "era-group-${era.id}" },
-            ) { (era, playlists) ->
+                key = { group -> "era-group-${group.era.id}" },
+                contentType = { "era_playlists_section" },
+            ) { group ->
                 EraPlaylistsSection(
-                    era = era,
-                    playlists = playlists,
-                    catalog = catalog,
+                    group = group,
+                    catalogUi = catalogUi,
                     savedPlaylistIds = libraryState.savedPlaylistIds,
                     onOpenPlaylist = onOpenPlaylist,
                     onPlayPlaylist = onPlayPlaylist,
@@ -150,7 +145,7 @@ fun HomeScreen(
             }
         }
 
-        item(key = "home-bottom-spacer") {
+        item(key = "home-bottom-spacer", contentType = "spacer") {
             Spacer(modifier = Modifier.height(12.dp))
         }
     }
@@ -177,15 +172,15 @@ private fun SectionTitle(
 
 @Composable
 private fun EraPlaylistsSection(
-    era: Era,
-    playlists: List<Playlist>,
-    catalog: Catalog,
+    group: EraPlaylistGroup,
+    catalogUi: CatalogUiModel,
     savedPlaylistIds: Set<String>,
     onOpenPlaylist: (Playlist) -> Unit,
     onPlayPlaylist: (Playlist) -> Unit,
     onToggleSavedPlaylist: (String) -> Unit,
 ) {
-    val accent = parseAccentHex(era.accentHex)
+    val era = group.era
+    val accent = group.accentColor
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
@@ -217,10 +212,11 @@ private fun EraPlaylistsSection(
             contentPadding = PaddingValues(vertical = 2.dp),
         ) {
             items(
-                items = playlists,
+                items = group.playlists,
                 key = { it.id },
+                contentType = { "playlist_card" },
             ) { playlist ->
-                val count = CatalogSearchFilter.resolvePlaylistTracks(catalog, playlist).size
+                val count = catalogUi.tracksForPlaylist(playlist.id).size
                 PlaylistCard(
                     playlist = playlist,
                     accentColor = accent,

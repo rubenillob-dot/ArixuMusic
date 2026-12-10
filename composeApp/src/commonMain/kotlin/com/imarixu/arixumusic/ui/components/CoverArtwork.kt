@@ -10,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,8 +23,7 @@ import com.imarixu.arixumusic.ui.theme.ArixuColors
 
 /**
  * Portada visual reutilizable acentuada por la Era actual.
- * Mantiene estética limpia cuando todavía no hay carga remota de imágenes
- * y sirve como punto único de extensión para Coil/Kamel en futuras fases.
+ * Memoriza monograma, forma y degradado para evitar asignaciones en recomposiciones.
  */
 @Composable
 fun CoverArtwork(
@@ -34,35 +34,34 @@ fun CoverArtwork(
     isPlayingIndicator: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(cornerRadius)
-    val monogram = title
-        .split(" ")
-        .filter { it.isNotBlank() }
-        .take(2)
-        .joinToString("") { it.first().uppercaseChar().toString() }
-        .ifBlank { "AM" }
+    val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
+    val gradientBrush = remember(accentColor) {
+        Brush.linearGradient(
+            colors = listOf(
+                accentColor.copy(alpha = 0.85f),
+                accentColor.copy(alpha = 0.30f),
+                ArixuColors.SurfaceElevated,
+            ),
+        )
+    }
+    val borderColor = remember(accentColor) { accentColor.copy(alpha = 0.45f) }
+    val monogram = remember(title) {
+        title
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .take(2)
+            .joinToString("") { it.first().uppercaseChar().toString() }
+            .ifBlank { "AM" }
+    }
 
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        accentColor.copy(alpha = 0.85f),
-                        accentColor.copy(alpha = 0.30f),
-                        ArixuColors.SurfaceElevated,
-                    ),
-                ),
-            )
-            .border(
-                width = 1.dp,
-                color = accentColor.copy(alpha = 0.45f),
-                shape = shape,
-            ),
+            .background(brush = gradientBrush)
+            .border(width = 1.dp, color = borderColor, shape = shape),
         contentAlignment = Alignment.Center,
     ) {
-        // Aro interior estilo vinilo sutil
         Box(
             modifier = Modifier
                 .size(size * 0.62f)
