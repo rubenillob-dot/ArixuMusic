@@ -2,7 +2,12 @@ package com.imarixu.arixumusic
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
-import com.imarixu.arixumusic.data.repository.MockCatalogRepository
+import com.imarixu.arixumusic.data.local.LocalCatalogCache
+import com.imarixu.arixumusic.data.local.LocalUserPreferences
+import com.imarixu.arixumusic.data.local.createWebKeyValueStorage
+import com.imarixu.arixumusic.data.remote.CatalogConfig
+import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
+import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.player.createWebAudioPlayerController
@@ -13,8 +18,16 @@ import kotlinx.coroutines.SupervisorJob
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    val catalogRepository = MockCatalogRepository()
-    val libraryManager = LibraryManager()
+    val storage = createWebKeyValueStorage()
+    val catalogRepository = RemoteCatalogRepository(
+        remoteDataSource = RemoteCatalogDataSource(
+            catalogUrl = CatalogConfig.DEFAULT_CATALOG_URL,
+        ),
+        localCache = LocalCatalogCache(storage),
+    )
+    val libraryManager = LibraryManager(
+        localPreferences = LocalUserPreferences(storage),
+    )
     val playerManager = PlayerManager(
         controller = createWebAudioPlayerController(),
         scope = appScope,

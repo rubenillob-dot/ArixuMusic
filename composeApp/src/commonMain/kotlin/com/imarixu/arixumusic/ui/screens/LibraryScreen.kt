@@ -55,11 +55,15 @@ fun LibraryScreen(
     modifier: Modifier = Modifier,
 ) {
     val erasById = remember(catalog.eras) { catalog.eras.associateBy { it.id } }
+    val tracksById = remember(catalog.tracks) { catalog.tracks.associateBy { it.id } }
     val favoriteTracks = remember(catalog.tracks, libraryState.favoriteTrackIds) {
         catalog.tracks.filter { it.id in libraryState.favoriteTrackIds }
     }
     val savedPlaylists = remember(catalog.playlists, libraryState.savedPlaylistIds) {
         catalog.playlists.filter { it.id in libraryState.savedPlaylistIds }
+    }
+    val recentTracks = remember(tracksById, libraryState.recentTrackIds) {
+        libraryState.recentTrackIds.mapNotNull { tracksById[it] }
     }
 
     LazyColumn(
@@ -75,7 +79,7 @@ fun LibraryScreen(
                     color = ArixuColors.TextPrimary,
                 )
                 Text(
-                    text = "${favoriteTracks.size} favoritos · ${savedPlaylists.size} listas guardadas",
+                    text = "${favoriteTracks.size} favoritos · ${savedPlaylists.size} listas · ${recentTracks.size} recientes",
                     style = MaterialTheme.typography.bodyMedium,
                     color = ArixuColors.TextSecondary,
                 )
@@ -181,6 +185,34 @@ fun LibraryScreen(
                     isFavorite = true,
                     eraLabel = era?.name,
                     onClick = { onPlayTrackInContext(favoriteTracks, index) },
+                    onToggleFavorite = { onToggleFavoriteTrack(track.id) },
+                )
+            }
+        }
+
+        if (recentTracks.isNotEmpty()) {
+            item(key = "library-recent-header") {
+                Text(
+                    text = "Escuchado recientemente",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = ArixuColors.TextPrimary,
+                )
+            }
+
+            itemsIndexed(
+                items = recentTracks,
+                key = { _, track -> "recent-${track.id}" },
+            ) { index, track ->
+                val era = erasById[track.eraId]
+                val accent = parseAccentHex(era?.accentHex)
+                TrackRowCard(
+                    track = track,
+                    accentColor = accent,
+                    isCurrentTrack = playerState.currentTrack?.id == track.id,
+                    isPlaying = playerState.isPlaying,
+                    isFavorite = track.id in libraryState.favoriteTrackIds,
+                    eraLabel = era?.name,
+                    onClick = { onPlayTrackInContext(recentTracks, index) },
                     onToggleFavorite = { onToggleFavoriteTrack(track.id) },
                 )
             }

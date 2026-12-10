@@ -42,6 +42,7 @@ kotlin {
             implementation(libs.androidx.media3.exoplayer)
             implementation(libs.androidx.media3.session)
             implementation(libs.compose.ui.tooling.preview)
+            implementation(libs.ktor.client.okhttp)
         }
 
         commonMain.dependencies {
@@ -53,6 +54,13 @@ kotlin {
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.ktor.client.core)
+            implementation(libs.ktor.client.content.negotiation)
+            implementation(libs.ktor.serialization.kotlinx.json)
+        }
+
+        webMain.dependencies {
+            implementation(libs.ktor.client.js)
         }
 
         wasmJsMain.dependencies {
@@ -62,6 +70,7 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.client.mock)
         }
     }
 }
