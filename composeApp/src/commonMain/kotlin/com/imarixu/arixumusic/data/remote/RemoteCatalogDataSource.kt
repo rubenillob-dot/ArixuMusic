@@ -4,15 +4,12 @@ import com.imarixu.arixumusic.data.local.LocalCatalogCache
 import com.imarixu.arixumusic.domain.model.Catalog
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
 sealed interface RemoteCatalogResult {
@@ -31,21 +28,33 @@ sealed interface RemoteCatalogResult {
 /**
  * Fuente de datos remota basada en Ktor Client que descarga y deserializa `catalogo.json`.
  *
- * Optimizaciones de red:
- * - Revalidación condicional HTTP mediante `If-None-Match` (`ETag`) e `If-Modified-Since`.
- * - Respuesta `304 Not Modified` sin descargar ni parsear JSON repetido.
- * - Soporta respuestas `application/json` y `text/plain` (GitHub Raw) y timeouts acotados.
+ * Optimizaciones de arranque y red:
+ * - Creación perezosa de [HttpClient] (no inicializa OkHttp/TLS en el arranque en frío).
+ * - Deserialización directa con `kotlinx.serialization` sin cargar `ContentNegotiation`.
+ * - Revalidación condicional HTTP (`If-None-Match` / `If-Modified-Since` / `304 Not Modified`).
  */
 class RemoteCatalogDataSource(
     private val catalogUrl: String = CatalogConfig.DEFAULT_CATALOG_URL,
     private val json: Json = LocalCatalogCache.DefaultJson,
-    private val httpClient: HttpClient = createDefaultHttpClient(json),
+    httpClientProvider: () -> HttpClient = ::createDefaultHttpClient,
 ) {
+    constructor(
+        catalogUrl: String = CatalogConfig.DEFAULT_CATALOG_URL,
+        json: Json = LocalCatalogCache.DefaultJson,
+        httpClient: HttpClient,
+    ) : this(
+        catalogUrl = catalogUrl,
+        json = json,
+        httpClientProvider = { httpClient },
+    )
+
+    private val clientLazy = lazy(httpClientProvider)
+
     suspend fun fetchCatalog(
         etag: String? = null,
         lastModified: String? = null,
     ): RemoteCatalogResult {
-        val response = httpClient.get(catalogUrl) {
+        val response = clientLazy.value.get(catalogUrl) {
             if (!etag.isNullOrBlank()) {
                 header(HttpHeaders.IfNoneMatch, etag)
             }
@@ -86,16 +95,14 @@ class RemoteCatalogDataSource(
     }
 
     fun close() {
-        httpClient.close()
+        if (clientLazy.isInitialized()) {
+            clientLazy.value.close()
+        }
     }
 
     companion object {
-        fun createDefaultHttpClient(json: Json = LocalCatalogCache.DefaultJson): HttpClient =
+        fun createDefaultHttpClient(): HttpClient =
             HttpClient {
-                install(ContentNegotiation) {
-                    json(json, contentType = ContentType.Application.Json)
-                    json(json, contentType = ContentType.Text.Plain)
-                }
                 install(HttpTimeout) {
                     connectTimeoutMillis = 10_000
                     requestTimeoutMillis = 15_000

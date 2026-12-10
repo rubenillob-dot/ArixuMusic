@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.setSingletonImageLoaderFactory
+import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
 import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.model.Playlist
@@ -59,6 +60,7 @@ import com.imarixu.arixumusic.ui.state.CatalogUiModel
 import com.imarixu.arixumusic.ui.state.ExploreFilterState
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import com.imarixu.arixumusic.ui.theme.ArixuTheme
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.launch
 
 /**
@@ -73,9 +75,13 @@ fun ArixuMusicApp(
     playerManager: PlayerManager,
     catalogRepository: RemoteCatalogRepository,
     libraryManager: LibraryManager,
+    httpClientProvider: () -> HttpClient = RemoteCatalogDataSource::createDefaultHttpClient,
 ) {
     setSingletonImageLoaderFactory { context ->
-        createArixuImageLoader(context)
+        createArixuImageLoader(
+            context = context,
+            httpClientProvider = httpClientProvider,
+        )
     }
 
     val playbackMeta by playerManager.metaState.collectAsState()
@@ -92,6 +98,10 @@ fun ArixuMusicApp(
     val homeListState = rememberLazyListState()
     val exploreListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
+
+    LaunchedEffect(libraryManager) {
+        libraryManager.hydrate()
+    }
 
     LaunchedEffect(catalogRepository) {
         catalogRepository.loadCatalog()

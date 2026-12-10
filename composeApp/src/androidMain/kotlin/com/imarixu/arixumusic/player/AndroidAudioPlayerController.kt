@@ -91,6 +91,7 @@ class AndroidAudioPlayerController(
     private var mediaController: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var progressJob: Job? = null
+    private var isConnecting = false
     private var isListenerAttached = false
     private var isDisposed = false
 
@@ -150,11 +151,14 @@ class AndroidAudioPlayerController(
         }
     }
 
-    init {
-        connectToPlaybackService()
-    }
+    /**
+     * Conexión diferida al servicio Media3: no se ejecuta en `Activity.onCreate()`,
+     * acelerando el primer fotograma y enlazando el servicio solo cuando el usuario reproduce audio.
+     */
+    private fun ensureConnected() {
+        if (isDisposed || mediaController != null || isConnecting) return
+        isConnecting = true
 
-    private fun connectToPlaybackService() {
         val sessionToken = SessionToken(
             appContext,
             ComponentName(appContext, ArixuPlaybackService::class.java),
@@ -163,6 +167,7 @@ class AndroidAudioPlayerController(
         controllerFuture = future
         future.addListener(
             {
+                isConnecting = false
                 if (isDisposed) {
                     MediaController.releaseFuture(future)
                     return@addListener
@@ -227,6 +232,7 @@ class AndroidAudioPlayerController(
             pendingState.playTrack = track
             pendingState.seekMs = null
             pendingState.playWhenReady = true
+            ensureConnected()
         }
     }
 
@@ -258,6 +264,7 @@ class AndroidAudioPlayerController(
             controller.play()
         } else {
             pendingState.playWhenReady = true
+            ensureConnected()
         }
     }
 
@@ -305,6 +312,7 @@ class AndroidAudioPlayerController(
         } else {
             pendingState.queue = tracks
             pendingState.queueStartIndex = safeIndex
+            ensureConnected()
         }
     }
 
@@ -325,6 +333,7 @@ class AndroidAudioPlayerController(
     override fun dispose() {
         if (isDisposed) return
         isDisposed = true
+        isConnecting = false
         stopProgressUpdates()
         pendingState.clear()
         tracksById.clear()

@@ -45,7 +45,6 @@ class WebAudioPlayerController : AudioPlayerController {
     private val _playbackCompleted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     override val playbackCompleted: SharedFlow<Unit> = _playbackCompleted.asSharedFlow()
 
-    private var queue: List<Track> = emptyList()
     private var loadedAudioUrl: String? = null
     private var pendingSeekMs: Long? = null
     private var playbackRequestId: Long = 0L
@@ -236,7 +235,6 @@ class WebAudioPlayerController : AudioPlayerController {
 
     override fun setQueue(tracks: List<Track>, startIndex: Int) {
         if (isDisposed) return
-        queue = tracks
         if (tracks.isEmpty()) {
             playbackRequestId++
             pendingSeekMs = null
@@ -281,7 +279,6 @@ class WebAudioPlayerController : AudioPlayerController {
         audio.pause()
         audio.removeAttribute("src")
         audio.load()
-        queue = emptyList()
         _isPlaying.value = false
         _isBuffering.value = false
     }

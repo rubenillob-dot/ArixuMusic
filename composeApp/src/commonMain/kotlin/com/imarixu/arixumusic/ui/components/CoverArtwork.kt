@@ -146,12 +146,6 @@ fun CoverArtwork(
     }
 }
 
-/** Formatea una duración en milisegundos como `m:ss`. */
-fun formatTimeMs(milliseconds: Long): String {
-    val totalSeconds = (milliseconds.coerceAtLeast(0L) / 1_000L).toInt()
-    return formatTimeSeconds(totalSeconds)
-}
-
 /** Formatea una duración en segundos como `m:ss`. */
 fun formatTimeSeconds(totalSeconds: Int): String {
     val safe = totalSeconds.coerceAtLeast(0)

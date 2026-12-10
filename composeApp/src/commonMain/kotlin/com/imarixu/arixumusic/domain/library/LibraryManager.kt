@@ -1,12 +1,17 @@
 package com.imarixu.arixumusic.domain.library
 
 import androidx.compose.runtime.Immutable
+import com.imarixu.arixumusic.core.AppIoDispatcher
 import com.imarixu.arixumusic.data.local.LocalUserPreferences
 import com.imarixu.arixumusic.data.local.PersistedLibrarySnapshot
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Estado inmutable de la biblioteca personal del usuario:
@@ -20,25 +25,31 @@ data class LibraryState(
 )
 
 /**
- * Gestor reactivo de biblioteca con persistencia local opcional ([LocalUserPreferences]).
+ * Gestor reactivo de biblioteca con soporte para hidratación y guardado asíncrono
+ * fuera del hilo principal (`AppIoDispatcher`), acelerando el arranque en frío.
  */
 class LibraryManager(
     initialFavoriteTrackIds: Set<String> = DEFAULT_FAVORITE_TRACK_IDS,
     initialSavedPlaylistIds: Set<String> = DEFAULT_SAVED_PLAYLIST_IDS,
     initialRecentTrackIds: List<String> = emptyList(),
     private val localPreferences: LocalUserPreferences? = null,
+    private val persistenceScope: CoroutineScope? = null,
+    private val ioDispatcher: CoroutineDispatcher = AppIoDispatcher,
+    autoHydrateSync: Boolean = true,
 ) {
     private val _state: MutableStateFlow<LibraryState>
     val state: StateFlow<LibraryState>
+    private var isHydrated: Boolean = false
 
     init {
-        val persisted = localPreferences?.loadSnapshot()
+        val persisted = if (autoHydrateSync) {
+            isHydrated = true
+            localPreferences?.loadSnapshot()
+        } else {
+            null
+        }
         val initialState = if (persisted != null) {
-            LibraryState(
-                favoriteTrackIds = persisted.favoriteTrackIds.toSet(),
-                savedPlaylistIds = persisted.savedPlaylistIds.toSet(),
-                recentTrackIds = persisted.recentTrackIds.take(MAX_RECENT_TRACKS),
-            )
+            persisted.toLibraryState()
         } else {
             LibraryState(
                 favoriteTrackIds = initialFavoriteTrackIds,
@@ -48,6 +59,19 @@ class LibraryManager(
         }
         _state = MutableStateFlow(initialState)
         state = _state.asStateFlow()
+    }
+
+    /**
+     * Hidrata los datos persistidos desde disco/localStorage en [ioDispatcher] sin bloquear
+     * el primer renderizado de la app. Es idempotente.
+     */
+    suspend fun hydrate() {
+        if (isHydrated || localPreferences == null) return
+        isHydrated = true
+        val persisted = withContext(ioDispatcher) {
+            localPreferences.loadSnapshot()
+        } ?: return
+        _state.value = persisted.toLibraryState()
     }
 
     fun toggleFavoriteTrack(trackId: String) {
@@ -88,12 +112,6 @@ class LibraryManager(
         }
     }
 
-    fun clearRecentHistory() {
-        updateAndPersist { current ->
-            current.copy(recentTrackIds = emptyList())
-        }
-    }
-
     fun isFavoriteTrack(trackId: String): Boolean =
         trackId in _state.value.favoriteTrackIds
 
@@ -106,14 +124,27 @@ class LibraryManager(
             transform(current).also { nextState = it }
         }
         val snapshotToSave = nextState ?: return
-        localPreferences?.saveSnapshot(
-            PersistedLibrarySnapshot(
-                favoriteTrackIds = snapshotToSave.favoriteTrackIds.toList(),
-                savedPlaylistIds = snapshotToSave.savedPlaylistIds.toList(),
-                recentTrackIds = snapshotToSave.recentTrackIds,
-            ),
+        val prefs = localPreferences ?: return
+        val payload = PersistedLibrarySnapshot(
+            favoriteTrackIds = snapshotToSave.favoriteTrackIds.toList(),
+            savedPlaylistIds = snapshotToSave.savedPlaylistIds.toList(),
+            recentTrackIds = snapshotToSave.recentTrackIds,
         )
+        val scope = persistenceScope
+        if (scope != null) {
+            scope.launch(ioDispatcher) {
+                prefs.saveSnapshot(payload)
+            }
+        } else {
+            prefs.saveSnapshot(payload)
+        }
     }
+
+    private fun PersistedLibrarySnapshot.toLibraryState(): LibraryState = LibraryState(
+        favoriteTrackIds = favoriteTrackIds.toSet(),
+        savedPlaylistIds = savedPlaylistIds.toSet(),
+        recentTrackIds = recentTrackIds.take(MAX_RECENT_TRACKS),
+    )
 
     companion object {
         const val MAX_RECENT_TRACKS: Int = 20

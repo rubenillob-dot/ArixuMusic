@@ -10,16 +10,24 @@ import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.player.AndroidAudioPlayerController
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
 /**
- * Contenedor de ciclo de vida de aplicación en Android para que `PlayerManager`,
- * `RemoteCatalogRepository`, la caché local y el reproductor Media3 sobrevivan a rotaciones.
+ * Contenedor de ciclo de vida de aplicación en Android optimizado para arranque en frío rápido:
+ * - No realiza lecturas de disco ni inicializa OkHttp/TLS ni enlaza Media3 durante `Activity.onCreate()`.
+ * - Comparte un único `HttpClient` perezoso entre Ktor (catálogo) y Coil 3 (portadas).
  */
 internal object AndroidAppContainer {
     private var initialized = false
+
+    private val sharedHttpClient: HttpClient by lazy {
+        RemoteCatalogDataSource.createDefaultHttpClient()
+    }
+
+    val httpClientProvider: () -> HttpClient = { sharedHttpClient }
 
     lateinit var catalogRepository: RemoteCatalogRepository
         private set
@@ -40,13 +48,18 @@ internal object AndroidAppContainer {
             val userPreferences = LocalUserPreferences(storage)
             val remoteDataSource = RemoteCatalogDataSource(
                 catalogUrl = CatalogConfig.DEFAULT_CATALOG_URL,
+                httpClientProvider = httpClientProvider,
             )
 
             catalogRepository = RemoteCatalogRepository(
                 remoteDataSource = remoteDataSource,
                 localCache = catalogCache,
             )
-            libraryManager = LibraryManager(localPreferences = userPreferences)
+            libraryManager = LibraryManager(
+                localPreferences = userPreferences,
+                persistenceScope = appScope,
+                autoHydrateSync = false,
+            )
 
             val audioController = AndroidAudioPlayerController(
                 context = appContext,

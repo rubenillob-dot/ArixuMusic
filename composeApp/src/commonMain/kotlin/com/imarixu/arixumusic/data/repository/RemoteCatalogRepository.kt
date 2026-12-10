@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic.data.repository
 
+import com.imarixu.arixumusic.core.AppIoDispatcher
 import com.imarixu.arixumusic.data.local.CachedCatalogEnvelope
 import com.imarixu.arixumusic.data.local.LocalCatalogCache
 import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
@@ -10,11 +11,13 @@ import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.domain.repository.CatalogLoadState
 import com.imarixu.arixumusic.domain.repository.CatalogRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
@@ -33,6 +36,7 @@ class RemoteCatalogRepository(
     private val fallbackMockRepository: CatalogRepository = MockCatalogRepository(),
     private val freshnessTtl: Duration = DEFAULT_FRESHNESS_TTL,
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    private val ioDispatcher: CoroutineDispatcher = AppIoDispatcher,
 ) : CatalogRepository {
 
     private val _state = MutableStateFlow<CatalogLoadState>(CatalogLoadState.Loading)
@@ -55,7 +59,7 @@ class RemoteCatalogRepository(
                 return
             }
 
-            val cachedEnvelope = localCache.loadEnvelope()
+            val cachedEnvelope = withContext(ioDispatcher) { localCache.loadEnvelope() }
             if (cachedEnvelope != null && state.value !is CatalogLoadState.Success) {
                 _state.value = CatalogLoadState.Success(
                     catalog = cachedEnvelope.catalog,
@@ -74,7 +78,7 @@ class RemoteCatalogRepository(
      */
     suspend fun retry() {
         syncMutex.withLock {
-            val cachedEnvelope = localCache.loadEnvelope()
+            val cachedEnvelope = withContext(ioDispatcher) { localCache.loadEnvelope() }
             val visibleCatalog = (state.value as? CatalogLoadState.Success)?.catalog
             if (cachedEnvelope == null && visibleCatalog == null) {
                 _state.value = CatalogLoadState.Loading
@@ -103,18 +107,22 @@ class RemoteCatalogRepository(
 
     private suspend fun fetchRemoteLocked(cachedEnvelope: CachedCatalogEnvelope?) {
         try {
-            val result = remoteDataSource.fetchCatalog(
-                etag = cachedEnvelope?.etag,
-                lastModified = cachedEnvelope?.lastModified,
-            )
+            val result = withContext(ioDispatcher) {
+                remoteDataSource.fetchCatalog(
+                    etag = cachedEnvelope?.etag,
+                    lastModified = cachedEnvelope?.lastModified,
+                )
+            }
 
             when (result) {
                 is RemoteCatalogResult.Updated -> {
-                    localCache.saveCatalog(
-                        catalog = result.catalog,
-                        etag = result.etag,
-                        lastModified = result.lastModified,
-                    )
+                    withContext(ioDispatcher) {
+                        localCache.saveCatalog(
+                            catalog = result.catalog,
+                            etag = result.etag,
+                            lastModified = result.lastModified,
+                        )
+                    }
                     lastSuccessfulSyncMark = timeSource.markNow()
                     _state.value = CatalogLoadState.Success(
                         catalog = result.catalog,
@@ -124,10 +132,12 @@ class RemoteCatalogRepository(
                 }
 
                 is RemoteCatalogResult.NotModified -> {
-                    localCache.updateValidators(
-                        etag = result.etag,
-                        lastModified = result.lastModified,
-                    )
+                    withContext(ioDispatcher) {
+                        localCache.updateValidators(
+                            etag = result.etag,
+                            lastModified = result.lastModified,
+                        )
+                    }
                     val catalog = cachedEnvelope?.catalog
                     if (catalog != null) {
                         lastSuccessfulSyncMark = timeSource.markNow()

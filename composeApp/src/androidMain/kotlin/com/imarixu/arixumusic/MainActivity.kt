@@ -22,6 +22,7 @@ class MainActivity : ComponentActivity() {
                 playerManager = AndroidAppContainer.playerManager,
                 catalogRepository = AndroidAppContainer.catalogRepository,
                 libraryManager = AndroidAppContainer.libraryManager,
+                httpClientProvider = AndroidAppContainer.httpClientProvider,
             )
         }
     }

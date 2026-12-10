@@ -11,6 +11,7 @@ import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.player.createWebAudioPlayerController
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,15 +19,23 @@ import kotlinx.coroutines.SupervisorJob
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val sharedHttpClient: HttpClient by lazy {
+        RemoteCatalogDataSource.createDefaultHttpClient()
+    }
+    val httpClientProvider: () -> HttpClient = { sharedHttpClient }
+
     val storage = createWebKeyValueStorage()
     val catalogRepository = RemoteCatalogRepository(
         remoteDataSource = RemoteCatalogDataSource(
             catalogUrl = CatalogConfig.DEFAULT_CATALOG_URL,
+            httpClientProvider = httpClientProvider,
         ),
         localCache = LocalCatalogCache(storage),
     )
     val libraryManager = LibraryManager(
         localPreferences = LocalUserPreferences(storage),
+        persistenceScope = appScope,
+        autoHydrateSync = false,
     )
     val playerManager = PlayerManager(
         controller = createWebAudioPlayerController(),
@@ -38,6 +47,7 @@ fun main() {
             playerManager = playerManager,
             catalogRepository = catalogRepository,
             libraryManager = libraryManager,
+            httpClientProvider = httpClientProvider,
         )
     }
 }

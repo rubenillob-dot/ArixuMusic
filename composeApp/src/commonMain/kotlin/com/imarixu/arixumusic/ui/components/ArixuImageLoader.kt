@@ -6,17 +6,20 @@ import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import coil3.request.CachePolicy
 import coil3.request.crossfade
+import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
+import io.ktor.client.HttpClient
 
 /**
- * Configura un único `ImageLoader` multiplataforma con:
- * - Caché de memoria acotada al 20% de la memoria disponible (evita picos de RAM/OOM).
- * - Caché de disco habilitada en plataformas compatibles (Android) y caché HTTP del navegador en Web.
- * - Fetcher Ktor 3 compartido para Android, WasmJS y JS.
+ * Configura un único `ImageLoader` multiplataforma reutilizando el mismo [HttpClient]
+ * perezoso del catálogo para evitar duplicar pools de conexiones, hilos y sesiones TLS.
  */
-fun createArixuImageLoader(context: PlatformContext): ImageLoader =
+fun createArixuImageLoader(
+    context: PlatformContext,
+    httpClientProvider: () -> HttpClient = RemoteCatalogDataSource::createDefaultHttpClient,
+): ImageLoader =
     ImageLoader.Builder(context)
         .components {
-            add(KtorNetworkFetcherFactory())
+            add(KtorNetworkFetcherFactory(httpClient = httpClientProvider))
         }
         .memoryCache {
             MemoryCache.Builder()

@@ -254,4 +254,42 @@ class RemoteCatalogAndPersistenceTest {
 
         assertEquals(1, writeCount)
     }
+
+    @Test
+    fun deferredLibraryHydrationSkipsDiskReadDuringConstruction() = runTest {
+        var readCount = 0
+        val delegate = InMemoryKeyValueStorage()
+        val seedPrefs = LocalUserPreferences(delegate)
+        val seedManager = LibraryManager(
+            initialFavoriteTrackIds = emptySet(),
+            initialSavedPlaylistIds = emptySet(),
+            localPreferences = seedPrefs,
+        )
+        seedManager.toggleFavoriteTrack("trk-pixel-y-neon")
+        seedManager.recordPlayedTrack("trk-cafe-a-las-tres")
+
+        val countingStorage = object : com.imarixu.arixumusic.data.local.KeyValueStorage {
+            override fun getString(key: String): String? {
+                readCount++
+                return delegate.getString(key)
+            }
+            override fun putString(key: String, value: String) = delegate.putString(key, value)
+            override fun remove(key: String) = delegate.remove(key)
+        }
+
+        // Con autoHydrateSync = false el constructor no toca disco ni bloquea el primer frame
+        val deferredManager = LibraryManager(
+            initialFavoriteTrackIds = emptySet(),
+            initialSavedPlaylistIds = emptySet(),
+            localPreferences = LocalUserPreferences(countingStorage),
+            autoHydrateSync = false,
+        )
+        assertEquals(0, readCount)
+        assertTrue(deferredManager.state.value.favoriteTrackIds.isEmpty())
+
+        deferredManager.hydrate()
+        assertEquals(1, readCount)
+        assertEquals(setOf("trk-pixel-y-neon"), deferredManager.state.value.favoriteTrackIds)
+        assertEquals(listOf("trk-cafe-a-las-tres"), deferredManager.state.value.recentTrackIds)
+    }
 }
