@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil3.compose.setSingletonImageLoaderFactory
 import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.model.Playlist
@@ -47,6 +48,7 @@ import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.domain.repository.CatalogLoadState
 import com.imarixu.arixumusic.ui.components.BottomNavBar
 import com.imarixu.arixumusic.ui.components.MiniPlayerBar
+import com.imarixu.arixumusic.ui.components.createArixuImageLoader
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
 import com.imarixu.arixumusic.ui.screens.HomeScreen
@@ -72,6 +74,10 @@ fun ArixuMusicApp(
     catalogRepository: RemoteCatalogRepository,
     libraryManager: LibraryManager,
 ) {
+    setSingletonImageLoaderFactory { context ->
+        createArixuImageLoader(context)
+    }
+
     val playbackMeta by playerManager.metaState.collectAsState()
     val libraryState by libraryManager.state.collectAsState()
     val catalogLoadState by catalogRepository.state.collectAsState()

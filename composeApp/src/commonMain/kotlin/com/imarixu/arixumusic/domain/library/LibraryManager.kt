@@ -74,9 +74,11 @@ class LibraryManager(
 
     /**
      * Registra una pista reproducida en el historial reciente (más reciente primero, sin duplicados).
+     * Evita escrituras innecesarias en disco/localStorage si ya es la pista más reciente.
      */
     fun recordPlayedTrack(trackId: String) {
         if (trackId.isBlank()) return
+        if (_state.value.recentTrackIds.firstOrNull() == trackId) return
         updateAndPersist { current ->
             val updatedRecent = buildList {
                 add(trackId)

@@ -14,7 +14,9 @@ import org.w3c.dom.events.Event
 
 /**
  * Implementación WebAssembly (`wasmJs`) de [AudioPlayerController] basada en HTML5 Audio
- * ([HTMLAudioElement]), sincronizada con los eventos de carga, progreso, error y fin de pista.
+ * ([HTMLAudioElement]), endurecida frente a cambios rápidos de pista (`AbortError`),
+ * `seekTo` antes de `loadedmetadata`, pestañas en segundo plano (`visibilitychange`)
+ * y fugas o registros duplicados de listeners DOM.
  */
 class WebAudioPlayerController : AudioPlayerController {
 
@@ -44,63 +46,92 @@ class WebAudioPlayerController : AudioPlayerController {
     override val playbackCompleted: SharedFlow<Unit> = _playbackCompleted.asSharedFlow()
 
     private var queue: List<Track> = emptyList()
-    private var isDisposed = false
+    private var loadedAudioUrl: String? = null
+    private var pendingSeekMs: Long? = null
+    private var playbackRequestId: Long = 0L
+    private var listenersAttached: Boolean = false
+    private var isDisposed: Boolean = false
 
     private val onLoadStart: (Event) -> Unit = {
-        _isBuffering.value = true
+        if (!isDisposed) {
+            _isBuffering.value = true
+        }
     }
 
     private val onWaiting: (Event) -> Unit = {
-        _isBuffering.value = true
+        if (!isDisposed) {
+            _isBuffering.value = true
+        }
     }
 
     private val onMetadataOrDurationChange: (Event) -> Unit = {
-        val rawSeconds = audio.duration
-        if (rawSeconds.isFinite() && rawSeconds > 0.0) {
-            _duration.value = (rawSeconds * 1_000.0).toLong()
+        if (!isDisposed) {
+            syncDurationFromAudio()
+            applyPendingSeekIfReady()
         }
     }
 
     private val onCanPlay: (Event) -> Unit = {
-        _isBuffering.value = false
-        _errorMessage.value = null
+        if (!isDisposed) {
+            _isBuffering.value = false
+            _errorMessage.value = null
+            applyPendingSeekIfReady()
+        }
     }
 
     private val onPlaying: (Event) -> Unit = {
-        _isBuffering.value = false
-        _isPlaying.value = true
-        _errorMessage.value = null
+        if (!isDisposed) {
+            _isBuffering.value = false
+            _isPlaying.value = true
+            _errorMessage.value = null
+        }
     }
 
     private val onPlay: (Event) -> Unit = {
-        _isPlaying.value = true
+        if (!isDisposed) {
+            _isPlaying.value = true
+        }
     }
 
     private val onPause: (Event) -> Unit = {
-        _isPlaying.value = false
+        if (!isDisposed) {
+            _isPlaying.value = false
+        }
     }
 
     private val onTimeUpdate: (Event) -> Unit = {
-        val currentSeconds = audio.currentTime
-        if (currentSeconds.isFinite() && currentSeconds >= 0.0) {
-            _progress.value = (currentSeconds * 1_000.0).toLong()
+        if (!isDisposed) {
+            syncCurrentTimeFromAudio()
         }
     }
 
     private val onEnded: (Event) -> Unit = {
-        _isPlaying.value = false
-        _isBuffering.value = false
-        val totalDuration = _duration.value
-        if (totalDuration > 0L) {
-            _progress.value = totalDuration
+        if (!isDisposed) {
+            _isPlaying.value = false
+            _isBuffering.value = false
+            val totalDuration = _duration.value
+            if (totalDuration > 0L) {
+                _progress.value = totalDuration
+            }
+            _playbackCompleted.tryEmit(Unit)
         }
-        _playbackCompleted.tryEmit(Unit)
     }
 
     private val onError: (Event) -> Unit = {
-        _isPlaying.value = false
-        _isBuffering.value = false
-        _errorMessage.value = mapMediaErrorMessage(audio.error?.code?.toInt())
+        if (!isDisposed && loadedAudioUrl != null) {
+            _isPlaying.value = false
+            _isBuffering.value = false
+            _errorMessage.value = mapMediaErrorMessage(audio.error?.code?.toInt())
+        }
+    }
+
+    private val onVisibilityChange: (Event) -> Unit = {
+        if (!isDisposed) {
+            // Al volver de una pestaña en segundo plano, re-sincronizamos progreso y estado real
+            syncDurationFromAudio()
+            syncCurrentTimeFromAudio()
+            _isPlaying.value = !audio.paused && !audio.ended
+        }
     }
 
     init {
@@ -108,6 +139,7 @@ class WebAudioPlayerController : AudioPlayerController {
     }
 
     private fun attachListeners() {
+        if (listenersAttached) return
         audio.addEventListener("loadstart", onLoadStart)
         audio.addEventListener("waiting", onWaiting)
         audio.addEventListener("loadedmetadata", onMetadataOrDurationChange)
@@ -119,9 +151,12 @@ class WebAudioPlayerController : AudioPlayerController {
         audio.addEventListener("timeupdate", onTimeUpdate)
         audio.addEventListener("ended", onEnded)
         audio.addEventListener("error", onError)
+        document.addEventListener("visibilitychange", onVisibilityChange)
+        listenersAttached = true
     }
 
     private fun detachListeners() {
+        if (!listenersAttached) return
         audio.removeEventListener("loadstart", onLoadStart)
         audio.removeEventListener("waiting", onWaiting)
         audio.removeEventListener("loadedmetadata", onMetadataOrDurationChange)
@@ -133,55 +168,80 @@ class WebAudioPlayerController : AudioPlayerController {
         audio.removeEventListener("timeupdate", onTimeUpdate)
         audio.removeEventListener("ended", onEnded)
         audio.removeEventListener("error", onError)
+        document.removeEventListener("visibilitychange", onVisibilityChange)
+        listenersAttached = false
     }
 
     override fun play(track: Track) {
         if (isDisposed) return
-        val isDifferentSource = _currentTrack.value?.id != track.id || audio.src != track.audioUrl
+        val requestId = ++playbackRequestId
+        val isDifferentSource = loadedAudioUrl != track.audioUrl || _currentTrack.value?.id != track.id
         _currentTrack.value = track
         _errorMessage.value = null
+        pendingSeekMs = null
 
         if (isDifferentSource) {
+            audio.pause()
+            loadedAudioUrl = track.audioUrl
             _progress.value = 0L
             _duration.value = track.durationSec * 1_000L
             _isBuffering.value = true
             audio.src = track.audioUrl
             audio.load()
         } else {
-            audio.currentTime = 0.0
+            if (audio.readyState.toInt() >= READY_STATE_HAVE_METADATA) {
+                runCatching { audio.currentTime = 0.0 }
+            }
             _progress.value = 0L
         }
 
-        triggerPlay()
+        triggerPlay(requestId)
     }
 
     override fun pause() {
         if (isDisposed) return
+        playbackRequestId++
         audio.pause()
         _isPlaying.value = false
+        _isBuffering.value = false
     }
 
     override fun resume() {
         if (isDisposed) return
-        if (audio.src.isBlank()) {
+        if (loadedAudioUrl.isNullOrBlank()) {
             _currentTrack.value?.let { play(it) }
             return
         }
+        val requestId = ++playbackRequestId
         _errorMessage.value = null
-        triggerPlay()
+        triggerPlay(requestId)
     }
 
     override fun seekTo(positionMs: Long) {
         if (isDisposed) return
-        val clampedMs = positionMs.coerceAtLeast(0L)
-        audio.currentTime = clampedMs / 1_000.0
+        val maxDuration = _duration.value
+        val clampedMs = if (maxDuration > 0L) {
+            positionMs.coerceIn(0L, maxDuration)
+        } else {
+            positionMs.coerceAtLeast(0L)
+        }
         _progress.value = clampedMs
+
+        if (audio.readyState.toInt() >= READY_STATE_HAVE_METADATA) {
+            pendingSeekMs = null
+            runCatching { audio.currentTime = clampedMs / 1_000.0 }
+        } else {
+            pendingSeekMs = clampedMs
+        }
     }
 
     override fun setQueue(tracks: List<Track>, startIndex: Int) {
         if (isDisposed) return
         queue = tracks
         if (tracks.isEmpty()) {
+            playbackRequestId++
+            pendingSeekMs = null
+            loadedAudioUrl = null
             audio.pause()
             audio.removeAttribute("src")
             audio.load()
@@ -195,7 +255,11 @@ class WebAudioPlayerController : AudioPlayerController {
 
         val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
         val selected = tracks[safeIndex]
-        if (_currentTrack.value?.id != selected.id) {
+        if (_currentTrack.value?.id != selected.id || loadedAudioUrl != selected.audioUrl) {
+            playbackRequestId++
+            pendingSeekMs = null
+            audio.pause()
+            loadedAudioUrl = selected.audioUrl
             _currentTrack.value = selected
             _progress.value = 0L
             _duration.value = selected.durationSec * 1_000L
@@ -211,6 +275,9 @@ class WebAudioPlayerController : AudioPlayerController {
     override fun dispose() {
         if (isDisposed) return
         isDisposed = true
+        playbackRequestId++
+        pendingSeekMs = null
+        loadedAudioUrl = null
         detachListeners()
         audio.pause()
         audio.removeAttribute("src")
@@ -220,13 +287,38 @@ class WebAudioPlayerController : AudioPlayerController {
         _isBuffering.value = false
     }
 
+    private fun syncDurationFromAudio() {
+        val rawSeconds = audio.duration
+        if (rawSeconds.isFinite() && rawSeconds > 0.0) {
+            _duration.value = (rawSeconds * 1_000.0).toLong()
+        }
+    }
+
+    private fun syncCurrentTimeFromAudio() {
+        val currentSeconds = audio.currentTime
+        if (currentSeconds.isFinite() && currentSeconds >= 0.0) {
+            _progress.value = (currentSeconds * 1_000.0).toLong()
+        }
+    }
+
+    private fun applyPendingSeekIfReady() {
+        val targetMs = pendingSeekMs ?: return
+        if (audio.readyState.toInt() >= READY_STATE_HAVE_METADATA) {
+            pendingSeekMs = null
+            runCatching { audio.currentTime = targetMs / 1_000.0 }
+        }
+    }
+
     @OptIn(ExperimentalWasmJsInterop::class)
-    private fun triggerPlay() {
+    private fun triggerPlay(requestId: Long) {
         audio.play().catch {
-            _isPlaying.value = false
-            _isBuffering.value = false
-            _errorMessage.value =
-                "El navegador bloqueó o interrumpió la reproducción de audio. Pulsa reproducir de nuevo."
+            // Ignora rechazos obsoletos (`AbortError`) provocados por cambios rápidos de canción o dispose
+            if (!isDisposed && requestId == playbackRequestId) {
+                _isPlaying.value = false
+                _isBuffering.value = false
+                _errorMessage.value =
+                    "El navegador bloqueó o interrumpió la reproducción de audio. Pulsa reproducir de nuevo."
+            }
             null
         }
     }
@@ -237,5 +329,9 @@ class WebAudioPlayerController : AudioPlayerController {
         3 -> "No se pudo decodificar el archivo de audio."
         4 -> "El formato o la URL del audio no es compatible con este navegador."
         else -> "Error desconocido al reproducir el audio en el navegador."
+    }
+
+    private companion object {
+        const val READY_STATE_HAVE_METADATA: Int = 1
     }
 }

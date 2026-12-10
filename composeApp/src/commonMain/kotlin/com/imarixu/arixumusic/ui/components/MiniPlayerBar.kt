@@ -80,6 +80,7 @@ fun MiniPlayerBar(
             ) {
                 CoverArtwork(
                     title = track.title,
+                    coverUrl = track.coverUrl,
                     accentColor = accentColor,
                     size = 42.dp,
                     cornerRadius = 10.dp,

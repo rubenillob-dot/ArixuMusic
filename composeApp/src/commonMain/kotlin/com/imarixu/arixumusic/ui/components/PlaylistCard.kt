@@ -115,6 +115,7 @@ fun FeaturedPlaylistCard(
                 ) {
                     CoverArtwork(
                         title = playlist.title,
+                        coverUrl = playlist.coverUrl,
                         accentColor = accentColor,
                         size = 82.dp,
                         cornerRadius = 18.dp,
@@ -215,6 +216,7 @@ fun PlaylistCard(
             Box(modifier = Modifier.fillMaxWidth()) {
                 CoverArtwork(
                     title = playlist.title,
+                    coverUrl = playlist.coverUrl,
                     accentColor = accentColor,
                     size = 152.dp,
                     cornerRadius = 14.dp,

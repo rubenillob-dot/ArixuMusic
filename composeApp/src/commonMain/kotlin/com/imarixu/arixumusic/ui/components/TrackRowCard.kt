@@ -83,6 +83,7 @@ fun TrackRowCard(
         ) {
             CoverArtwork(
                 title = track.title,
+                coverUrl = track.coverUrl,
                 accentColor = accentColor,
                 size = 50.dp,
                 cornerRadius = 12.dp,

@@ -147,6 +147,7 @@ fun NowPlayingScreen(
 
             CoverArtwork(
                 title = track.title,
+                coverUrl = track.coverUrl,
                 accentColor = accentColor,
                 size = 240.dp,
                 cornerRadius = 28.dp,

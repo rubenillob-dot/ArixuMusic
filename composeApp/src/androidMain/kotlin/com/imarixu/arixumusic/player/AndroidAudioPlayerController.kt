@@ -33,11 +33,35 @@ import kotlinx.coroutines.launch
 /**
  * Implementación Android de [AudioPlayerController] respaldada por AndroidX Media3
  * ([MediaController] conectado a [ArixuPlaybackService]).
+ *
+ * Endurecida frente a cambios rápidos de pista, errores de red, reconexiones y fugas:
+ * - Coalescencia de comandos previos a la conexión del servicio (solo aplica el último estado).
+ * - Prevención de `setMediaItems` redundantes que cortarían el audio al cambiar de orden/estado.
+ * - Recuperación automática con `prepare()` al reintentar tras un error de ExoPlayer.
+ * - Registro idempotente y limpieza garantizada del `Player.Listener` y corrutinas en `dispose()`.
  */
 class AndroidAudioPlayerController(
     context: Context,
     externalScope: CoroutineScope? = null,
 ) : AudioPlayerController {
+
+    private data class PendingCommandState(
+        var queue: List<Track>? = null,
+        var queueStartIndex: Int = 0,
+        var playTrack: Track? = null,
+        var playWhenReady: Boolean? = null,
+        var seekMs: Long? = null,
+        var repeatMode: RepeatMode? = null,
+    ) {
+        fun clear() {
+            queue = null
+            queueStartIndex = 0
+            playTrack = null
+            playWhenReady = null
+            seekMs = null
+            repeatMode = null
+        }
+    }
 
     private val appContext = context.applicationContext
     private val ownsScope = externalScope == null
@@ -67,10 +91,11 @@ class AndroidAudioPlayerController(
     private var mediaController: MediaController? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var progressJob: Job? = null
+    private var isListenerAttached = false
     private var isDisposed = false
 
     private val tracksById = linkedMapOf<String, Track>()
-    private val pendingActions = mutableListOf<(MediaController) -> Unit>()
+    private val pendingState = PendingCommandState()
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -145,10 +170,11 @@ class AndroidAudioPlayerController(
                 runCatching { future.get() }
                     .onSuccess { controller ->
                         mediaController = controller
-                        controller.addListener(playerListener)
-                        val queuedActions = pendingActions.toList()
-                        pendingActions.clear()
-                        queuedActions.forEach { action -> action(controller) }
+                        if (!isListenerAttached) {
+                            controller.addListener(playerListener)
+                            isListenerAttached = true
+                        }
+                        applyPendingCommands(controller)
                         syncFullStateFromController(controller)
                     }
                     .onFailure { throwable ->
@@ -160,51 +186,90 @@ class AndroidAudioPlayerController(
         )
     }
 
+    private fun applyPendingCommands(controller: MediaController) {
+        pendingState.repeatMode?.let { mode ->
+            applyRepeatMode(controller, mode)
+        }
+        pendingState.queue?.let { queued ->
+            applyQueue(controller, queued, pendingState.queueStartIndex)
+        }
+        pendingState.playTrack?.let { track ->
+            applyPlay(controller, track)
+        }
+        pendingState.seekMs?.let { seekPos ->
+            controller.seekTo(clampSeek(controller, seekPos))
+        }
+        when (pendingState.playWhenReady) {
+            true -> {
+                if (controller.playbackState == Player.STATE_IDLE && controller.mediaItemCount > 0) {
+                    controller.prepare()
+                }
+                controller.play()
+            }
+            false -> controller.pause()
+            null -> Unit
+        }
+        pendingState.clear()
+    }
+
     override fun play(track: Track) {
         if (isDisposed) return
         tracksById[track.id] = track
         _currentTrack.value = track
         _duration.value = track.durationSec * 1_000L
+        _progress.value = 0L
         _errorMessage.value = null
 
-        withController { controller ->
-            val existingIndex = findMediaItemIndex(controller, track.id)
-            if (existingIndex >= 0) {
-                controller.seekTo(existingIndex, 0L)
-            } else {
-                controller.setMediaItem(track.toMediaItem())
-                controller.prepare()
-            }
-            controller.play()
+        val controller = mediaController
+        if (controller != null) {
+            applyPlay(controller, track)
+        } else {
+            pendingState.playTrack = track
+            pendingState.seekMs = null
+            pendingState.playWhenReady = true
         }
     }
 
     override fun pause() {
         if (isDisposed) return
-        withController { controller ->
+        val controller = mediaController
+        if (controller != null) {
             controller.pause()
+        } else {
+            pendingState.playWhenReady = false
         }
     }
 
     override fun resume() {
         if (isDisposed) return
         _errorMessage.value = null
-        withController { controller ->
-            if (controller.playbackState == Player.STATE_IDLE && controller.mediaItemCount > 0) {
-                controller.prepare()
+        val controller = mediaController
+        if (controller != null) {
+            if (controller.playbackState == Player.STATE_IDLE || controller.playerError != null) {
+                if (controller.mediaItemCount > 0) {
+                    controller.prepare()
+                } else {
+                    _currentTrack.value?.let { applyPlay(controller, it) }
+                    return
+                }
             } else if (controller.playbackState == Player.STATE_ENDED) {
                 controller.seekTo(0L)
             }
             controller.play()
+        } else {
+            pendingState.playWhenReady = true
         }
     }
 
     override fun seekTo(positionMs: Long) {
         if (isDisposed) return
-        val clamped = positionMs.coerceAtLeast(0L)
+        val controller = mediaController
+        val clamped = clampSeek(controller, positionMs)
         _progress.value = clamped
-        withController { controller ->
+        if (controller != null) {
             controller.seekTo(clamped)
+        } else {
+            pendingState.seekMs = clamped
         }
     }
 
@@ -217,9 +282,14 @@ class AndroidAudioPlayerController(
             _currentTrack.value = null
             _progress.value = 0L
             _duration.value = 0L
-            withController { controller ->
+            val controller = mediaController
+            if (controller != null) {
                 controller.stop()
                 controller.clearMediaItems()
+            } else {
+                pendingState.queue = emptyList()
+                pendingState.playTrack = null
+                pendingState.playWhenReady = false
             }
             return
         }
@@ -229,31 +299,22 @@ class AndroidAudioPlayerController(
         _currentTrack.value = selectedTrack
         _duration.value = selectedTrack.durationSec * 1_000L
 
-        withController { controller ->
-            val mediaItems = tracks.map { it.toMediaItem() }
-            val currentMediaId = controller.currentMediaItem?.mediaId
-            val isSameTrackActive = currentMediaId == selectedTrack.id
-            val preservedPosition = if (isSameTrackActive) {
-                controller.currentPosition.coerceAtLeast(0L)
-            } else {
-                0L
-            }
-            val wasPlaying = controller.playWhenReady
-            controller.setMediaItems(mediaItems, safeIndex, preservedPosition)
-            controller.prepare()
-            controller.playWhenReady = wasPlaying
+        val controller = mediaController
+        if (controller != null) {
+            applyQueue(controller, tracks, safeIndex)
+        } else {
+            pendingState.queue = tracks
+            pendingState.queueStartIndex = safeIndex
         }
     }
 
     override fun setRepeatMode(repeatMode: RepeatMode) {
         if (isDisposed) return
-        val media3Mode = when (repeatMode) {
-            RepeatMode.OFF -> Player.REPEAT_MODE_OFF
-            RepeatMode.ALL -> Player.REPEAT_MODE_ALL
-            RepeatMode.ONE -> Player.REPEAT_MODE_ONE
-        }
-        withController { controller ->
-            controller.repeatMode = media3Mode
+        val controller = mediaController
+        if (controller != null) {
+            applyRepeatMode(controller, repeatMode)
+        } else {
+            pendingState.repeatMode = repeatMode
         }
     }
 
@@ -265,8 +326,14 @@ class AndroidAudioPlayerController(
         if (isDisposed) return
         isDisposed = true
         stopProgressUpdates()
-        pendingActions.clear()
-        mediaController?.removeListener(playerListener)
+        pendingState.clear()
+        tracksById.clear()
+        mediaController?.let { controller ->
+            if (isListenerAttached) {
+                controller.removeListener(playerListener)
+                isListenerAttached = false
+            }
+        }
         mediaController = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
@@ -275,13 +342,72 @@ class AndroidAudioPlayerController(
         }
     }
 
-    private fun withController(action: (MediaController) -> Unit) {
-        val controller = mediaController
-        if (controller != null) {
-            action(controller)
+    private fun applyPlay(controller: MediaController, track: Track) {
+        val existingIndex = findMediaItemIndex(controller, track.id)
+        if (existingIndex >= 0) {
+            controller.seekTo(existingIndex, 0L)
+            if (controller.playbackState == Player.STATE_IDLE || controller.playerError != null) {
+                controller.prepare()
+            }
         } else {
-            pendingActions += action
+            controller.setMediaItem(track.toMediaItem())
+            controller.prepare()
         }
+        controller.play()
+    }
+
+    private fun applyQueue(controller: MediaController, tracks: List<Track>, safeIndex: Int) {
+        if (tracks.isEmpty()) {
+            controller.stop()
+            controller.clearMediaItems()
+            return
+        }
+
+        val selectedTrack = tracks[safeIndex]
+        val isSameQueue = hasSameQueueOrder(controller, tracks)
+        val currentMediaId = controller.currentMediaItem?.mediaId
+        if (isSameQueue && currentMediaId == selectedTrack.id && controller.playerError == null) {
+            // La cola y la pista activa ya coinciden: evitar setMediaItems/prepare redundantes
+            return
+        }
+
+        val mediaItems = tracks.map { it.toMediaItem() }
+        val isSameTrackActive = currentMediaId == selectedTrack.id
+        val preservedPosition = if (isSameTrackActive) {
+            controller.currentPosition.coerceAtLeast(0L)
+        } else {
+            0L
+        }
+        val wasPlaying = controller.playWhenReady
+        controller.setMediaItems(mediaItems, safeIndex, preservedPosition)
+        controller.prepare()
+        controller.playWhenReady = wasPlaying
+    }
+
+    private fun applyRepeatMode(controller: MediaController, repeatMode: RepeatMode) {
+        controller.repeatMode = when (repeatMode) {
+            RepeatMode.OFF -> Player.REPEAT_MODE_OFF
+            RepeatMode.ALL -> Player.REPEAT_MODE_ALL
+            RepeatMode.ONE -> Player.REPEAT_MODE_ONE
+        }
+    }
+
+    private fun clampSeek(controller: MediaController?, positionMs: Long): Long {
+        val rawDuration = controller?.duration?.takeIf { it != C.TIME_UNSET && it > 0L }
+            ?: _duration.value
+        return if (rawDuration > 0L) {
+            positionMs.coerceIn(0L, rawDuration)
+        } else {
+            positionMs.coerceAtLeast(0L)
+        }
+    }
+
+    private fun hasSameQueueOrder(controller: MediaController, tracks: List<Track>): Boolean {
+        if (controller.mediaItemCount != tracks.size) return false
+        for (i in tracks.indices) {
+            if (controller.getMediaItemAt(i).mediaId != tracks[i].id) return false
+        }
+        return true
     }
 
     private fun startProgressUpdates() {

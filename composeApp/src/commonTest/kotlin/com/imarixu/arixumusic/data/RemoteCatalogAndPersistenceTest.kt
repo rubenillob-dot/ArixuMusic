@@ -15,8 +15,11 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlin.time.Duration.Companion.minutes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -165,5 +168,90 @@ class RemoteCatalogAndPersistenceTest {
             listOf("trk-cafe-a-las-tres", "trk-pixel-y-neon"),
             restoredSession.state.value.recentTrackIds,
         )
+    }
+
+    @Test
+    fun revalidatesWithEtag304NotModifiedAndRespectsTtlDeduplication() = runTest {
+        val sampleCatalog = MockCatalogRepository().getCatalog()
+        val sampleJson = json.encodeToString(Catalog.serializer(), sampleCatalog)
+        var requestCount = 0
+        var receivedIfNoneMatch: String? = null
+
+        val client = HttpClient(
+            MockEngine { request ->
+                requestCount++
+                receivedIfNoneMatch = request.headers[HttpHeaders.IfNoneMatch]
+                if (receivedIfNoneMatch == "\"v1-etag\"") {
+                    respond(
+                        content = "",
+                        status = HttpStatusCode.NotModified,
+                        headers = headersOf(HttpHeaders.ETag, "\"v1-etag\""),
+                    )
+                } else {
+                    respond(
+                        content = sampleJson,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(
+                            HttpHeaders.ContentType to listOf("application/json"),
+                            HttpHeaders.ETag to listOf("\"v1-etag\""),
+                        ),
+                    )
+                }
+            },
+        )
+
+        val storage = InMemoryKeyValueStorage()
+        val cache = LocalCatalogCache(storage)
+        val repo = RemoteCatalogRepository(
+            remoteDataSource = RemoteCatalogDataSource(
+                catalogUrl = "https://example.test/catalogo.json",
+                httpClient = client,
+            ),
+            localCache = cache,
+            freshnessTtl = 5.minutes,
+        )
+
+        // Dos llamadas concurrentes deben coalescer en una única petición HTTP gracias a Mutex + TTL
+        listOf(
+            async { repo.loadCatalog() },
+            async { repo.loadCatalog() },
+        ).awaitAll()
+        assertEquals(1, requestCount)
+        assertEquals("\"v1-etag\"", cache.loadEnvelope()?.etag)
+
+        // Reintento forzado debe enviar If-None-Match y aceptar HTTP 304 sin re-descargar JSON
+        repo.retry()
+        assertEquals(2, requestCount)
+        assertEquals("\"v1-etag\"", receivedIfNoneMatch)
+        val stateAfter304 = assertIs<CatalogLoadState.Success>(repo.state.value)
+        assertFalse(stateAfter304.isFromCache)
+        assertNull(stateAfter304.syncWarning)
+        assertEquals(sampleCatalog, stateAfter304.catalog)
+    }
+
+    @Test
+    fun recordingSameRecentTrackDoesNotRewriteStorage() {
+        var writeCount = 0
+        val countingStorage = object : com.imarixu.arixumusic.data.local.KeyValueStorage {
+            private val delegate = InMemoryKeyValueStorage()
+            override fun getString(key: String): String? = delegate.getString(key)
+            override fun putString(key: String, value: String) {
+                writeCount++
+                delegate.putString(key, value)
+            }
+            override fun remove(key: String) = delegate.remove(key)
+        }
+
+        val manager = LibraryManager(
+            initialFavoriteTrackIds = emptySet(),
+            initialSavedPlaylistIds = emptySet(),
+            localPreferences = LocalUserPreferences(countingStorage),
+        )
+
+        manager.recordPlayedTrack("trk-chat-en-llamas")
+        manager.recordPlayedTrack("trk-chat-en-llamas")
+        manager.recordPlayedTrack("trk-chat-en-llamas")
+
+        assertEquals(1, writeCount)
     }
 }

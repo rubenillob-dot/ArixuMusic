@@ -105,6 +105,7 @@ fun PlaylistDetailScreen(
             ) {
                 CoverArtwork(
                     title = playlist.title,
+                    coverUrl = playlist.coverUrl,
                     accentColor = accentColor,
                     size = 156.dp,
                     cornerRadius = 22.dp,

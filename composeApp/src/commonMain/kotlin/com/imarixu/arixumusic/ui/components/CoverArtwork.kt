@@ -3,6 +3,7 @@ package com.imarixu.arixumusic.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,20 +17,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+import kotlin.math.roundToInt
 
 /**
- * Portada visual reutilizable acentuada por la Era actual.
- * Memoriza monograma, forma y degradado para evitar asignaciones en recomposiciones.
+ * Portada visual reutilizable acentuada por la Era actual con carga remota real vía Coil 3:
+ * - Renderiza instantáneamente el fondo estilizado de la Era (sin parpadeos ni huecos en blanco).
+ * - Superpone la carátula remota downsampled al tamaño exacto en píxeles (`sizePx`) con caché
+ *   de memoria/disco y fallback limpio si la conexión es lenta, offline o la URL falla.
  */
 @Composable
 fun CoverArtwork(
     title: String,
     accentColor: Color,
     size: Dp,
+    coverUrl: String? = null,
     cornerRadius: Dp = 14.dp,
     isPlayingIndicator: Boolean = false,
     modifier: Modifier = Modifier,
@@ -54,6 +66,28 @@ fun CoverArtwork(
             .ifBlank { "AM" }
     }
 
+    val platformContext = LocalPlatformContext.current
+    val density = LocalDensity.current
+    val targetPx = remember(size, density) {
+        with(density) { size.toPx().roundToInt().coerceAtLeast(64) }
+    }
+    val validUrl = remember(coverUrl) {
+        coverUrl?.trim()?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+    }
+    val imageRequest = remember(validUrl, targetPx, platformContext) {
+        validUrl?.let { url ->
+            ImageRequest.Builder(platformContext)
+                .data(url)
+                .size(targetPx, targetPx)
+                .memoryCacheKey("$url#$targetPx")
+                .diskCacheKey(url)
+                .memoryCachePolicy(CachePolicy.ENABLED)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .crossfade(true)
+                .build()
+        }
+    }
+
     Box(
         modifier = modifier
             .size(size)
@@ -62,6 +96,7 @@ fun CoverArtwork(
             .border(width = 1.dp, color = borderColor, shape = shape),
         contentAlignment = Alignment.Center,
     ) {
+        // Fallback inmediato y sin red visible mientras carga o si la carátula falla
         Box(
             modifier = Modifier
                 .size(size * 0.62f)
@@ -85,6 +120,17 @@ fun CoverArtwork(
                     modifier = Modifier.size(size * 0.36f),
                 )
             }
+        }
+
+        if (imageRequest != null) {
+            AsyncImage(
+                model = imageRequest,
+                contentDescription = "Portada de $title",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(shape),
+            )
         }
 
         if (isPlayingIndicator) {
