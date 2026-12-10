@@ -38,6 +38,9 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.media3.common)
+            implementation(libs.androidx.media3.exoplayer)
+            implementation(libs.androidx.media3.session)
             implementation(libs.compose.ui.tooling.preview)
         }
 
@@ -50,6 +53,10 @@ kotlin {
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)
+        }
+
+        wasmJsMain.dependencies {
+            implementation(libs.kotlinx.browser)
         }
 
         commonTest.dependencies {

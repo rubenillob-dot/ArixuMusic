@@ -1,13 +1,15 @@
 package com.imarixu.arixumusic.domain.player
 
+import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.domain.model.Track
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Contrato multiplataforma para controlar la reproducción de audio.
+ * Contrato multiplataforma para controlar el motor de reproducción de audio.
  *
- * Las implementaciones específicas de plataforma (Android Media3/ExoPlayer,
- * Web HTMLAudioElement / Media Session API) se proveerán en fases posteriores.
+ * Implementado por Media3/ExoPlayer en Android (`androidMain`) y por HTML5 Audio
+ * (`HTMLAudioElement`) en Web (`wasmJsMain` / `jsMain`).
  */
 interface AudioPlayerController {
     /** Pista actualmente cargada en el reproductor, o `null` si no hay sesión activa. */
@@ -16,11 +18,20 @@ interface AudioPlayerController {
     /** Indica si la reproducción está activa en este instante. */
     val isPlaying: StateFlow<Boolean>
 
+    /** Indica si el motor de audio está cargando o haciendo buffering. */
+    val isBuffering: StateFlow<Boolean>
+
     /** Posición actual de reproducción en milisegundos. */
     val progress: StateFlow<Long>
 
     /** Duración total de la pista actual en milisegundos. */
     val duration: StateFlow<Long>
+
+    /** Último mensaje de error de reproducción, o `null` si no hay error activo. */
+    val errorMessage: StateFlow<String?>
+
+    /** Evento emitido cada vez que la pista actual finaliza de forma natural. */
+    val playbackCompleted: SharedFlow<Unit>
 
     /** Carga e inicia la reproducción de la pista indicada. */
     fun play(track: Track)
@@ -36,6 +47,12 @@ interface AudioPlayerController {
 
     /** Establece la cola activa de pistas y el índice inicial opcional. */
     fun setQueue(tracks: List<Track>, startIndex: Int = 0)
+
+    /** Sincroniza el modo de repetición con el motor de plataforma si lo soporta. */
+    fun setRepeatMode(repeatMode: RepeatMode) {}
+
+    /** Limera/limpia el estado de error actual del controlador. */
+    fun clearError() {}
 
     /** Libera los recursos de audio subyacentes al finalizar el ciclo de vida. */
     fun dispose()

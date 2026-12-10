@@ -1,0 +1,476 @@
+package com.imarixu.arixumusic.domain.player
+
+import com.imarixu.arixumusic.domain.model.PlayerState
+import com.imarixu.arixumusic.domain.model.RepeatMode
+import com.imarixu.arixumusic.domain.model.ShuffleState
+import com.imarixu.arixumusic.domain.model.Track
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlin.random.Random
+
+/**
+ * Gestor global y reactivo del estado del reproductor de ArixuMusic.
+ *
+ * Mantiene desacoplada de la UI toda la lógica de dominio de la reproducción:
+ * cola, pista actual, navegación siguiente/anterior, modo aleatorio determinista,
+ * modos de repetición, progreso y manejo de errores.
+ */
+class PlayerManager(
+    private val controller: AudioPlayerController,
+    private val scope: CoroutineScope,
+    private val random: Random = Random.Default,
+    private val restartTrackThresholdMs: Long = DEFAULT_RESTART_THRESHOLD_MS,
+) {
+    private val _state = MutableStateFlow(PlayerState())
+    val state: StateFlow<PlayerState> = _state.asStateFlow()
+
+    private val collectorJobs = mutableListOf<Job>()
+
+    init {
+        observeController()
+    }
+
+    private fun observeController() {
+        collectorJobs += scope.launch {
+            controller.isPlaying.collect { playing ->
+                _state.update { it.copy(isPlaying = playing) }
+            }
+        }
+        collectorJobs += scope.launch {
+            controller.isBuffering.collect { buffering ->
+                _state.update { it.copy(isBuffering = buffering) }
+            }
+        }
+        collectorJobs += scope.launch {
+            controller.progress.collect { positionMs ->
+                _state.update { it.copy(progressMs = positionMs.coerceAtLeast(0L)) }
+            }
+        }
+        collectorJobs += scope.launch {
+            controller.duration.collect { durationMs ->
+                _state.update { current ->
+                    val resolvedDuration = when {
+                        durationMs > 0L -> durationMs
+                        current.currentTrack != null -> current.currentTrack.durationSec * 1_000L
+                        else -> 0L
+                    }
+                    current.copy(durationMs = resolvedDuration)
+                }
+            }
+        }
+        collectorJobs += scope.launch {
+            controller.errorMessage.collect { error ->
+                _state.update { it.copy(errorMessage = error) }
+            }
+        }
+        collectorJobs += scope.launch {
+            controller.currentTrack.collect { track ->
+                if (track != null) {
+                    syncExternalTrackSelection(track)
+                }
+            }
+        }
+        collectorJobs += scope.launch {
+            controller.playbackCompleted.collect {
+                next(fromTrackEnd = true)
+            }
+        }
+    }
+
+    /**
+     * Reemplaza la cola actual y selecciona la pista en [startIndex].
+     * Si [autoPlay] es `true`, comienza la reproducción inmediatamente.
+     */
+    fun setQueue(
+        tracks: List<Track>,
+        startIndex: Int = 0,
+        autoPlay: Boolean = false,
+    ) {
+        if (tracks.isEmpty()) {
+            clearQueue()
+            return
+        }
+
+        val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
+        val selectedTrack = tracks[safeIndex]
+        val currentState = _state.value
+        val updatedShuffle = if (currentState.shuffleState.isEnabled) {
+            buildShuffleState(tracks, anchorTrackId = selectedTrack.id)
+        } else {
+            ShuffleState.Disabled
+        }
+
+        val updatedState = currentState.copy(
+            currentTrack = selectedTrack,
+            queue = tracks,
+            currentIndex = safeIndex,
+            progressMs = 0L,
+            durationMs = selectedTrack.durationSec * 1_000L,
+            shuffleState = updatedShuffle,
+            errorMessage = null,
+        )
+        _state.value = updatedState
+
+        controller.clearError()
+        syncControllerQueue(updatedState)
+        controller.setRepeatMode(updatedState.repeatMode)
+
+        if (autoPlay) {
+            controller.play(selectedTrack)
+        }
+    }
+
+    /**
+     * Carga una cola de pistas y comienza a reproducir desde [startIndex].
+     */
+    fun playQueue(tracks: List<Track>, startIndex: Int = 0) {
+        setQueue(tracks = tracks, startIndex = startIndex, autoPlay = true)
+    }
+
+    /**
+     * Reproduce [track]. Si ya forma parte de la cola activa, salta a ella conservando la cola;
+     * de lo contrario, inicia una cola individual con dicha pista.
+     */
+    fun playTrack(track: Track) {
+        val currentState = _state.value
+        val existingIndex = currentState.queue.indexOfFirst { it.id == track.id }
+        if (existingIndex >= 0) {
+            selectAndPlayTrack(track = currentState.queue[existingIndex], queueIndex = existingIndex)
+        } else {
+            setQueue(tracks = listOf(track), startIndex = 0, autoPlay = true)
+        }
+    }
+
+    /**
+     * Reanuda la reproducción de la pista actual o inicia la primera de la cola si no hay activa.
+     */
+    fun play() {
+        val currentState = _state.value
+        val activeTrack = currentState.currentTrack
+        when {
+            activeTrack != null -> {
+                clearError()
+                controller.resume()
+            }
+            currentState.queue.isNotEmpty() -> {
+                selectAndPlayTrack(track = currentState.queue.first(), queueIndex = 0)
+            }
+        }
+    }
+
+    /** Pausa la reproducción activa. */
+    fun pause() {
+        controller.pause()
+    }
+
+    /** Alterna entre reproducción y pausa. */
+    fun togglePlayPause() {
+        if (_state.value.isPlaying) {
+            pause()
+        } else {
+            play()
+        }
+    }
+
+    /**
+     * Desplaza la reproducción a [positionMs], acotado de forma segura al rango válido.
+     */
+    fun seekTo(positionMs: Long) {
+        val currentState = _state.value
+        if (currentState.currentTrack == null) return
+
+        val clamped = if (currentState.durationMs > 0L) {
+            positionMs.coerceIn(0L, currentState.durationMs)
+        } else {
+            positionMs.coerceAtLeast(0L)
+        }
+        _state.update { it.copy(progressMs = clamped) }
+        controller.seekTo(clamped)
+    }
+
+    /**
+     * Avanza a la siguiente pista respetando el modo aleatorio y el modo de repetición.
+     *
+     * @param fromTrackEnd `true` cuando la llamada proviene del final natural de una pista
+     * (en cuyo caso [RepeatMode.ONE] vuelve a reproducir la pista actual desde 0).
+     */
+    fun next(fromTrackEnd: Boolean = false) {
+        val currentState = _state.value
+        if (currentState.queue.isEmpty()) return
+
+        val activeTrack = currentState.currentTrack ?: currentState.queue.first()
+
+        if (fromTrackEnd && currentState.repeatMode == RepeatMode.ONE) {
+            replayTrackFromStart(activeTrack)
+            return
+        }
+
+        val orderedIds = effectiveTrackOrder(currentState)
+        if (orderedIds.isEmpty()) return
+
+        val currentOrderPos = orderedIds.indexOf(activeTrack.id).let { idx ->
+            if (idx >= 0) idx else 0
+        }
+        val nextOrderPos = currentOrderPos + 1
+
+        if (nextOrderPos < orderedIds.size) {
+            val targetId = orderedIds[nextOrderPos]
+            jumpToTrackId(targetId)
+            return
+        }
+
+        // Estamos en el último elemento del orden efectivo
+        when (currentState.repeatMode) {
+            RepeatMode.ALL -> {
+                jumpToTrackId(orderedIds.first())
+            }
+            RepeatMode.OFF,
+            RepeatMode.ONE,
+            -> {
+                controller.pause()
+                _state.update { it.copy(isPlaying = false) }
+            }
+        }
+    }
+
+    /**
+     * Retrocede a la pista anterior o reinicia la actual si ya superó [restartTrackThresholdMs].
+     */
+    fun previous() {
+        val currentState = _state.value
+        if (currentState.queue.isEmpty()) return
+
+        val activeTrack = currentState.currentTrack ?: currentState.queue.first()
+        if (currentState.progressMs > restartTrackThresholdMs) {
+            seekTo(0L)
+            return
+        }
+
+        val orderedIds = effectiveTrackOrder(currentState)
+        if (orderedIds.isEmpty()) return
+
+        val currentOrderPos = orderedIds.indexOf(activeTrack.id).let { idx ->
+            if (idx >= 0) idx else 0
+        }
+        val prevOrderPos = currentOrderPos - 1
+
+        if (prevOrderPos >= 0) {
+            jumpToTrackId(orderedIds[prevOrderPos])
+            return
+        }
+
+        // Estamos en el primer elemento del orden efectivo
+        if (currentState.repeatMode == RepeatMode.ALL) {
+            jumpToTrackId(orderedIds.last())
+        } else {
+            seekTo(0L)
+        }
+    }
+
+    /** Activa o desactiva el modo aleatorio conservando la pista actual en reproducción. */
+    fun setShuffle(enabled: Boolean) {
+        val currentState = _state.value
+        if (currentState.shuffleState.isEnabled == enabled) return
+
+        val updatedShuffle = if (enabled) {
+            buildShuffleState(
+                tracks = currentState.queue,
+                anchorTrackId = currentState.currentTrack?.id,
+            )
+        } else {
+            ShuffleState.Disabled
+        }
+
+        val updatedState = currentState.copy(shuffleState = updatedShuffle)
+        _state.value = updatedState
+        syncControllerQueue(updatedState)
+    }
+
+    /** Alterna el modo aleatorio. */
+    fun toggleShuffle() {
+        setShuffle(!_state.value.shuffleState.isEnabled)
+    }
+
+    /** Establece explícitamente el modo de repetición. */
+    fun setRepeatMode(mode: RepeatMode) {
+        _state.update { it.copy(repeatMode = mode) }
+        controller.setRepeatMode(mode)
+    }
+
+    /** Rota el modo de repetición siguiendo el ciclo `OFF -> ALL -> ONE -> OFF`. */
+    fun cycleRepeatMode() {
+        val nextMode = when (_state.value.repeatMode) {
+            RepeatMode.OFF -> RepeatMode.ALL
+            RepeatMode.ALL -> RepeatMode.ONE
+            RepeatMode.ONE -> RepeatMode.OFF
+        }
+        setRepeatMode(nextMode)
+    }
+
+    /** Añade una pista al final de la cola (evitando duplicados por ID). */
+    fun addToQueue(track: Track) {
+        val currentState = _state.value
+        if (currentState.queue.any { it.id == track.id }) return
+
+        val updatedQueue = currentState.queue + track
+        val updatedShuffle = if (currentState.shuffleState.isEnabled) {
+            currentState.shuffleState.copy(
+                shuffledTrackIds = currentState.shuffleState.shuffledTrackIds + track.id,
+            )
+        } else {
+            ShuffleState.Disabled
+        }
+
+        val updatedState = currentState.copy(
+            queue = updatedQueue,
+            shuffleState = updatedShuffle,
+        )
+        _state.value = updatedState
+        syncControllerQueue(updatedState)
+    }
+
+    /** Limpia por completo la cola y detiene la reproducción. */
+    fun clearQueue() {
+        controller.pause()
+        controller.setQueue(emptyList(), 0)
+        _state.update {
+            PlayerState(
+                repeatMode = it.repeatMode,
+                shuffleState = if (it.shuffleState.isEnabled) {
+                    ShuffleState(isEnabled = true, shuffledTrackIds = emptyList())
+                } else {
+                    ShuffleState.Disabled
+                },
+            )
+        }
+    }
+
+    /** Registra un error de dominio o reproducción visible en [PlayerState.errorMessage]. */
+    fun reportError(message: String) {
+        _state.update { it.copy(errorMessage = message, isPlaying = false, isBuffering = false) }
+    }
+
+    /** Limpia el error actual tanto del estado como del controlador de plataforma. */
+    fun clearError() {
+        controller.clearError()
+        _state.update { it.copy(errorMessage = null) }
+    }
+
+    /** Libera los recursos de corrutinas y del motor de audio subyacente. */
+    fun dispose() {
+        collectorJobs.forEach { it.cancel() }
+        collectorJobs.clear()
+        controller.dispose()
+    }
+
+    private fun jumpToTrackId(trackId: String) {
+        val currentState = _state.value
+        val queueIndex = currentState.queue.indexOfFirst { it.id == trackId }
+        if (queueIndex < 0) return
+        selectAndPlayTrack(track = currentState.queue[queueIndex], queueIndex = queueIndex)
+    }
+
+    private fun selectAndPlayTrack(track: Track, queueIndex: Int) {
+        _state.update {
+            it.copy(
+                currentTrack = track,
+                currentIndex = queueIndex,
+                progressMs = 0L,
+                durationMs = track.durationSec * 1_000L,
+                errorMessage = null,
+            )
+        }
+        controller.clearError()
+        controller.play(track)
+    }
+
+    private fun replayTrackFromStart(track: Track) {
+        _state.update {
+            it.copy(
+                currentTrack = track,
+                progressMs = 0L,
+                durationMs = track.durationSec * 1_000L,
+                errorMessage = null,
+            )
+        }
+        controller.clearError()
+        controller.seekTo(0L)
+        controller.play(track)
+    }
+
+    private fun syncExternalTrackSelection(track: Track) {
+        _state.update { current ->
+            if (current.currentTrack?.id == track.id) return@update current
+            val existingIndex = current.queue.indexOfFirst { it.id == track.id }
+            if (existingIndex >= 0) {
+                current.copy(
+                    currentTrack = current.queue[existingIndex],
+                    currentIndex = existingIndex,
+                    progressMs = 0L,
+                    durationMs = current.queue[existingIndex].durationSec * 1_000L,
+                )
+            } else {
+                current.copy(
+                    currentTrack = track,
+                    durationMs = track.durationSec * 1_000L,
+                )
+            }
+        }
+    }
+
+    private fun buildShuffleState(tracks: List<Track>, anchorTrackId: String?): ShuffleState {
+        if (tracks.isEmpty()) {
+            return ShuffleState(isEnabled = true, shuffledTrackIds = emptyList())
+        }
+        val remainingIds = tracks
+            .asSequence()
+            .map { it.id }
+            .filter { it != anchorTrackId }
+            .toMutableList()
+        remainingIds.shuffle(random)
+
+        val ordered = buildList {
+            if (anchorTrackId != null && tracks.any { it.id == anchorTrackId }) {
+                add(anchorTrackId)
+            }
+            addAll(remainingIds)
+        }
+        return ShuffleState(isEnabled = true, shuffledTrackIds = ordered)
+    }
+
+    private fun effectiveTrackOrder(state: PlayerState): List<String> {
+        if (state.queue.isEmpty()) return emptyList()
+        val validIds = state.queue.map { it.id }.toSet()
+        return if (state.shuffleState.isEnabled) {
+            val shuffledValid = state.shuffleState.shuffledTrackIds.filter { it in validIds }
+            if (shuffledValid.size == state.queue.size) {
+                shuffledValid
+            } else {
+                state.queue.map { it.id }
+            }
+        } else {
+            state.queue.map { it.id }
+        }
+    }
+
+    private fun syncControllerQueue(state: PlayerState) {
+        if (state.queue.isEmpty()) {
+            controller.setQueue(emptyList(), 0)
+            return
+        }
+        val tracksById = state.queue.associateBy { it.id }
+        val orderedTracks = effectiveTrackOrder(state).mapNotNull { tracksById[it] }
+        val activeId = state.currentTrack?.id
+        val startIndex = orderedTracks.indexOfFirst { it.id == activeId }.coerceAtLeast(0)
+        controller.setQueue(orderedTracks, startIndex)
+    }
+
+    companion object {
+        const val DEFAULT_RESTART_THRESHOLD_MS: Long = 3_000L
+    }
+}
