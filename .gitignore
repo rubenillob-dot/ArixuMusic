@@ -1,0 +1,47 @@
+# Gradle
+.gradle/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Kotlin Multiplatform / JS / Wasm
+.kotlin/
+kotlin-js-store/
+
+# Android & local SDK configuration
+local.properties
+captures/
+*.apk
+*.ap_
+*.aab
+*.dex
+*.hprof
+*.jks
+*.keystore
+
+# Android Studio / IntelliJ IDEA (local machine & workspace state)
+*.iml
+.idea/*
+!.idea/codeStyles/
+!.idea/runConfigurations/
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/dictionaries
+.idea/shelf
+.idea/caches
+.idea/libraries
+.idea/modules.xml
+.idea/gradle.xml
+.idea/misc.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+.idea/deploymentTargetSelector.xml
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
