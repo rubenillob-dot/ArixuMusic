@@ -150,8 +150,8 @@ class LibraryManager(
         const val MAX_RECENT_TRACKS: Int = 20
 
         val DEFAULT_FAVORITE_TRACK_IDS: Set<String> = setOf(
-            "trk-chat-en-llamas",
-            "trk-pixel-y-neon",
+            "trk-ot-arixu-cortar-papas",
+            "trk-ca-aqui-seguimos-ari-rubenillo",
         )
         val DEFAULT_SAVED_PLAYLIST_IDS: Set<String> = setOf(
             "pl-esenciales-imarixu",

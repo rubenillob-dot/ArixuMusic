@@ -96,7 +96,7 @@ class RemoteCatalogRepository(
         _state.value = CatalogLoadState.Success(
             catalog = demo,
             isFromCache = true,
-            syncWarning = "Mostrando catálogo de ejemplo local. Pulsa reintentar cuando haya conexión o URL válida.",
+            syncWarning = "Mostrando catálogo local integrado. Pulsa reintentar para sincronizar con el remoto.",
         )
     }
 

@@ -129,7 +129,8 @@ class RemoteCatalogAndPersistenceTest {
         repo.retry()
         val recoveredState = assertIs<CatalogLoadState.Success>(repo.state.value)
         assertFalse(recoveredState.isFromCache)
-        assertEquals(5, recoveredState.catalog.tracks.size)
+        assertEquals(sampleCatalog.tracks.size, recoveredState.catalog.tracks.size)
+        assertEquals(30, recoveredState.catalog.tracks.size)
     }
 
     @Test
@@ -142,12 +143,12 @@ class RemoteCatalogAndPersistenceTest {
             initialSavedPlaylistIds = emptySet(),
             localPreferences = prefs,
         )
-        firstSession.toggleFavoriteTrack("trk-chat-en-llamas")
-        firstSession.toggleFavoriteTrack("trk-cumbia-del-mod")
-        firstSession.toggleSavedPlaylist("pl-chill-post-stream")
-        firstSession.recordPlayedTrack("trk-cafe-a-las-tres")
-        firstSession.recordPlayedTrack("trk-pixel-y-neon")
-        firstSession.recordPlayedTrack("trk-cafe-a-las-tres") // Reproducida de nuevo -> pasa al frente sin duplicar
+        firstSession.toggleFavoriteTrack("trk-ot-arixu-cortar-papas")
+        firstSession.toggleFavoriteTrack("trk-ba-piyuyin-rip-living")
+        firstSession.toggleSavedPlaylist("pl-cumpleanos-arixu")
+        firstSession.recordPlayedTrack("trk-ca-aqui-seguimos-ari-rubenillo")
+        firstSession.recordPlayedTrack("trk-ot-codigo-arixu")
+        firstSession.recordPlayedTrack("trk-ca-aqui-seguimos-ari-rubenillo") // Reproducida de nuevo -> pasa al frente sin duplicar
 
         // Nueva sesión restaurando desde el mismo almacenamiento persistente
         val restoredSession = LibraryManager(
@@ -157,15 +158,15 @@ class RemoteCatalogAndPersistenceTest {
         )
 
         assertEquals(
-            setOf("trk-chat-en-llamas", "trk-cumbia-del-mod"),
+            setOf("trk-ot-arixu-cortar-papas", "trk-ba-piyuyin-rip-living"),
             restoredSession.state.value.favoriteTrackIds,
         )
         assertEquals(
-            setOf("pl-chill-post-stream"),
+            setOf("pl-cumpleanos-arixu"),
             restoredSession.state.value.savedPlaylistIds,
         )
         assertEquals(
-            listOf("trk-cafe-a-las-tres", "trk-pixel-y-neon"),
+            listOf("trk-ca-aqui-seguimos-ari-rubenillo", "trk-ot-codigo-arixu"),
             restoredSession.state.value.recentTrackIds,
         )
     }
@@ -248,9 +249,9 @@ class RemoteCatalogAndPersistenceTest {
             localPreferences = LocalUserPreferences(countingStorage),
         )
 
-        manager.recordPlayedTrack("trk-chat-en-llamas")
-        manager.recordPlayedTrack("trk-chat-en-llamas")
-        manager.recordPlayedTrack("trk-chat-en-llamas")
+        manager.recordPlayedTrack("trk-ot-arixu-cortar-papas")
+        manager.recordPlayedTrack("trk-ot-arixu-cortar-papas")
+        manager.recordPlayedTrack("trk-ot-arixu-cortar-papas")
 
         assertEquals(1, writeCount)
     }
@@ -265,8 +266,8 @@ class RemoteCatalogAndPersistenceTest {
             initialSavedPlaylistIds = emptySet(),
             localPreferences = seedPrefs,
         )
-        seedManager.toggleFavoriteTrack("trk-pixel-y-neon")
-        seedManager.recordPlayedTrack("trk-cafe-a-las-tres")
+        seedManager.toggleFavoriteTrack("trk-ot-codigo-arixu")
+        seedManager.recordPlayedTrack("trk-ca-aqui-seguimos-ari-rubenillo")
 
         val countingStorage = object : com.imarixu.arixumusic.data.local.KeyValueStorage {
             override fun getString(key: String): String? {
@@ -289,7 +290,7 @@ class RemoteCatalogAndPersistenceTest {
 
         deferredManager.hydrate()
         assertEquals(1, readCount)
-        assertEquals(setOf("trk-pixel-y-neon"), deferredManager.state.value.favoriteTrackIds)
-        assertEquals(listOf("trk-cafe-a-las-tres"), deferredManager.state.value.recentTrackIds)
+        assertEquals(setOf("trk-ot-codigo-arixu"), deferredManager.state.value.favoriteTrackIds)
+        assertEquals(listOf("trk-ca-aqui-seguimos-ari-rubenillo"), deferredManager.state.value.recentTrackIds)
     }
 }

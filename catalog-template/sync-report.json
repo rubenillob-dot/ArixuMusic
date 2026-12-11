@@ -1,0 +1,477 @@
+{
+  "syncedAt": "2026-12-11T12:44:12Z",
+  "sourceDir": "C:\\Users\\ruben\\Music\\Musica Arixu",
+  "pillowCoverOptimization": true,
+  "summary": {
+    "eras": 3,
+    "playlists": 4,
+    "tracksMatched": 30,
+    "tracksWithCover": 30,
+    "tracksWithLyrics": 30,
+    "tracksWithWarnings": 0,
+    "unmatchedItems": 1
+  },
+  "matchedTracks": [
+    {
+      "id": "trk-ot-arixu-cortar-papas",
+      "eraId": "era-operacion-temazo",
+      "title": "Arixu Cortar Papas",
+      "lyricists": [
+        "Piyuyin"
+      ],
+      "durationSec": 95,
+      "sourceAudio": "Canciones Operacion temazo\\Arixu Cortar Papas\\Arixu Cortar Papas.mp3",
+      "sourceCover": "Canciones Operacion temazo\\Arixu Cortar Papas\\Arixu Cortar Papas.jpeg",
+      "sourceLyrics": "Canciones Operacion temazo\\Arixu Cortar Papas\\Arixu Cortar Papas.txt",
+      "cleanAudio": "audio/ot-arixu-cortar-papas.mp3",
+      "cleanCover": "covers/tracks/ot-arixu-cortar-papas.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-arixu-en-la-casa",
+      "eraId": "era-operacion-temazo",
+      "title": "Arixu en la casa",
+      "lyricists": [
+        "Neeusgoomiiis"
+      ],
+      "durationSec": 121,
+      "sourceAudio": "Canciones Operacion temazo\\Arixu en la casa\\Arixu en la casa.mp3",
+      "sourceCover": "Canciones Operacion temazo\\Arixu en la casa\\Arixu en la casa.png",
+      "sourceLyrics": "Canciones Operacion temazo\\Arixu en la casa\\Arixu en la casa.txt",
+      "cleanAudio": "audio/ot-arixu-en-la-casa.mp3",
+      "cleanCover": "covers/tracks/ot-arixu-en-la-casa.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-arixu-especial-2",
+      "eraId": "era-operacion-temazo",
+      "title": "Arixu especial 2",
+      "lyricists": [
+        "Noopo_Arxu"
+      ],
+      "durationSec": 181,
+      "sourceAudio": "Canciones Operacion temazo\\Arixu especial 2\\Arixu especial 2.mp3",
+      "sourceCover": "Canciones Operacion temazo\\Arixu especial 2\\Arixu especial 2.jpeg",
+      "sourceLyrics": "Canciones Operacion temazo\\Arixu especial 2\\Arixu especial 2.txt",
+      "cleanAudio": "audio/ot-arixu-especial-2.mp3",
+      "cleanCover": "covers/tracks/ot-arixu-especial-2.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-booomm-silbido-chat",
+      "eraId": "era-operacion-temazo",
+      "title": "BOOOMM Silbido Chat",
+      "lyricists": [
+        "XxabranzinxX"
+      ],
+      "durationSec": 60,
+      "sourceAudio": "Canciones Operacion temazo\\BOOOMM Silbido Chat\\BOOOMM Silbido Chat.mp3",
+      "sourceCover": "Canciones Operacion temazo\\BOOOMM Silbido Chat\\BOOOMM Silbido Chat.webp",
+      "sourceLyrics": "Canciones Operacion temazo\\BOOOMM Silbido Chat\\BOOOMM Silbido Chat.txt",
+      "cleanAudio": "audio/ot-booomm-silbido-chat.mp3",
+      "cleanCover": "covers/tracks/ot-booomm-silbido-chat.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-codearixu-1x1",
+      "eraId": "era-operacion-temazo",
+      "title": "CodeArixu 1x1",
+      "lyricists": [
+        "CodigoArixu"
+      ],
+      "durationSec": 209,
+      "sourceAudio": "Canciones Operacion temazo\\CodeArixu 1x1\\CodeArixu 1x1.mp3",
+      "sourceCover": "Canciones Operacion temazo\\CodeArixu 1x1\\CodeArixu 1x1.jpeg",
+      "sourceLyrics": "Canciones Operacion temazo\\CodeArixu 1x1\\CodeArixu 1x1.txt",
+      "cleanAudio": "audio/ot-codearixu-1x1.mp3",
+      "cleanCover": "covers/tracks/ot-codearixu-1x1.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-codigo-arixu",
+      "eraId": "era-operacion-temazo",
+      "title": "Codigo ARIXU",
+      "lyricists": [
+        "ferdinangwsk"
+      ],
+      "durationSec": 224,
+      "sourceAudio": "Canciones Operacion temazo\\Codigo ARIXU\\Codigo ARIXU.mp3",
+      "sourceCover": "Canciones Operacion temazo\\Codigo ARIXU\\Codigo ARIXU.png",
+      "sourceLyrics": "Canciones Operacion temazo\\Codigo ARIXU\\Codigo ARIXU.txt",
+      "cleanAudio": "audio/ot-codigo-arixu.mp3",
+      "cleanCover": "covers/tracks/ot-codigo-arixu.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-como-el-fenix",
+      "eraId": "era-operacion-temazo",
+      "title": "Como el Fenix",
+      "lyricists": [
+        "Angel_granjero"
+      ],
+      "durationSec": 163,
+      "sourceAudio": "Canciones Operacion temazo\\Como el Fenix\\Como el Fenix.mp3",
+      "sourceCover": "Canciones Operacion temazo\\Como el Fenix\\Como el Fenix.png",
+      "sourceLyrics": "Canciones Operacion temazo\\Como el Fenix\\Como el Fenix.txt",
+      "cleanAudio": "audio/ot-como-el-fenix.mp3",
+      "cleanCover": "covers/tracks/ot-como-el-fenix.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-el-brillo-de-la-calle",
+      "eraId": "era-operacion-temazo",
+      "title": "El brillo de la Calle",
+      "lyricists": [
+        "rubencillo04"
+      ],
+      "durationSec": 168,
+      "sourceAudio": "Canciones Operacion temazo\\El brillo de la Calle\\El brillo de la Calle.mp3",
+      "sourceCover": "Canciones Operacion temazo\\El brillo de la Calle\\El brillo de la Calle.png",
+      "sourceLyrics": "Canciones Operacion temazo\\El brillo de la Calle\\El brillo de la Calle.txt",
+      "cleanAudio": "audio/ot-el-brillo-de-la-calle.mp3",
+      "cleanCover": "covers/tracks/ot-el-brillo-de-la-calle.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-la-vida-del-stream",
+      "eraId": "era-operacion-temazo",
+      "title": "La vida del stream",
+      "lyricists": [
+        "Rurru_Arxu"
+      ],
+      "durationSec": 150,
+      "sourceAudio": "Canciones Operacion temazo\\La vida del stream\\La vida del stream.mp3",
+      "sourceCover": "Canciones Operacion temazo\\La vida del stream\\La vida del stream.png",
+      "sourceLyrics": "Canciones Operacion temazo\\La vida del stream\\La vida del stream.txt",
+      "cleanAudio": "audio/ot-la-vida-del-stream.mp3",
+      "cleanCover": "covers/tracks/ot-la-vida-del-stream.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-no-tengo-ideas",
+      "eraId": "era-operacion-temazo",
+      "title": "No tengo ideas",
+      "lyricists": [
+        "Raquelurg_arxu_navidad"
+      ],
+      "durationSec": 126,
+      "sourceAudio": "Canciones Operacion temazo\\No tengo ideas\\No tengo ideas.mp3",
+      "sourceCover": "Canciones Operacion temazo\\No tengo ideas\\No tengo ideas.png",
+      "sourceLyrics": "Canciones Operacion temazo\\No tengo ideas\\No tengo ideas.txt",
+      "cleanAudio": "audio/ot-no-tengo-ideas.mp3",
+      "cleanCover": "covers/tracks/ot-no-tengo-ideas.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-perdonalo",
+      "eraId": "era-operacion-temazo",
+      "title": "Perdonalo",
+      "lyricists": [
+        "Rubencillo_04"
+      ],
+      "durationSec": 279,
+      "sourceAudio": "Canciones Operacion temazo\\Perdonalo\\Perdonalo.mp3",
+      "sourceCover": "Canciones Operacion temazo\\Perdonalo\\Perdonalo.png",
+      "sourceLyrics": "Canciones Operacion temazo\\Perdonalo\\Perdonalo.txt",
+      "cleanAudio": "audio/ot-perdonalo.mp3",
+      "cleanCover": "covers/tracks/ot-perdonalo.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-que-vuelva-franco",
+      "eraId": "era-operacion-temazo",
+      "title": "Que vuelva Franco",
+      "lyricists": [
+        "anonimo_arxu"
+      ],
+      "durationSec": 146,
+      "sourceAudio": "Canciones Operacion temazo\\Que vuelva Franco\\Que vuelva Franco.mp3",
+      "sourceCover": "Canciones Operacion temazo\\Que vuelva Franco\\Que vuelva Franco.png",
+      "sourceLyrics": "Canciones Operacion temazo\\Que vuelva Franco\\Que vuelva Franco.txt",
+      "cleanAudio": "audio/ot-que-vuelva-franco.mp3",
+      "cleanCover": "covers/tracks/ot-que-vuelva-franco.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-ticket-dorado",
+      "eraId": "era-operacion-temazo",
+      "title": "Ticket dorado",
+      "lyricists": [
+        "aandreiiiitaaaa"
+      ],
+      "durationSec": 95,
+      "sourceAudio": "Canciones Operacion temazo\\Ticket dorado\\Ticket dorado.mp3",
+      "sourceCover": "Canciones Operacion temazo\\Ticket dorado\\Ticket dorado.png",
+      "sourceLyrics": "Canciones Operacion temazo\\Ticket dorado\\Ticket dorado.txt",
+      "cleanAudio": "audio/ot-ticket-dorado.mp3",
+      "cleanCover": "covers/tracks/ot-ticket-dorado.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ot-xenodeformo-arixu",
+      "eraId": "era-operacion-temazo",
+      "title": "Xenodeformo Arixu",
+      "lyricists": [
+        "LivingBenidorm"
+      ],
+      "durationSec": 195,
+      "sourceAudio": "Canciones Operacion temazo\\Xenodeformo Arixu\\Xenodeformo Arixu.mp3",
+      "sourceCover": "Canciones Operacion temazo\\Xenodeformo Arixu\\Xenodeformo Arixu.png",
+      "sourceLyrics": "Canciones Operacion temazo\\Xenodeformo Arixu\\Xenodeformo Arixu.txt",
+      "cleanAudio": "audio/ot-xenodeformo-arixu.mp3",
+      "cleanCover": "covers/tracks/ot-xenodeformo-arixu.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ba-piyuyin-rip-living",
+      "eraId": "era-batalla-arixulitos",
+      "title": "RIP LiViNg 💀",
+      "lyricists": [
+        "Piyuyin"
+      ],
+      "durationSec": 212,
+      "sourceAudio": "Canciones Batalla arixulitos\\01 - Piyuyin - RIP LiViNg\\Piyuyin - RIP LiViNg.mp3",
+      "sourceCover": "Canciones Batalla arixulitos\\01 - Piyuyin - RIP LiViNg\\Piyuyin - RIP LiViNg.jpg",
+      "sourceLyrics": "Canciones Batalla arixulitos\\01 - Piyuyin - RIP LiViNg\\Piyuyin - RIP LiViNg.txt",
+      "cleanAudio": "audio/ba-piyuyin-rip-living.mp3",
+      "cleanCover": "covers/tracks/ba-piyuyin-rip-living.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ba-livingbenidorm-living-the-king",
+      "eraId": "era-batalla-arixulitos",
+      "title": "Living the king",
+      "lyricists": [
+        "LivingBenidorm"
+      ],
+      "durationSec": 135,
+      "sourceAudio": "Canciones Batalla arixulitos\\02 - LivingBenidorm - Living the king\\LivingBenidorm - Living the king.mp3",
+      "sourceCover": "Canciones Batalla arixulitos\\02 - LivingBenidorm - Living the king\\LivingBenidorm - Living the king.png",
+      "sourceLyrics": "Canciones Batalla arixulitos\\02 - LivingBenidorm - Living the king\\LivingBenidorm - Living the king.txt",
+      "cleanAudio": "audio/ba-livingbenidorm-living-the-king.mp3",
+      "cleanCover": "covers/tracks/ba-livingbenidorm-living-the-king.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ba-noopo-arxu-no-hay-desvan",
+      "eraId": "era-batalla-arixulitos",
+      "title": "No hay desvan",
+      "lyricists": [
+        "Noopo_Arxu"
+      ],
+      "durationSec": 96,
+      "sourceAudio": "Canciones Batalla arixulitos\\03 - Noopo_Arxu - No hay desvan\\Noopo_Arxu - No hay desvan.mp3",
+      "sourceCover": "Canciones Batalla arixulitos\\03 - Noopo_Arxu - No hay desvan\\Noopo_Arxu - No hay desvan.png",
+      "sourceLyrics": "Canciones Batalla arixulitos\\03 - Noopo_Arxu - No hay desvan\\Noopo_Arxu - No hay desvan.txt",
+      "cleanAudio": "audio/ba-noopo-arxu-no-hay-desvan.mp3",
+      "cleanCover": "covers/tracks/ba-noopo-arxu-no-hay-desvan.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ba-ferdinangwsk-reventando-las-rimas-para-noopo",
+      "eraId": "era-batalla-arixulitos",
+      "title": "Reventando las rimas para Noopo",
+      "lyricists": [
+        "ferdinangwsk"
+      ],
+      "durationSec": 273,
+      "sourceAudio": "Canciones Batalla arixulitos\\04 - ferdinangwsk - Reventando las rimas para Noopo\\ferdinangwsk - Reventando las rimas para Noopo.mp3",
+      "sourceCover": "Canciones Batalla arixulitos\\04 - ferdinangwsk - Reventando las rimas para Noopo\\ferdinangwsk - Reventando las rimas para Noopo.png",
+      "sourceLyrics": "Canciones Batalla arixulitos\\04 - ferdinangwsk - Reventando las rimas para Noopo\\ferdinangwsk - Reventando las rimas para Noopo.txt",
+      "cleanAudio": "audio/ba-ferdinangwsk-reventando-las-rimas-para-noopo.mp3",
+      "cleanCover": "covers/tracks/ba-ferdinangwsk-reventando-las-rimas-para-noopo.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ba-g4palau-aprendizaje",
+      "eraId": "era-batalla-arixulitos",
+      "title": "Aprendizaje",
+      "lyricists": [
+        "G4Palau"
+      ],
+      "durationSec": 100,
+      "sourceAudio": "Canciones Batalla arixulitos\\05 - G4Palau - Aprendizaje\\G4Palau - Aprendizaje.mp3",
+      "sourceCover": "Canciones Batalla arixulitos\\05 - G4Palau - Aprendizaje\\G4Palau - Aprendizaje.jpg",
+      "sourceLyrics": "Canciones Batalla arixulitos\\05 - G4Palau - Aprendizaje\\G4Palau - Aprendizaje.txt",
+      "cleanAudio": "audio/ba-g4palau-aprendizaje.mp3",
+      "cleanCover": "covers/tracks/ba-g4palau-aprendizaje.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ba-raquelurg-arxu-navidad-raquel-vs",
+      "eraId": "era-batalla-arixulitos",
+      "title": "Raquel vs",
+      "lyricists": [
+        "Raquelurg_arxu_navidad"
+      ],
+      "durationSec": 86,
+      "sourceAudio": "Canciones Batalla arixulitos\\06 - Raquelurg_arxu_navidad - Raquel vs\\Raquelurg_arxu_navidad - Raquel vs.mp3",
+      "sourceCover": "Canciones Batalla arixulitos\\06 - Raquelurg_arxu_navidad - Raquel vs\\Raquelurg_arxu_navidad - Raquel vs.jpg",
+      "sourceLyrics": "Canciones Batalla arixulitos\\06 - Raquelurg_arxu_navidad - Raquel vs\\Raquelurg_arxu_navidad - Raquel vs.txt",
+      "cleanAudio": "audio/ba-raquelurg-arxu-navidad-raquel-vs.mp3",
+      "cleanCover": "covers/tracks/ba-raquelurg-arxu-navidad-raquel-vs.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ba-javiert5-el-rapero",
+      "eraId": "era-batalla-arixulitos",
+      "title": "El rapero",
+      "lyricists": [
+        "Javiert5"
+      ],
+      "durationSec": 118,
+      "sourceAudio": "Canciones Batalla arixulitos\\07 - Javiert5 - El rapero\\Javiert5 - El rapero.mp3",
+      "sourceCover": "Canciones Batalla arixulitos\\07 - Javiert5 - El rapero\\Javiert5 - El rapero.png",
+      "sourceLyrics": "Canciones Batalla arixulitos\\07 - Javiert5 - El rapero\\Javiert5 - El rapero.txt",
+      "cleanAudio": "audio/ba-javiert5-el-rapero.mp3",
+      "cleanCover": "covers/tracks/ba-javiert5-el-rapero.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ba-rubencillo-game-over-hann",
+      "eraId": "era-batalla-arixulitos",
+      "title": "Game Over Hann",
+      "lyricists": [
+        "Rubencillo"
+      ],
+      "durationSec": 125,
+      "sourceAudio": "Canciones Batalla arixulitos\\09 - Rubencillo - Game Over Hann\\Rubencillo - Game Over Hann.mp3",
+      "sourceCover": "Canciones Batalla arixulitos\\09 - Rubencillo - Game Over Hann\\Rubencillo - Game Over Hann.png",
+      "sourceLyrics": "Canciones Batalla arixulitos\\09 - Rubencillo - Game Over Hann\\Rubencillo - Game Over Hann.txt",
+      "cleanAudio": "audio/ba-rubencillo-game-over-hann.mp3",
+      "cleanCover": "covers/tracks/ba-rubencillo-game-over-hann.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ba-hanncr-lobby",
+      "eraId": "era-batalla-arixulitos",
+      "title": "Lobby",
+      "lyricists": [
+        "HannCr"
+      ],
+      "durationSec": 118,
+      "sourceAudio": "Canciones Batalla arixulitos\\10 - HannCr - Lobby\\HannCr - Lobby.mp3",
+      "sourceCover": "Canciones Batalla arixulitos\\10 - HannCr - Lobby\\HannCr - Lobby.png",
+      "sourceLyrics": "Canciones Batalla arixulitos\\10 - HannCr - Lobby\\HannCr - Lobby.txt",
+      "cleanAudio": "audio/ba-hanncr-lobby.mp3",
+      "cleanCover": "covers/tracks/ba-hanncr-lobby.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ba-sleezzyy-ruben-hoy-te-toca-la-derrota",
+      "eraId": "era-batalla-arixulitos",
+      "title": "Ruben, hoy te toca la derrota",
+      "lyricists": [
+        "Sleezzyy"
+      ],
+      "durationSec": 224,
+      "sourceAudio": "Canciones Batalla arixulitos\\11 - Sleezzyy - Ruben, hoy te toca la derrota\\Sleezzyy - Ruben, hoy te toca la derrota.mp3",
+      "sourceCover": "Canciones Batalla arixulitos\\11 - Sleezzyy - Ruben, hoy te toca la derrota\\Sleezzyy - Ruben, hoy te toca la derrota.jpg",
+      "sourceLyrics": "Canciones Batalla arixulitos\\11 - Sleezzyy - Ruben, hoy te toca la derrota\\Sleezzyy - Ruben, hoy te toca la derrota.txt",
+      "cleanAudio": "audio/ba-sleezzyy-ruben-hoy-te-toca-la-derrota.mp3",
+      "cleanCover": "covers/tracks/ba-sleezzyy-ruben-hoy-te-toca-la-derrota.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ba-ruben-arxu-descanse-en-paz",
+      "eraId": "era-batalla-arixulitos",
+      "title": "Descanse en paz",
+      "lyricists": [
+        "Ruben_arxu"
+      ],
+      "durationSec": 132,
+      "sourceAudio": "Canciones Batalla arixulitos\\12 - Ruben_arxu - Descanse en paz\\Ruben_arxu - Descanse en paz.mp3",
+      "sourceCover": "Canciones Batalla arixulitos\\12 - Ruben_arxu - Descanse en paz\\Ruben_arxu - Descanse en paz.png",
+      "sourceLyrics": "Canciones Batalla arixulitos\\12 - Ruben_arxu - Descanse en paz\\Ruben_arxu - Descanse en paz.txt",
+      "cleanAudio": "audio/ba-ruben-arxu-descanse-en-paz.mp3",
+      "cleanCover": "covers/tracks/ba-ruben-arxu-descanse-en-paz.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ca-aqui-seguimos-ari-rubenillo",
+      "eraId": "era-cumpleanos-arixu",
+      "title": "Aquí Seguimos, Ari (Feliz Cumpleaños)",
+      "lyricists": [
+        "Rubenillo"
+      ],
+      "durationSec": 290,
+      "sourceAudio": "canciones cumpleaños\\aqui-seguimos-ari-rubenillo\\Rubenillo - Aqui Seguimos Ari.mp3",
+      "sourceCover": "canciones cumpleaños\\aqui-seguimos-ari-rubenillo\\portada.png",
+      "sourceLyrics": "canciones cumpleaños\\aqui-seguimos-ari-rubenillo\\letra.txt",
+      "cleanAudio": "audio/ca-aqui-seguimos-ari-rubenillo.mp3",
+      "cleanCover": "covers/tracks/ca-aqui-seguimos-ari-rubenillo.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ca-ey-arixu-livingbenidorm",
+      "eraId": "era-cumpleanos-arixu",
+      "title": "¡Ey, Arixu! (Feliz Cumpleaños, Arixu)",
+      "lyricists": [
+        "LivingBenidorm"
+      ],
+      "durationSec": 141,
+      "sourceAudio": "canciones cumpleaños\\ey-arixu-livingbenidorm\\LivingBenidorm - Ey Arixu.mp3",
+      "sourceCover": "canciones cumpleaños\\ey-arixu-livingbenidorm\\portada.jpg",
+      "sourceLyrics": "canciones cumpleaños\\ey-arixu-livingbenidorm\\letra.txt",
+      "cleanAudio": "audio/ca-ey-arixu-livingbenidorm.mp3",
+      "cleanCover": "covers/tracks/ca-ey-arixu-livingbenidorm.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ca-felicidades-ferdinang",
+      "eraId": "era-cumpleanos-arixu",
+      "title": "Felicidades (25 Primaveras de Ariadna)",
+      "lyricists": [
+        "Ferdinang"
+      ],
+      "durationSec": 218,
+      "sourceAudio": "canciones cumpleaños\\felicidades-ferdinang\\Ferdinang - Felicidades.mp3",
+      "sourceCover": "canciones cumpleaños\\felicidades-ferdinang\\portada.jpg",
+      "sourceLyrics": "canciones cumpleaños\\felicidades-ferdinang\\letra.txt",
+      "cleanAudio": "audio/ca-felicidades-ferdinang.mp3",
+      "cleanCover": "covers/tracks/ca-felicidades-ferdinang.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ca-feliz-cumpleanos-ari-noopolad",
+      "eraId": "era-cumpleanos-arixu",
+      "title": "Feliz Cumpleaños, Ari",
+      "lyricists": [
+        "Noopolad"
+      ],
+      "durationSec": 168,
+      "sourceAudio": "canciones cumpleaños\\feliz-cumpleanos-ari-noopolad\\Noopolad - Feliz Cumpleanos Ari.mp3",
+      "sourceCover": "canciones cumpleaños\\feliz-cumpleanos-ari-noopolad\\portada.jpg",
+      "sourceLyrics": "canciones cumpleaños\\feliz-cumpleanos-ari-noopolad\\letra.txt",
+      "cleanAudio": "audio/ca-feliz-cumpleanos-ari-noopolad.mp3",
+      "cleanCover": "covers/tracks/ca-feliz-cumpleanos-ari-noopolad.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-ca-nuestra-arichu-sito",
+      "eraId": "era-cumpleanos-arixu",
+      "title": "Nuestra Arichu (Feliz Cumpleaños)",
+      "lyricists": [
+        "Sito"
+      ],
+      "durationSec": 294,
+      "sourceAudio": "canciones cumpleaños\\nuestra-arichu-sito\\Sito - Nuestra Arichu.m4a",
+      "sourceCover": "canciones cumpleaños\\nuestra-arichu-sito\\portada.jpg",
+      "sourceLyrics": "canciones cumpleaños\\nuestra-arichu-sito\\letra.txt",
+      "cleanAudio": "audio/ca-nuestra-arichu-sito.m4a",
+      "cleanCover": "covers/tracks/ca-nuestra-arichu-sito.webp",
+      "warnings": []
+    }
+  ],
+  "unmatchedItems": [
+    {
+      "relativePath": "Canciones Batalla arixulitos\\08 - ManuuSantos96 - Canción de ManuuSantos96",
+      "reason": "missing_audio",
+      "details": "Carpeta sin archivo de audio (.mp3/.m4a/.ogg/.wav) y con letra de marcador ('Letra...')",
+      "files": [
+        "Canciones Batalla arixulitos\\08 - ManuuSantos96 - Canción de ManuuSantos96\\ManuuSantos96 - Canción de ManuuSantos96.png",
+        "Canciones Batalla arixulitos\\08 - ManuuSantos96 - Canción de ManuuSantos96\\ManuuSantos96 - Canción de ManuuSantos96.txt"
+      ]
+    }
+  ]
+}

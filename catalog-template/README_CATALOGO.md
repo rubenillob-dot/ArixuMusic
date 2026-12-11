@@ -1,83 +1,103 @@
-# Guía para actualizar el catálogo de ArixuMusic sin recompilar la app
+# Guía del catálogo real y sincronización de `Musica Arixu`
 
-**ArixuMusic** descarga automáticamente `catalogo.json` al iniciarse usando Ktor Client y guarda la última copia válida en caché local (`SharedPreferences` en Android y `localStorage` en Web/PWA).  
-Esto significa que puedes añadir nuevos temazos, portadas, letras, lore o playlists **sin publicar una nueva versión de la app**.
+**ArixuMusic** soporta tanto un catálogo inicial integrado en `commonMain` (generado directamente desde tus archivos reales en `Musica Arixu`) como sincronización remota automática mediante `catalogo.json` con Ktor Client y caché offline (`SharedPreferences` en Android y `localStorage` en Web/PWA).
 
 ---
 
-## 1. Dónde alojar los archivos
+## 1. Sincronizar archivos desde `Musica Arixu`
 
-Necesitas un alojamiento HTTPS estático público que permita **CORS** (`Access-Control-Allow-Origin: *`) para que la versión Web/PWA pueda leer `catalogo.json` y reproducir los `.mp3`:
+El proyecto incluye el script multiplataforma [sync_musica_arixu.py](../scripts/sync_musica_arixu.py), que:
+- Localiza automáticamente `Musica Arixu` dentro de tu carpeta estándar de Música (`~/Music/Musica Arixu` en Windows/macOS o `~/Música/Musica Arixu` en Linux).
+- **No modifica ni borra** nunca los archivos originales dentro de `Musica Arixu`.
+- Empareja automáticamente audios (`.mp3`, `.m4a`, `.ogg`, `.wav`, `.flac`, `.aac`, `.opus`), portadas (`.webp`, `.jpg`, `.jpeg`, `.png`) y letras (`.txt`, `.lrc`, `.md`).
+- Calcula la duración real (`durationSec`) y optimiza copias limpias de portadas en WebP `512×512`.
+- Actualiza a la vez:
+  1. `local-media/` *(ignorado en Git)*: copias limpias de audios, portadas, `catalogo.json` local y `sync-report.json`, listo para pruebas locales y subida a tu hosting remoto.
+  2. `catalog-template/catalogo.json`, `catalog-template/covers/` y `catalog-template/sync-report.json`.
+  3. `composeApp/src/commonMain/kotlin/com/imarixu/arixumusic/data/repository/GeneratedCommunityCatalog.kt` (usado por `MockCatalogRepository`).
 
-- **Opción gratuita y rápida:** **GitHub Pages** o un repositorio público dedicado (ej. `ArixuMusic-Catalog` con `audio/`, `covers/` y `catalogo.json`).
-- **Opción recomendada para muchos `.mp3`:** **Cloudflare R2** (almacenamiento de objetos sin costes de salida) + dominio público HTTPS.
+### Ejecutar la sincronización
 
-Estructura recomendada en tu hosting:
+Desde la raíz del proyecto (`ArixuMusic`):
+
+```powershell
+# Windows (PowerShell) — detecta automáticamente Música\Musica Arixu
+python scripts\sync_musica_arixu.py
+```
+
+```bash
+# macOS / Linux — detecta automáticamente ~/Music/Musica Arixu o ~/Música/Musica Arixu
+python3 scripts/sync_musica_arixu.py
+```
+
+Si quieres indicar una ruta personalizada o tu dominio definitivo de CDN/Cloudflare R2:
+
+```bash
+python scripts/sync_musica_arixu.py \
+  --source "/ruta/a/Musica Arixu" \
+  --base-url "https://tu-dominio-r2.dev"
+```
+
+---
+
+## 2. Personalizar metadatos comunitarios sin perder cambios
+
+Cuando añadas más información (estilo musical concreto, herramientas/productores, `loreNote`, `releaseDate` o `isFeatured`), edita [metadata-overrides.json](metadata-overrides.json) usando el `id` de cada pista (por ejemplo `"trk-ot-arixu-cortar-papas"`):
+
+```json
+{
+  "tracks": {
+    "trk-ot-arixu-cortar-papas": {
+      "style": "Reggaetón / Urbano",
+      "producersOrTools": ["Piyuyin", "Suno"],
+      "loreNote": "Himno mítico de cortar papas con los VIP en directo.",
+      "isFeatured": true
+    }
+  }
+}
+```
+
+Cada vez que vuelvas a ejecutar `sync_musica_arixu.py`, tus ediciones en `metadata-overrides.json` se conservarán automáticamente.
+
+---
+
+## 3. Pruebas locales con audios reales (sin subir todavía a un CDN)
+
+El propio script incluye un servidor HTTP local con **CORS** y soporte de **HTTP Range** (necesario para adelantar/retroceder audio en navegadores y ExoPlayer):
+
+```bash
+# Sincroniza y sirve local-media/ en http://127.0.0.1:8080
+python scripts/sync_musica_arixu.py --serve --port 8080
+
+# O levanta solo el servidor si ya sincronizaste antes
+python scripts/sync_musica_arixu.py --serve-only --port 8080
+```
+
+- En **Web/PWA**: apunta `CatalogConfig.DEFAULT_CATALOG_URL` a `http://127.0.0.1:8080/catalogo.json`.
+- En **Emulador Android**: usa `http://10.0.2.2:8080/catalogo.json` (generando con `--base-url http://10.0.2.2:8080`).
+
+---
+
+## 4. Subida a alojamiento remoto (producción)
+
+La carpeta `local-media/` generada ya tiene la estructura exacta lista para subir tal cual a **Cloudflare R2** (recomendado para los `.mp3`/`.m4a`), **GitHub Pages** o cualquier hosting HTTPS estático con CORS (`Access-Control-Allow-Origin: *`):
+
 ```text
 /
 ├── catalogo.json
 ├── audio/
-│   ├── chat-en-llamas.mp3
-│   └── nuevo-temazo.mp3
+│   ├── ot-arixu-cortar-papas.mp3
+│   └── ...
 └── covers/
     ├── playlists/
-    │   └── esenciales-imarixu.webp
+    │   ├── pl-esenciales-imarixu.webp
+    │   └── ...
     └── tracks/
-        └── nuevo-temazo.webp
+        ├── ot-arixu-cortar-papas.webp
+        └── ...
 ```
 
----
-
-## 2. Cómo añadir un nuevo temazo paso a paso
-
-### Paso 1: Prepara y sube el audio y la portada
-1. Exporta el audio en **MP3** (`192 kbps` o `256 kbps`, volumen normalizado) con nombre limpio en minúsculas y guiones, por ejemplo `nuevo-temazo.mp3`.
-2. Exporta la portada cuadrada (`512x512` o `800x800` en `.webp` o `.jpg`, idealmente `< 150 KB`), por ejemplo `nuevo-temazo.webp`.
-3. Sube ambos archivos a tu hosting y verifica en el navegador que sus URLs HTTPS abren directamente.
-
-### Paso 2: Añade la entrada en `tracks` dentro de `catalogo.json`
-Añade un nuevo objeto dentro del array `"tracks"` respetando exactamente estos campos:
-
-```json
-{
-  "id": "trk-nuevo-temazo",
-  "title": "Nombre del Temazo",
-  "credits": {
-    "lyricists": ["Usuario1", "Usuario2"],
-    "producersOrTools": ["Productor", "FL Studio"],
-    "featuredIn": "Directo Especial Viernes"
-  },
-  "style": "Synthwave",
-  "eraId": "era-directos-caoticos",
-  "durationSec": 182,
-  "audioUrl": "https://tu-dominio.com/audio/nuevo-temazo.mp3",
-  "coverUrl": "https://tu-dominio.com/covers/tracks/nuevo-temazo.webp",
-  "lyrics": "[Estribillo]\nEscribe aquí la letra con saltos \\n...",
-  "loreNote": "Contexto o meme del directo donde nació este temazo.",
-  "releaseDate": "2026-12-15",
-  "isFeatured": true
-}
-```
-
-> **Campos opcionales (`null` permitido):** `featuredPlaylistId`, `credits.featuredIn`, `lyrics`, `loreNote`.
-
-### Paso 3: Inclúyelo en una playlist (opcional)
-Añade su `"id"` (ej. `"trk-nuevo-temazo"`) dentro de `"trackIds"` en la playlist que quieras dentro de `"playlists"`.
-
-### Paso 4: Actualiza la metadata y publica
-1. Incrementa `"version"` (o mantén un entero >= 1) y actualiza `"updatedAt"` en formato ISO-8601 (`"2026-12-15T20:00:00Z"`).
-2. Valida que el JSON no tenga comas sobrantes ni errores de sintaxis (por ejemplo con `jsonlint` o VS Code).
-3. Sube el `catalogo.json` actualizado a la misma URL configurada en la app (`CatalogConfig.DEFAULT_CATALOG_URL`).
-
----
-
-## 3. Lista rápida de comprobación antes de publicar
-
-- [ ] Todos los `eraId` de `tracks` y `playlists` existen dentro de `"eras"`.
-- [ ] Todos los `trackIds` de cada playlist existen dentro de `"tracks"`.
-- [ ] `featuredPlaylistId` (si no es `null`) coincide con el `id` de una playlist existente.
-- [ ] `durationSec` es un número entero mayor que `0`.
-- [ ] Las URLs `audioUrl` y `coverUrl` usan **HTTPS** y son accesibles públicamente.
-- [ ] Si modificas `accentHex` en una Era, usa formato `#RRGGBB` (ejemplo: `"#FF4D8D"`).
-
-En la siguiente apertura de **ArixuMusic** (o pulsando *Reintentar*), tanto Android como Web/PWA descargarán los nuevos temazos y actualizarán la caché local automáticamente.
+Cuando tengas la URL pública de tu hosting:
+1. Ejecuta `python scripts/sync_musica_arixu.py --base-url "https://tu-cdn.com"`.
+2. Sube el contenido de `local-media/` (`catalogo.json`, `audio/` y `covers/`).
+3. Actualiza `CatalogConfig.DEFAULT_CATALOG_URL` si cambiaste la URL del `catalogo.json`.

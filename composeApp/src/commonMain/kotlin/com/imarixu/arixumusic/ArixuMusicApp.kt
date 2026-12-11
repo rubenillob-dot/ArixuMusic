@@ -422,7 +422,7 @@ private fun CatalogErrorView(
                     border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
                 ) {
                     Text(
-                        text = "Abrir catálogo de ejemplo local",
+                        text = "Abrir catálogo local integrado",
                         style = MaterialTheme.typography.labelLarge,
                         color = ArixuColors.TextPrimary,
                         textAlign = TextAlign.Center,

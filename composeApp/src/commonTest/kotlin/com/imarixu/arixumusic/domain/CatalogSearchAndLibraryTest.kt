@@ -17,29 +17,38 @@ class CatalogSearchAndLibraryTest {
     fun searchFiltersByTitleLyricsAndLyricistsCaseInsensitively() = runTest {
         val tracks = repository.getCatalog().tracks
 
-        val byTitle = CatalogSearchFilter.filterTracks(tracks, query = "cumbia")
-        assertEquals(listOf("trk-cumbia-del-mod"), byTitle.map { it.id })
+        val byTitle = CatalogSearchFilter.filterTracks(tracks, query = "cortar papas")
+        assertEquals(listOf("trk-ot-arixu-cortar-papas"), byTitle.map { it.id })
 
-        val byLyrics = CatalogSearchFilter.filterTracks(tracks, query = "espada verde")
-        assertEquals(listOf("trk-cumbia-del-mod"), byLyrics.map { it.id })
+        val byLyrics = CatalogSearchFilter.filterTracks(tracks, query = "cortamos papas")
+        assertEquals(listOf("trk-ot-arixu-cortar-papas"), byLyrics.map { it.id })
 
-        val byLyricist = CatalogSearchFilter.filterTracks(tracks, query = "vegasynth")
-        assertEquals(listOf("trk-pixel-y-neon"), byLyricist.map { it.id })
+        val byLyricist = CatalogSearchFilter.filterTracks(tracks, query = "livingbenidorm")
+        assertEquals(
+            setOf(
+                "trk-ot-xenodeformo-arixu",
+                "trk-ba-livingbenidorm-living-the-king",
+                "trk-ca-ey-arixu-livingbenidorm",
+            ),
+            byLyricist.map { it.id }.toSet(),
+        )
     }
 
     @Test
     fun filtersByEraAndStyleCanBeCombined() = runTest {
         val tracks = repository.getCatalog().tracks
 
-        val byEra = CatalogSearchFilter.filterTracks(tracks, selectedEraId = "era-neon-madrugada")
-        assertEquals(setOf("trk-cafe-a-las-tres", "trk-pixel-y-neon"), byEra.map { it.id }.toSet())
+        val byEra = CatalogSearchFilter.filterTracks(tracks, selectedEraId = "era-cumpleanos-arixu")
+        assertEquals(5, byEra.size)
+        assertTrue("trk-ca-aqui-seguimos-ari-rubenillo" in byEra.map { it.id })
 
         val combined = CatalogSearchFilter.filterTracks(
             tracks = tracks,
-            selectedEraId = "era-neon-madrugada",
-            selectedStyle = "Lo-Fi Hip-Hop",
+            selectedEraId = "era-batalla-arixulitos",
+            selectedStyle = "Batalla / Rap",
         )
-        assertEquals(listOf("trk-cafe-a-las-tres"), combined.map { it.id })
+        assertEquals(11, combined.size)
+        assertTrue("trk-ba-piyuyin-rip-living" in combined.map { it.id })
     }
 
     @Test
@@ -49,11 +58,11 @@ class CatalogSearchAndLibraryTest {
             initialSavedPlaylistIds = emptySet(),
         )
 
-        assertFalse(library.isFavoriteTrack("trk-chat-en-llamas"))
-        library.toggleFavoriteTrack("trk-chat-en-llamas")
-        assertTrue(library.isFavoriteTrack("trk-chat-en-llamas"))
-        library.toggleFavoriteTrack("trk-chat-en-llamas")
-        assertFalse(library.isFavoriteTrack("trk-chat-en-llamas"))
+        assertFalse(library.isFavoriteTrack("trk-ot-arixu-cortar-papas"))
+        library.toggleFavoriteTrack("trk-ot-arixu-cortar-papas")
+        assertTrue(library.isFavoriteTrack("trk-ot-arixu-cortar-papas"))
+        library.toggleFavoriteTrack("trk-ot-arixu-cortar-papas")
+        assertFalse(library.isFavoriteTrack("trk-ot-arixu-cortar-papas"))
 
         assertFalse(library.isSavedPlaylist("pl-esenciales-imarixu"))
         library.toggleSavedPlaylist("pl-esenciales-imarixu")

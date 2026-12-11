@@ -1,24 +1,24 @@
 {
-  "version": 1,
-  "updatedAt": "2026-12-10T23:50:00Z",
+  "version": 2,
+  "updatedAt": "2026-12-11T12:44:12Z",
   "featuredPlaylistId": "pl-esenciales-imarixu",
   "eras": [
     {
-      "id": "era-origenes",
-      "name": "Era Orígenes",
-      "description": "Los primeros himnos nacidos en directo entre raids, fails épicos y memes del chat.",
+      "id": "era-operacion-temazo",
+      "name": "Operación Temazo",
+      "description": "Temazos originales creados por la comunidad de ImArixu para Operación Temazo.",
       "accentHex": "#FF4D8D"
     },
     {
-      "id": "era-directos-caoticos",
-      "name": "Era Directos Caóticos",
-      "description": "Energía pura, drops inesperados y remixes creados en maratones nocturnos.",
+      "id": "era-batalla-arixulitos",
+      "name": "Batalla de Arixulitos",
+      "description": "Tiraderas, barras y duelos musicales entre los arixulitos del canal.",
       "accentHex": "#7C4DFF"
     },
     {
-      "id": "era-neon-madrugada",
-      "name": "Era Neón & Madrugada",
-      "description": "Synthwave, lo-fi y vibras chill para las horas bajas del stream.",
+      "id": "era-cumpleanos-arixu",
+      "name": "Cumpleaños de Arixu",
+      "description": "Canciones homenaje dedicadas a Ariadna (ImArixu) por su cumpleaños.",
       "accentHex": "#00E5FF"
     }
   ],
@@ -26,119 +26,736 @@
     {
       "id": "pl-esenciales-imarixu",
       "title": "Esenciales de ArixuMusic",
-      "subtitle": "Los temazos imprescindibles votados por la comunidad de ImArixu",
-      "coverUrl": "https://cdn.arixumusic.community/covers/playlists/esenciales-imarixu.webp",
-      "eraId": "era-directos-caoticos",
+      "subtitle": "Selección destacada de Operación Temazo, Batalla de Arixulitos y Cumpleaños",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/playlists/pl-esenciales-imarixu.webp",
+      "eraId": "era-operacion-temazo",
       "trackIds": [
-        "trk-chat-en-llamas",
-        "trk-cafe-a-las-tres",
-        "trk-cumbia-del-mod",
-        "trk-pixel-y-neon",
-        "trk-outro-del-directo"
+        "trk-ot-arixu-cortar-papas",
+        "trk-ot-arixu-en-la-casa",
+        "trk-ot-arixu-especial-2",
+        "trk-ba-piyuyin-rip-living",
+        "trk-ba-livingbenidorm-living-the-king",
+        "trk-ca-aqui-seguimos-ari-rubenillo",
+        "trk-ca-ey-arixu-livingbenidorm"
       ]
     },
     {
-      "id": "pl-chill-post-stream",
-      "title": "Chill Post-Stream",
-      "subtitle": "Para quedarse hablando en el chat cuando ya se apagó la cámara",
-      "coverUrl": "https://cdn.arixumusic.community/covers/playlists/chill-post-stream.webp",
-      "eraId": "era-neon-madrugada",
+      "id": "pl-operacion-temazo",
+      "title": "Operación Temazo",
+      "subtitle": "Todos los temazos presentados por la comunidad de ImArixu",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/playlists/pl-operacion-temazo.webp",
+      "eraId": "era-operacion-temazo",
       "trackIds": [
-        "trk-cafe-a-las-tres",
-        "trk-pixel-y-neon",
-        "trk-outro-del-directo"
+        "trk-ot-arixu-cortar-papas",
+        "trk-ot-arixu-en-la-casa",
+        "trk-ot-arixu-especial-2",
+        "trk-ot-booomm-silbido-chat",
+        "trk-ot-codearixu-1x1",
+        "trk-ot-codigo-arixu",
+        "trk-ot-como-el-fenix",
+        "trk-ot-el-brillo-de-la-calle",
+        "trk-ot-la-vida-del-stream",
+        "trk-ot-no-tengo-ideas",
+        "trk-ot-perdonalo",
+        "trk-ot-que-vuelva-franco",
+        "trk-ot-ticket-dorado",
+        "trk-ot-xenodeformo-arixu"
+      ]
+    },
+    {
+      "id": "pl-batalla-arixulitos",
+      "title": "Batalla de Arixulitos",
+      "subtitle": "Los enfrentamientos y tiraderas más míticos del chat",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/playlists/pl-batalla-arixulitos.webp",
+      "eraId": "era-batalla-arixulitos",
+      "trackIds": [
+        "trk-ba-piyuyin-rip-living",
+        "trk-ba-livingbenidorm-living-the-king",
+        "trk-ba-noopo-arxu-no-hay-desvan",
+        "trk-ba-ferdinangwsk-reventando-las-rimas-para-noopo",
+        "trk-ba-g4palau-aprendizaje",
+        "trk-ba-raquelurg-arxu-navidad-raquel-vs",
+        "trk-ba-javiert5-el-rapero",
+        "trk-ba-rubencillo-game-over-hann",
+        "trk-ba-hanncr-lobby",
+        "trk-ba-sleezzyy-ruben-hoy-te-toca-la-derrota",
+        "trk-ba-ruben-arxu-descanse-en-paz"
+      ]
+    },
+    {
+      "id": "pl-cumpleanos-arixu",
+      "title": "Cumpleaños de Arixu",
+      "subtitle": "Dedicatorias y regalos musicales de la comunidad para Ari",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/playlists/pl-cumpleanos-arixu.webp",
+      "eraId": "era-cumpleanos-arixu",
+      "trackIds": [
+        "trk-ca-aqui-seguimos-ari-rubenillo",
+        "trk-ca-ey-arixu-livingbenidorm",
+        "trk-ca-felicidades-ferdinang",
+        "trk-ca-feliz-cumpleanos-ari-noopolad",
+        "trk-ca-nuestra-arichu-sito"
       ]
     }
   ],
   "tracks": [
     {
-      "id": "trk-chat-en-llamas",
-      "title": "Chat en Llamas (Intro 2026)",
+      "id": "trk-ot-arixu-cortar-papas",
+      "title": "Arixu Cortar Papas",
       "credits": {
-        "lyricists": ["KuroChat", "NereaBits"],
-        "producersOrTools": ["DJ_Arixer", "FL Studio", "Suno v4"],
-        "featuredIn": "Especial 10K Seguidores"
+        "lyricists": [
+          "Piyuyin"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
       },
-      "style": "Hyperpop / Electronic Anthem",
-      "eraId": "era-directos-caoticos",
-      "durationSec": 194,
-      "audioUrl": "https://cdn.arixumusic.community/audio/chat-en-llamas.mp3",
-      "coverUrl": "https://cdn.arixumusic.community/covers/tracks/chat-en-llamas.webp",
-      "lyrics": "[Estribillo]\nSube el volumen que empieza el directo,\nel chat en llamas, ningún plan perfecto.\nEmotes volando de lado a lado,\nImArixu en vivo, modo desatado.",
-      "loreNote": "Compuesta en menos de dos horas durante el apagón técnico del especial 10K.",
-      "releaseDate": "2026-03-14",
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 95,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-arixu-cortar-papas.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-arixu-cortar-papas.webp",
+      "lyrics": "(Intro)\n\"arixu estas ready pa cortar papas?\nChicos, cortamos papas?\" 😂🔥\n\nEy-ey\nArixu en el bloque\nLos VIP activo’ siempre, tú sabe’\nPR stand up 🇵🇷\n\n(Coro)\nSeguimo’ chilling aunque cambie la marea\nEl chat explotando cada vez que stream empieza\nFortnite y reggaetón, la vibra nunca frena\nCon los VIP al lao’ la movie está completa\n\nYeh-eh\nNo cambiamos por fama ni por par de views\nAquí se gana junto’, ese siempre fue el move\nDesde cero apoyando aunque nadie lo vio\nAhora todo el mundo sabe quiénes somo’\n\n(Verso 1)\nXenomorfo activo cuidando la zona\nMarta siempre firme aunque el sueño traiciona\nRubenillo llega y el chat se emociona\nNupo nunca falla cuando la noche corona\n\nLusanito con el vacilón prendío\nLa diva Laura con el flow encendío\nY Piyuyin… el mejor del mundo, obligado\nSi él llega al lobby ya el win está asegura’o 😭🔥\n\n(Pre-Coro)\nNo es solo stream, es familia real\nRisas y momentos que no van a borrar\nMuchos vienen y van\nPero este combo sigue hasta el final\n\n(Coro)\nSeguimo’ chilling aunque cambie la marea\nEl chat explotando cada vez que stream empieza\nFortnite y reggaetón, la vibra nunca frena\nCon los VIP al lao’ la movie está completa\n\n(Outro)\nCodigo Arixu cabron o te cortamos las patas brrrrr",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
       "isFeatured": true
     },
     {
-      "id": "trk-cafe-a-las-tres",
-      "title": "Café a las Tres (Lo-Fi del Chat)",
+      "id": "trk-ot-arixu-en-la-casa",
+      "title": "Arixu en la casa",
       "credits": {
-        "lyricists": ["MiloNocturno"],
-        "producersOrTools": ["MiloNocturno", "Ableton Live"],
-        "featuredIn": "Just Chatting de Madrugada #42"
+        "lyricists": [
+          "Neeusgoomiiis"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
       },
-      "style": "Lo-Fi Hip-Hop",
-      "eraId": "era-neon-madrugada",
-      "durationSec": 168,
-      "audioUrl": "https://cdn.arixumusic.community/audio/cafe-a-las-tres.mp3",
-      "coverUrl": "https://cdn.arixumusic.community/covers/tracks/cafe-a-las-tres.webp",
-      "lyrics": null,
-      "loreNote": "Incluye un sample sutil del sonido de notificación de suscripción pasado por filtro de vinilo.",
-      "releaseDate": "2026-05-02",
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 121,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-arixu-en-la-casa.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-arixu-en-la-casa.webp",
+      "lyrics": "[Intro]\nYeah-yeah…\nArixu baby…\nLa streamer favorita del party…\n\n[Verso 1]\nSiempre activa, nunca baja el nivel,\nrubia peligrosa cuando entra en el canal.\nGym por la mañana, por la tarde directo,\ny aunque falle jugadas, lo hace perfecto.\n\nCae en Fortnite pero se ríe igual,\ndice \"todo chill\", sigue siendo viral.\nEn la pista de pádel se pone criminal,\nnadie le sigue el ritmo cuando empieza a jugar.\n\n[Pre-Coro]\nY todos quieren una amiga como ella,\nporque tiene brillo propio como estrella.\nSiempre está pa’ ti cuando hace falta,\nde esas personas que nunca te fallan.\n\n[Coro]\nArixu, prende el stream y sube la presión,\ntodo el mundo activo cuando escucha su voz.\nTiene flow, tiene vibra, tiene algo especial,\nhasta perdiendo queda espectacular.\n\nArixu, siempre rompiendo el control,\nhaciendo locuras pero con estilo y flow.\nLa reina del party, del gym y el gaming,\nsi entra en la squad ya nadie se quiere ir.\n\n[Verso 2]\nChat explotando cuando empieza el directo,\nella ni lo intenta y le sale perfecto.\nCarita bonita, mente competitiva,\nsiempre positiva, siempre bien arriba.\n\nUna crown más… o quizá no cayó,\npero las risas nadie las ganó.\nCon ella cualquier tarde mejora,\nde esas amistades que valen oro ahora.\n\n[Puente]\nY aunque el mapa cambie y venga otra season,\nella sigue siendo la mejor combinación.\nStreamer, amiga y pura diversión,\nArixu tiene otro nivel de conexión.\n\n[Final]\nYeah-yeah…\nTodo el mundo sabe quién domina la misión…\nAh, y que no se me olvide…\n\"Código Arixu en la tienda de Fortnite.\" mi amorrr.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
       "isFeatured": true
     },
     {
-      "id": "trk-cumbia-del-mod",
-      "title": "La Cumbia del Mod Cansado",
+      "id": "trk-ot-arixu-especial-2",
+      "title": "Arixu especial 2",
       "credits": {
-        "lyricists": ["ModSupremo", "Chispas_99", "LiaStream"],
-        "producersOrTools": ["BandaDelChat", "Udio", "Logic Pro"],
-        "featuredIn": "Torneo Comunitario de Memes"
+        "lyricists": [
+          "Noopo_Arxu"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
       },
-      "style": "Cumbia Electrónica / Comedia",
-      "eraId": "era-origenes",
-      "durationSec": 212,
-      "audioUrl": "https://cdn.arixumusic.community/audio/cumbia-del-mod.mp3",
-      "coverUrl": "https://cdn.arixumusic.community/covers/tracks/cumbia-del-mod.webp",
-      "lyrics": "[Verso 1]\nBorra el spam, pon el modo lento,\nque el chat se desmadra en cada momento.\nCon la espada verde y el café ya frío,\npero sin este directo yo me aburro, tío.",
-      "loreNote": "Ganadora indiscutible del primer concurso comunitario de canciones homenaje a los mods.",
-      "releaseDate": "2025-11-21",
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 181,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-arixu-especial-2.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-arixu-especial-2.webp",
+      "lyrics": "[Intro]\nYeah-yeah…\nDesde España pa’ la pantalla,\nArixu en directo,\nsiempre da batalla.\n\nYeah-yeah…\n\n[Verso 1]\nCinco de la tarde,\ncomienza el show,\nluces encendidas,\nya se conectó.\n\nAuriculares puestos,\nlista pa’ jugar,\naunque sabe bien\ncómo va a terminar.\n\nDice: \"esta la gano\",\ntermina al revés,\ny el chat explotando\nde risa otra vez.\n\n[Verso 2]\nFortnite toda la jornada,\ncafé y edición,\nSimba aparece\nbuscando atención.\n\nSe roba el foco,\ntradición natural,\nmientras ella ragea\npor otro sniper fatal.\n\n[Pre-Estribillo]\nXeno llega al chat\nconduciendo su Porsche,\ntira chistes malos\ny no quiere el mod.\n\nSin su humor en directo\nnadie sobrevive,\nporque el stream sin Xeno\nliteralmente no vive.\n\n[Estribillo]\nOh-oh,\nel chat nunca falla,\n\"feliz navidad\" en agosto\ny nadie se calla.\n\nEntre chistes random\ny clips del mes,\nsiempre hay algún bug\nrompiendo el estrés.\n\nY aunque no gane\nuna battle royale,\ntodos vuelven mañana\nal directo igual.\n\n[Verso 3]\nPiyuyin entra\ncon susto brutal,\ncae de la nada\ny explota el canal.\n\nVIP legendario,\ncaos natural,\ncinco segundos dentro\ny ya rompe el chat.\n\nNoopo hace stream sniper\ncon talento sobrenatural,\naparece en cada lobby,\neso ya es paranormal.\n\nLa streamer ni está online\ny él saluda emocionado,\nsi hubiera ranking de presencia\nlo gana sobrado.\n\n[Verso 4]\nLaura pilla el micro\ny empieza la función,\n\"chat, viene uno bueno\"\ny ya salta la tensión.\n\nCuenta un chiste malísimo\nde un ninja y un flan,\ny el chat lleno de:\n\"mods, por favor, dadle ban\".\n\nY si no está entrenando\nsin descansar,\nseguro en el pádel\nqueriendo ganar.\n\n[Puente]\nTiene novio, sí,\ny eso al chat desespera,\nel de la bici amarilla\nquiere su lugar a la primera.\n\nPero arixu se ríe\ny sigue el game,\nmientras mata a Mauj\nuna y otra vez.\n\nUna privada perdida,\nmañana habrá más,\npero las risas del chat\nnunca se van.\n\nNeus mira el mapa\npensando \"hoy sí será\",\nvive a un par de calles\npero nunca se le da.\n\nTiene al streamer cerca\ny el destino al revés,\ntan cerca de encontrarlo…\ny tan lejos a la vez.\n\nEntre memes, sustos\ny comunidad,\narixu hizo del stream\nun hogar de verdad.\n\n[Outro]\nOh-oh,\naRixu en pantalla,\nfitness, pádel\ny defeats en batalla.\n\nOh-oh,\nSimba vigilando,\ny Rubencillo el stream\nmoderando.\n\nBicicletas amarillas\nfinalizando el chat,\n\"feliz navidad\"\nno deja de sonar.\n\nY aunque Fortnite hoy\nla quiera trolear,\nel código ARIXU\nen la tienda está.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": true
+    },
+    {
+      "id": "trk-ot-booomm-silbido-chat",
+      "title": "BOOOMM Silbido Chat",
+      "credits": {
+        "lyricists": [
+          "XxabranzinxX"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
+      },
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 60,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-booomm-silbido-chat.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-booomm-silbido-chat.webp",
+      "lyrics": "[Intro]\nBOOOMM BOOOMM\nSSSSHHHH\n\nEeiii\nLlegó al canal\nUna persona especial\nGracias por estar aquí\nEso me hace feliz\n\n[Coro]\nGracias por tu suscripción me ayudas un montón\nSi te quedas con nosotros sube fuerte la emoción.\nSi buscas, fakes y diversión, este canal es el tuyo y conocerte es un orgullo\n\n[Verso]\nSorteos en la casa, sube la celebración.\nDeja que el chat te acoja\nY si alguien se porta mal BAN q se lleva\nSi comentas, yo te leo\nSi compartes, te celebro\nAquí siempre hay movimiento\nY el show nunca cae en cero\n\n[Puente]\nUn saludo pa’ la gente\nQue se monta de frente\nLo que viene está caliente\nY el canal sigue demente.\n\n[Outro]\nBienvenido al canal\nQuedate un poco más\nBienvenido al canallll",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
       "isFeatured": false
     },
     {
-      "id": "trk-pixel-y-neon",
-      "title": "Píxel y Neón",
+      "id": "trk-ot-codearixu-1x1",
+      "title": "CodeArixu 1x1",
       "credits": {
-        "lyricists": ["VegaSynth"],
-        "producersOrTools": ["VegaSynth", "Reaper", "Vital Synth"],
-        "featuredIn": "Maratón Retro Indie"
+        "lyricists": [
+          "CodigoArixu"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
       },
-      "style": "Synthwave / Outrun",
-      "eraId": "era-neon-madrugada",
-      "durationSec": 227,
-      "audioUrl": "https://cdn.arixumusic.community/audio/pixel-y-neon.mp3",
-      "coverUrl": "https://cdn.arixumusic.community/covers/tracks/pixel-y-neon.webp",
-      "lyrics": "[Puente]\nLuces violetas sobre el monitor,\ncada partida sabe mucho mejor.\nEntre sintetizadores y un nuevo nivel,\nla noche entera brilla en cada píxel.",
-      "loreNote": "Se convirtió en la cortinilla oficial de espera durante la maratón de juegos indie.",
-      "releaseDate": "2026-07-19",
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 209,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-codearixu-1x1.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-codearixu-1x1.webp",
+      "lyrics": "[Intro]\nYeah-yeah…\nAntes de comprar la skin ya sabes qué toca,\ncódigo ARIXU o la tienda se equivoca.\n\n[Verso 1]\nAbren Fortnite, todo listo pa’ gastar,\npero el chat ya empieza a gritar:\n\"¡Código ARIXU, no lo vayan a olvidar!\",\nporque si no lo ponen… ella lo vuelve a recordar.\n\nSale una skin nueva, todos van corriendo,\nArixu en directo promocionando el evento.\nDice \"si compran algo ya saben cuál va\",\ny el chat spameando \"ARIXU\" sin parar.\n\nAunque después entre y empiece el desastre,\ncae del bus y se buguea al instante.\nQuiere lootear y atraviesa el suelo,\nFortnite la odia pero ella sigue en el juego.\n\n[Pre-Coro]\nFails por aquí, bugs por allá,\npero el código nunca puede faltar.\nPierde otra ranked, se escucha gritar,\ny el chat: \"tranquila, lo vamos a usar\".\n\n[Coro]\nCódigo ARIXU dentro de la tienda,\nponelo rápido antes que desaparezca.\nSkins, pavos, picos pa’ comprar,\npero con ARIXU lo tienes que apoyar.\n\nCódigo ARIXU, suena en el chat,\ncada cinco minutos lo vuelven a spamear.\nAunque Fortnite explote y no deje jugar,\nel código sigue brillando igual.\n\n[Verso 2]\nNuevo pase de batalla, nueva actualización,\nnuevo bug raro rompiendo la misión.\nArixu intenta correr, termina flotando,\ny el chat mientras tanto el código recordando.\n\n\"Epic arréglalo\", vuelve a repetir,\nmientras un coche la manda a volar sin sentido aquí.\nPero ella se ríe, sigue el vacilón,\nporque hasta los bugs le dan colaboración.\n\nLa tienda girando, skins legendarias,\ny el chat poniendo \"ARIXU\" como plegaria.\nYa es tradición dentro del canal,\ncomprar cualquier cosa con el código oficial.\n\n[Puente]\nDirectos de tarde, risas sin control,\nbugs imposibles rompiendo el monitor.\nPero entre fails hay algo seguro aquí:\nel código ARIXU nunca va a morir.\n\n[Último Coro]\nCódigo ARIXU dentro de la tienda,\ntodo el mundo ya se lo sabe de memoria.\nSi compras una skin o algún emote más,\npon ARIXU antes de confirmar.\n\nCódigo ARIXU, grítalo otra vez,\naunque pierda diez partidas seguidas después.\nFortnite podrá buguearse sin final,\npero el código ARIXU… siempre viral.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ot-codigo-arixu",
+      "title": "Codigo ARIXU",
+      "credits": {
+        "lyricists": [
+          "ferdinangwsk"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
+      },
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 224,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-codigo-arixu.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-codigo-arixu.webp",
+      "lyrics": "[INTRO]\n\"Chat… ¿estamos ready o qué?\"\n\"¡Full doble uve toda la partida!\"\n\n[VERSE 1]\nSale Ari conectando directo otra vez,\ntodo el chat ya sabe lo que va a suceder.\nCaen los bunkers mal, nadie lo puede entender,\npero se ríe ella primero y eso lo hace bien.\n\nSiempre full doble uve, no conoce el miedo,\nentra contra squads aunque no tenga escudo entero.\nHace customs pa’ la gente, nunca dice luego,\nsi juega su comunidad… se convierte en fuego.\n\nY en la tienda no lo olvides, mi bro,\ncódigo ARIxU, que lo sepa Dios.\nTodo el chat spameando con pasión,\nporque Ari no es streamer… es conexión.\n\n[CHORUS ]\nOhhhh ohhhh ohhhh\nA-A-ARIxUUUU\nPon el código en la tienda, tú ya sabes túúú.\n\nOhhhh ohhhh ohhhh\nFull doble uve sin miedo\nAunque caigan mal los bunkers, la seguimos rompiendo.\n\nOhhhh ohhhh ohhhh\nToda la familia unida\nRíen, lloran, se descojonan to’a la partida.\n\nOhhhh ohhhh ohhhh\nQue lo escuche todo el mundo\nSi Ari entra en el lobby… se viene otro triunfo.\n\n[VERSE 2 ]\nMods en el chat cuidando el ambiente,\ncada uno diferente, pero increíble la gente.\nHan creado una familia gigante,\nde esas que se sienten importantes.\n\nY Simba corriendo por toda la casa,\nmientras todo el chat se ríe con lo que pasa.\nComunidad unida, nadie la separa,\napoyando siempre con la mejor cara.\n\nY su hermana ahí calladita observando,\nigualita que Ari pero más tímida actuando.\nToda la familia siempre apoyando,\nmientras el chat entero sigue vibrando.\n\n[RAP]\nEy,\nsi hay ban… cuidado con lo que escribes,\nque los mods van rápidos y ni lo percibes.\nAquí se viene a reír, a disfrutar la misión,\nesta comunidad tiene corazón.\n\nCustoms activadas, Fortnite explotando,\nAri entra al mapa y todos aterrizando.\nNo importa perder si la noche está encendida,\nporque aquí cada directo nos mejora la vida.\n\nPadel en la pista, miedo da mirarla,\ncada bola imposible consigue levantarla.\nNo existe punto que se le resista,\nAri modo tryhard… MVP de la pista.\n\n[FINAL CHORUS ]\nOhhhh ohhhh ohhhh\nA-A-ARIxUUUU\nPon el código en la tienda, tú ya sabes túúú.\n\nOhhhh ohhhh ohhhh\nFull doble uve sin miedo\nAunque caigan mal los bunkers, la seguimos rompiendo.\n\nOhhhh ohhhh ohhhh\nToda la familia unida\nRíen, lloran, se descojonan to’a la partida.\n\nOhhhh ohhhh ohhhh\nQue lo escuche todo el mundo\nSi Ari entra en el lobby… se viene otro triunfo.\n\n[OUTRO]\nDesde el chat hasta el corazón…\nAri nunca juega sola no…\nFamilia para siempre…\nArixuuu…",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ot-como-el-fenix",
+      "title": "Como el Fenix",
+      "credits": {
+        "lyricists": [
+          "Angel_granjero"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
+      },
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 163,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-como-el-fenix.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-como-el-fenix.webp",
+      "lyrics": "(Intro)\nYeah-yeah…\nDe las cenizas volví…\nY ahora nadie apaga lo que vive dentro de mí…\nOh-oh…\n\n(Verso 1)\nTuve noches donde el alma se rompía,\ndonde ni mi reflejo me reconocía.\nLas heridas hablaban por mi piel,\npero aprendí a quererme otra vez.\n\nCaí profundo, pero no fue mi final,\nla tormenta me enseñó a volar.\nY aunque hubo fuego consumiendo mi interior,\nde las llamas nació alguien mejor.\n\n(Pre-Coro)\nAhora mírame brillando,\ntodo lo malo quedó atrás.\nLo que un día fue tristeza\nhoy me hizo más fuerte de verdad.\n\n(Coro)\nComo el fénix renací de las cenizas,\nconvertí mis cicatrices en la gasolina.\nLo que dolía ya no controla mi camino,\nahora vuelo alto porque volví conmigo.\n\nBailando bajo luces, corazón encendido,\ndejé atrás el pasado que quiso destruirme vivo.\nY aunque las marcas nunca se van,\nhoy son prueba de que pude despertar.\n\n(Verso 2)\nTres años peleando contra la oscuridad,\nhasta que entendí que podía sanar.\nNo fue magia, fue volver a creer,\nque incluso roto uno puede renacer.\n\nAhora camino sin miedo al dolor,\nporque aprendí el valor de mi voz.\nLa ansiedad ya no me roba el aire,\ny mis demonios hoy no saben dónde hallarme.\n\n(Puente)\nDe fuego nací…\nde fuego crecí…\ntodo lo malo lo dejé morir.\n\nYa no corro del pasado,\nporque ahora sé quién soy.\nCada lágrima caída\nme hizo más fuerte hoy.\n\n(Último coro)\nComo el fénix renací de las cenizas,\nhoy mi alma vuelve a sentirse viva.\nLo que un día me rompió por dentro,\nahora es fuerza moviendo mi cuerpo.\n\nBailando reggaetón con el corazón abierto,\ncelebrando que salí del infierno.\nY aunque las marcas nunca se van…\nya no duelen…\nporque aprendí a volar.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ot-el-brillo-de-la-calle",
+      "title": "El brillo de la Calle",
+      "credits": {
+        "lyricists": [
+          "rubencillo04"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
+      },
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 168,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-el-brillo-de-la-calle.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-el-brillo-de-la-calle.webp",
+      "lyrics": "[Intro]\nYeah, ajá.\nMuchos ven el agua, pero no ven el sudor.\nDesde el barrio, con las manos sucias pero la mente limpia.\n¡Check it out! ¡Suena!\n\n[Verse 1]\nCojo la manguera, arranco otra jornada,\nel sol quemando el cuello, la espalda doblada.\nMe miran por encima del hombro en la avenida,\nporque limpio los aros donde montan su vida.\n¡Pero no saben la fuerza que este pecho esconde!\nAquí no define el traje, aquí define el hombre.\nCada carro que lavo es un escalón que subo,\nsoñando con el futuro que mi viejo no tuvo.\nTengo las manos rotas, pero el alma entera,\nyo sé lo que es el hambre, sé lo que hay allá afuera.\nPor eso no me rindo, por eso me hago fuerte,\nyo no creo en milagros, yo no creo en la suerte.\nTrabajo con orgullo, no me quejo del puesto,\nporque el valor de un hombre se mide en el esfuerzo.\n\n[Chorus]\n¡Y hoy lavo carros, pero mañana compro el concesionario!\nHaciendo dinero limpio, rompiendo el escenario.\nA mi familia yo la subo hasta lo más alto,\npor ellos doy la vida, por ellos yo resalto.\nSoy un guerrero, no me frena la corriente,\ncon los pies en la tierra y el éxito en la mente.\n¡Con los pies en la tierra y el éxito en la mente!\n\n[Verse 2]\nMe gano cada peso con sudor y con respeto,\nmi cuenta va subiendo, ese es el gran secreto.\nMe dicen: \"tú trabajas mucho\", yo digo: \"no es bastante\",\nsi quiero que los míos brillen más que un diamante.\nNo me da vergüenza la espuma ni la esponja,\nvergüenza es quedarse sentado esperando que caiga una lonja.\nSoy el pilar de casa, el que mantiene el barco,\nel que cruza la tormenta y nunca pisa el charco.\nFracasaron los que dijeron que no iba a lograrlo,\nmi éxito está cerca, ya casi puedo tocarlo.\nDinero en el bolsillo, pero humilde el corazón,\nespera que me pegue y escuches esta canción.\n\n[Chorus]\n¡Y hoy lavo carros, pero mañana compro el concesionario!\nHaciendo dinero limpio, rompiendo el escenario.\nA mi familia yo la subo hasta lo más alto,\npor ellos doy la vida, por ellos yo resalto.\nSoy un guerrero, no me frena la corriente,\ncon los pies en la tierra y el éxito en la mente.\n\n[Outro]\nYeah.\nDile que sigan mirando el agua correr...\nQue mientras ellos miran, nosotros estamos facturando.\nDe la nada a la cima. Por los míos.\n¡La boca de la tormenta! ¡Yei!",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ot-la-vida-del-stream",
+      "title": "La vida del stream",
+      "credits": {
+        "lyricists": [
+          "Rurru_Arxu"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
+      },
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 150,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-la-vida-del-stream.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-la-vida-del-stream.webp",
+      "lyrics": "(Intro)\n¡Dale, Ericksito, al play, brother!\nQue esto empieza ya...\n\n(Verso 1)\nHoy empezamos un buen día de partidas\ncon el Xenomorfo dando la bienvenida.\nPidiendo cinco euros, ¡vaya cara dura!\ncuando es más rico que Elon Musk, ¡qué locura!\nPero bueno, eso joder, ahora no importa,\nque la paciencia en este stream se queda corta.\nVenimos al directo con ganas de ver ganar,\npero acabamos estresados de tanto flipar.\n\n(Pre-coro)\nNo vemos ni el arma de lo bug que está su cuenta,\n¡joder, así no se puede, la vista nos revienta!\nVerla jugar así es un reto extremo,\nojalá mejore en la siguiente o nos perdemos.\nPero nunca pares de jugar, Ari, dale duro,\nque aquí estamos para animarte, te lo aseguro.\n\n(Estribillo)\n¡AYYYYYYY! ¡Qué mala suerte!\nPor ganar una, perdí más puntos\nque los que gané en las predis... ¡así no hay quien junte!\n¡AYYYYYYY! ¡Vaya corriente!\nSeguimos aquí, aunque el juego nos desmonte.\n\n(Verso 2)\nY hablemos de los mods, que estamos olvidando,\ncomemos mucho menos que un oso hibernando.\n¿Pa' cuándo nos abres la puerta del sótano ya?\nQue el hambre nos consume en esta oscuridad.\nPero sigue haciendo streams, que son divertidos,\ncon los mejores momentos y los mejores sonidos.\nA ver si por fin nos hacemos Epic Partner de una vez,\nque este canal tiene arte de la cabeza a los pies.\n\n(Puente)\n¡Qué locura, hasta el Xeno sale en una canción!\nDominando las redes y hasta el corazón.\nNo dejes de brillar, que el equipo te apoya,\naunque el juego esté roto y sea una pesadilla.\n\n(Estribillo)\n¡AYYYYYYY! ¡Qué mala suerte!\nPor ganar una, perdí más puntos\nque los que gané en las predis... ¡así no hay quien junte!\n¡AYYYYYYY! ¡Vaya corriente!\nSeguimos aquí, aunque el juego nos desmonte.\n\n(Outro)\n¡Nunca pares, Ari!\n¡Ericksito, súbele ahí!\nCamino al Epic Partner...\n¡Nos vemos en el sótano!",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ot-no-tengo-ideas",
+      "title": "No tengo ideas",
+      "credits": {
+        "lyricists": [
+          "Raquelurg_arxu_navidad"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
+      },
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 126,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-no-tengo-ideas.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-no-tengo-ideas.webp",
+      "lyrics": "(Verso 1)\nNo tengo ideas para hacer esta canción,\nllevo media hora mirando el techo del salón.\nEl profe dice \"piensa en tu futuro ya\",\npero yo solo quiero dormir hasta mañana.\n\nTengo tareas sin abrir desde el lunes,\nmil mensajes y yo ignorando los grupos comunes.\nMi madre grita \"¡ponte ya a estudiar!\",\ny yo pensando qué excusa voy a inventar.\n\n(Pre-Coro)\nY otra vez,\nel despertador sonando a las seis.\nNo sé qué hago, no sé qué quiero,\nsolo sé que quiero vacaciones primero.\n\n(Coro)\nNo quiero estudiar,\nquiero desaparecer.\nPoner música alta\ny no tener que responder.\nNo tengo ideas,\nni ganas de pensar,\npero aquí sigo escribiendo\nporque no sé qué más hacer ya.\n\n(Verso 2)\nExámenes vienen como una invasión,\nmi motivación perdió la conexión.\nDigo \"mañana sí voy a cambiar\",\npero mañana me vuelvo a distraer igual.\n\nTikTok abierto desde hace dos horas,\ndije \"cinco minutos\" y ya casi es la aurora.\nLa vida adulta me da un poco de miedo,\naunque finjo que todo me importa un huevo.\n\n(Puente)\nTal vez un día encuentre dirección,\npero hoy solo quiero evitar la presión.\nSi me preguntas qué voy a hacer,\nprobablemente dormir y luego comer.\n\n(Coro final)\nNo quiero estudiar,\nquiero respirar.\nSalir con mis amigos\ny olvidarme del celular.\nNo tengo ideas\npara esta canción,\npero supongo que así\nsuena mi generación.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ot-perdonalo",
+      "title": "Perdonalo",
+      "credits": {
+        "lyricists": [
+          "Rubencillo_04"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
+      },
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 279,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-perdonalo.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-perdonalo.webp",
+      "lyrics": "[Verso 1]\nSe apagaron las luces, la pantalla está en gris\nHay un eco de risas que no me deja dormir\nNo merecemos este hielo, esta distancia feroz\nSi ayer sobraban las bromas, hoy nos falta la voz.\n\n[Pre-Estribillo]\nSabes bien que Piyu es genial\nTenerlo cerca es un regalo de verdad\nEs el rey de Puerto Rico, el que nos hace soñar\nY aunque a veces se le pire un poquito...\nSabes que se le quiere igual.\n\n[Estribillo]\nPerdóoooonalo...\nSolo ha sido una amarga confusión\nNo se entendieron sus palabras y tu corazón.\nDéjalo estar, por favor, hagan las paces ya\nNo soporto veros tan lejos, en tanta soledad.\nQuiero veros sonreír en el stream otra vez...\nPerdóoooonalo, mi alma duele si no os veo bien.\n\n[Verso 2]\nEl chat pregunta por qué falta una mitad\nY yo me muerdo los labios intentando aguantar\nFue un cruce de caminos, un orgullo fugaz\nNo dejéis que esta tormenta nos robe la paz.\n\n[Pre-Estribillo]\nPorque sabes que Piyu es genial\nNuestra pequeña y gran familia digital\nEse loco de la isla que no para de hablar\nY aunque a veces se le pire un poquito...\nAquí siempre será su hogar.\n\n[Estribillo]\nPerdóoooonalo...\nSolo ha sido una absurda confusión\nNo se entendieron sus latidos y tu corazón.\nDéjalo estar, por favor, hagan las paces ya\nNo soporto veros rendidos, sin ganas de hablar.\nQuiero veros sonreír en el stream otra vez...\nPerdóoooonalo, quiero veros felices otra vez.\n\nY veros sonreír...\nVolver a compartir esa luz que nos daban los dos.\nNo dejes que el silencio sea el último adiós...\n\n[Estribillo final]\nPerdóoooonalo... fue una confusión.\nDéjalo estar, hagan las paces ya...\nNo soporto veros así ya.\nQuiero veros sonreír en el stream otra vez...\nQuiero veros felices...\nSolo una vez más.\n\n[Outro]\nPerdónalo...\n(Silencio)",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ot-que-vuelva-franco",
+      "title": "Que vuelva Franco",
+      "credits": {
+        "lyricists": [
+          "anonimo_arxu"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
+      },
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 146,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-que-vuelva-franco.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-que-vuelva-franco.webp",
+      "lyrics": "[Verse 1]\nHoy es mi cumpleaños, la familia reunida,\nla mesa de gala, la mejor comida.\nMe pongo de pie y suelto el notición:\n\"Me he echado una novia que es la sensación\".\n\n[Verse 2]\nTodos me aplauden, mi madre encantada,\ny mi abuelo el facha, con la frente levantada.\nSaca la cartera, me suelta un buen billete,\n\"Invítala a cenar y trátala de chupete\".\n\n¡Y saca la tarta, toca el cajón!\nQue mi niño ha pillado a un bombón.\n¡Saca la guitarra, venga a cantar!\nQue esta tarde la calle vamos a cortar.\n¡Toca las palmas, marca el compás!\nQue el abuelo hoy invita y no mira pa’ atrás.\n\n[Verse 3]\nRepartiendo la tarta, soplando las velitas,\nmi abuelo presumiendo de sus batallitas.\nDe repente, ¡ding dong!, suena el timbre del salón,\n\"¡Es ella!\", les digo, latiendo el corazón.\n\n[Verse 4]\nAbro la puerta, entra por el pasillo,\nespectacular, brillando más que un anillo.\nPero mi abuelo la mira y pierde el color...\nQue mi novia es negra y le da un sudor.\n\n[Verse 5]\nGrita a pulmón, montando el cacao:\n\n\"¡Me cago en Dios! ¿Pero esto qué es?\n¡Agárrame el pulso que me da un revés!\n¡Ay, que me asfixio, me da un parraco!\n¡Con lo tranquilo que vivía... joder, que vuelva Franco!\"\n\n[Verse 6]\nLlamando a urgencias, menudo sofoco,\nla juerga gitana se rompe de a poco.\nLo suben a la camilla, le ponen el suero,\ny el viejo murmura quitándose el sombrero:\n\n\"¡Me habéis matao, me da un parraco!\n¡Con lo tranquilo que vivía... joder, que vuelva Franco!\"\n\n[Bridge]\nLlegamos al centro, lo meten en boxes,\npasando las horas y dando las doce.\nEl médico sale, nos mira fatal:\n\"Familia, lo siento, está en fase final\".\n\n[Outro]\nMe acerco a la cama, le cojo la mano,\npensando que el viejo se va muy temprano.\nAbre los ojos, me mira de lado,\ny con el hilo de voz que le ha quedado...\nHace un esfuerzo, tosiendo un poco...\n\n\"Hijo mío... me da un parraco...\n¡Con lo tranquilo que vivía... joder, que vuelva Franco!\"",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ot-ticket-dorado",
+      "title": "Ticket dorado",
+      "credits": {
+        "lyricists": [
+          "aandreiiiitaaaa"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
+      },
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 95,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-ticket-dorado.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-ticket-dorado.webp",
+      "lyrics": "[Intro]\nChaaacha…\nque no se oye bieeen…\n\n[Verso 1]\nTwitch prendío, ya son las seis\nesperando a que arixu prenda de una vez\nde pronto empezó, luchando se quedó, pero la puerta del garaje sin vida la dejó\notra partida más\notra vez sin fe\napostando No a la predi para ganar puntos otra vez.\n\nChaaacha…\nque no se oye bieeen…\n\n[Pre-Coro]\nNo me hables de suerte\nsiempre sale al revés\nbusco el ticket dorado\ny no toca ni una vez\nllegaron Piyu y cheno no encontraron el freno, chocaron con el muro y quedó feo el estreno.\n\n[Coro]\ny la puerta la aplasta otra vez\nArixu se fue\npor la puerta del garaje y no llegó al top 10\n\n\"Le pregunto a Xeno: ¿me echaste de menos?\" él responde que sí… ( pero nooo) y explotamos riendo luego\n\nllega la otra semana y\nel ticket dorado\nde nuevo no me ha tocado\n\nSuena el móvil, veinte llamadas sin contestar,\n\"eran 23 bro\"… me empiezan a vacilar.\n\n[Final]\nChaaachaa que se acabó la sesión",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ot-xenodeformo-arixu",
+      "title": "Xenodeformo Arixu",
+      "credits": {
+        "lyricists": [
+          "LivingBenidorm"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Operación Temazo"
+      },
+      "style": "Operación Temazo",
+      "eraId": "era-operacion-temazo",
+      "durationSec": 195,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ot-xenodeformo-arixu.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ot-xenodeformo-arixu.webp",
+      "lyrics": "[Verso 1]\nEn el canal de Arixu todas las tardes lo pasamos genial\nAunque casi nunca me toquen los ñorteos es algo habitual\nCon la skin de Mister Savage juego siempre con lealtad\nDesde que me la relagó la streamer siento felicidad\n\n[Pre-estribillo]\nSoy el más manco del chat pero me gusta campear\nY dar esnipazos por doquier sin parar\nAri me regalas una skin me agregas por favor\nNoopo un duo con el Piyu el chache es puro amor\n\n[Estribillo]\nEn xenodeformo nos lo pasamos muy bien\nTodas las tardes espero tu directo para verte también\nCuando te mate en una privada sin ningún remordimiento\nMe tienes que regalar un padel contigo es mi sentimiento\n\n[Verso 2]\nEn el canal de Arixu la diversión nunca va a parar\nAunque los ñorteos esquivos suelan sin razón llegar\nCon esa skin especial las partidas son de otro nivel\nLa streamer me la dio y brilla como el sol en el cielo\n\n[Pre-estribillo]\nSoy el más manco del chat pero me gusta campear\nY dar esnipazos por doquier sin parar\nAri me regalas una skin me agregas por favor\nNoopo un duo con el Piyu el chache es puro amor\n\n[Break]\n\n[Estribillo]\nEn xenodeformo nos lo pasamos muy bien\nTodas las tardes espero tu directo para verte también\nCuando te mate en una privada sin ningún remordimiento\nMe tienes que regalar un padel contigo es mi sentimiento\n\n[Estribillo]\nEn xenodeformo nos lo pasamos muy bien\nTodas las tardes espero tu directo para verte también\nCuando te mate en una privada sin ningún remordimiento\nMe tienes que regalar un padel contigo es mi sentimiento\n\n[Outro]",
+      "loreNote": "Temazo de la comunidad de ImArixu (Operación Temazo).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ba-piyuyin-rip-living",
+      "title": "RIP LiViNg 💀",
+      "credits": {
+        "lyricists": [
+          "Piyuyin"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Batalla de Arixulitos"
+      },
+      "style": "Batalla / Rap",
+      "eraId": "era-batalla-arixulitos",
+      "durationSec": 212,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ba-piyuyin-rip-living.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ba-piyuyin-rip-living.webp",
+      "lyrics": "INTRO\n(Beat…)\n“Dimelo Ariii, que esta pasando? Me dijiste q tirara en la peleas de gallos pero me pusiste a pelear con una gallina jajajaajaja”\n(Respira… entra el beat.)\n\nVERSO 1\nLlegó la máquina, la bestia, el animal,\nllegó el in baneable, el que te pone a temblar.\nPiyuyín en la casa, ya me empiezan a nombrar,\nsi entro en modo salvaje, el chat se va a descontrolar.\nCaen los bitazos, cambió toda la función,\n“llegó ese cabrón”, retumba la notificación.\nNo vine por la fama ni buscando aprobación,\nme gané mi lugar con respeto y dedicación.\nNo lo digo por ego, lo confirma el recorrido,\nel tiempo dio la prueba, por eso sigo firme y activo.\nNo hace falta que lo diga, ya lo sabe el destino:\nno seré el favorito… pero sí de los más queridos.\n(Ad-lib)\n“Living, agarrate.”\n\nVERSO 2\nHay uno en el lobby que se envuelve con la movie,\ncuando el juego se calienta empieza a verse rookie.\nLiving, baja el cambio, que esto no es lo que tú subes,\nyo caigo pa’ la isla y el Victory Royale siempre me cubre.\nMucho fronteo en el chat, pero en las privadas cambia el libreto,\nte viras pa’ la tormenta pa’ no cruzarte en mi trayecto.\nNo cojo lucha con nadie, dejo que hablen los encuentros;\nel que sabe de Fortnite reconoce quién pone el tempo.\nDirás que estoy viejo, que ya me cayó la polilla,\npero Arixu te quiere igual que a la skin de Godzilla.\n… ouch!\nTranquilo, viejo, esto es vacilón, sin mala rencilla;\ntermina el beat y nos reímos… pues te topaste con esta maravilla.\nLiving la diferencia de tu cancion y la mia, es que la mia la escribi yo y a ti te la escribio la IA. Es que no puedes comparar el talento de este viejo, pero si te pasas de la raya en el Fornait te desmiembro. Pero que es lo que puedes decir de mi? Que soy viejo, malcriado, peleon y mal educado, pues nada de eso te lo niego y si quieres lo declaro, diras q Ari esta loca por banearme, pero eso jamas me va pasar a mi, mire la lista de donadores del canal y no te vi. Y ahi es donde se separan a los niños de los hombres, tu solo pasa por el canal pero yo hago que Ari los mandos nuevos se los compre.\nDiablo esto es muy facil pa mi….\n(Ad-lib)\n“Sin presión. ari sabe”\n\nVERSO 3\n(½ compás de silencio)\nLes converso…\nLego con barras pesadas, no con cuentos ni pretextos,\nsin alzar la voz los pongo a hacer silencio.\nSoy versátil y eso pa’ mí es easy, no como mi brother que regala bicis…\n(Voz de fondo con reverb: “Xenomorfo…”).\nCambio de flow como de skin, ninguno me predice,\ncon bits hablo en el chat…\n(Efecto de bits)\n…y nadie me contradice.\nLego siempre al chat con un susto de bocina,\nAri brinca de la silla, se le sube la adrenalina.\nSiempre dice que la asusto… y protesta en cada partida,\npero nada se compara con ver a Marta en un arbusto escondida.\nNo vivo del personaje, no vivo en telarañas,\ny los que no están suscritos los identifico como pirañas.\nLos mods hacen su trabajo, yo hago explotar el chat;\nesto fue pa’ vacilar… se me acabaron las ideas asi que aqui la voy a terminar.\n(Ad-lib)\n“Jajajaja puñeta ya no se q mas decir .”\n\nOUTRO\n(Beat bajando…)\nJajaja…\nEy, Living…\nTú sabes que esto fue vacilón.\nNos vemos en las privadas.\nArixu… gracias por el contenido.\nY a los mods…\nGracias por mantener el chat en línea.\nXeno…\nSigue regalando las bicis… jajaja.\nY al que le caiga el guante…\n…que escriba otra.\nPiyuyin en la casa, puñeta…",
+      "loreNote": "Temazo de la comunidad de ImArixu (Batalla de Arixulitos).",
+      "releaseDate": "2026-12-11",
       "isFeatured": true
     },
     {
-      "id": "trk-outro-del-directo",
-      "title": "Hasta Mañana, Gente (Outro Acústico)",
+      "id": "trk-ba-livingbenidorm-living-the-king",
+      "title": "Living the king",
       "credits": {
-        "lyricists": ["SofiAcustica", "Comunidad ImArixu"],
-        "producersOrTools": ["SofiAcustica", "Guitarra acústica", "GarageBand"],
-        "featuredIn": "Cierre de Temporada 2026"
+        "lyricists": [
+          "LivingBenidorm"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Batalla de Arixulitos"
       },
-      "style": "Indie Folk / Acoustic",
-      "eraId": "era-origenes",
-      "durationSec": 185,
-      "audioUrl": "https://cdn.arixumusic.community/audio/outro-del-directo.mp3",
-      "coverUrl": "https://cdn.arixumusic.community/covers/tracks/outro-del-directo.webp",
-      "lyrics": "[Final]\nSe apagan los focos, queda la canción,\ngracias por estar hoy en esta reunión.\nGuarda tus clips, nos vemos después,\nArixuMusic suena otra vez.",
-      "loreNote": "La letra final se escribió recopilando frases reales enviadas por el chat en directo.",
-      "releaseDate": "2026-10-30",
+      "style": "Batalla / Rap",
+      "eraId": "era-batalla-arixulitos",
+      "durationSec": 135,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ba-livingbenidorm-living-the-king.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ba-livingbenidorm-living-the-king.webp",
+      "lyrics": "Ey...\n¿Querías el uno contra uno?\nBueno...\nNo hay paredes que te salven.\nPiyuyin\n\nSalto del bus directo al tiroteo,\nvos hablás de nivel, yo lo demuestro y no titubeo.\nEscuchás mis pasos, ya cambia tu expresión,\nbecause sabés que terminás en eliminación.\nTe hacés el gracioso, decís que sos letal,\npero cuando me cruzás se te borra el historial.\nSos americano, pero yo soy español,\nlo mejor del mundo para cualquier cuestion\n\nCorrés por el mapa buscando cobertura,\npero Mister Savage te va a dejar sin bermudas\nEs uno contra uno, no hay dónde escapar,\nsi errás un disparo, al loby te voy a enviar\n\nGG, gracias por venir,\nla Victory es pa Living, No para Piyuyin, vos volvé a insistir.\n\nTenés skin exclusiva, cero habilidad,\ncompraste todo el pase, no compraste calidad.\nDecís que sos crack, puro charlatán,\ncuando empieza el duelo, Living empieza a brillar.\nTe quedás sin escudo, entrás en desesperación,\nyo mantengo la calma, vos perdés la dirección.\nNo culpes al ping, tampoco al joystick,\nsiempre encontrás excusas frente al gran campeón\n\nDesliz, sprint, salto y precisión,\ncada movimiento tiene una intención.\nNo fue la suerte, tampoco casualidad,\nla diferencia se llama mentalidad.\nTe mando pa'l lobby con estilo y respeto,\npero si querés revancha repetimos el libreto.\n\nLa Victory Royale ya conoce mi nombre,\nvos seguí entrenando, capaz mañana asombres.\n\nBecause en este uno contra uno soy el que marca la ley,\nvos sos noticia vieja, yo sigo siendo el rey.\n\nCerrá la partida, aceptá la lección,\nel mapa es mi escenario...\n¡y esta fue mi canción!",
+      "loreNote": "Temazo de la comunidad de ImArixu (Batalla de Arixulitos).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": true
+    },
+    {
+      "id": "trk-ba-noopo-arxu-no-hay-desvan",
+      "title": "No hay desvan",
+      "credits": {
+        "lyricists": [
+          "Noopo_Arxu"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Batalla de Arixulitos"
+      },
+      "style": "Batalla / Rap",
+      "eraId": "era-batalla-arixulitos",
+      "durationSec": 96,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ba-noopo-arxu-no-hay-desvan.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ba-noopo-arxu-no-hay-desvan.webp",
+      "lyrics": "Round 1\n\n¿Vos querés bajarme?\nMirá cómo te equivocás,\n\nyo domino este terreno,\nvos recién querés entrar.\n\nEn el canal de Arixu tengo rango principal,\n\nsi me ganás...\ncapaz el /ban parece accidental.\n\nRound 2\n\n¿Vos querés ganarme?\nMirá qué mal lo encarás,\n\nsi hacés un buen minuto\ncapaz no volvés al chat.\n\nEn el canal de Arixu\nyo manejo el temporal,\n\nsi me ganás en la batalla\nse me escapa un timeout.\n\nRound 3\n\nVos tirá todas las barras,\nyo no pierdo la compostura,\n\npero si me das un baile...\ndesaparece tu escritura.\n\nDice que las muelas se arreglan entre ellas, qué locura,\ncon razón tus barras solas nunca encuentran la estructura.\n\nY si encima escuchás a Karlos Arguiñano, ya entendí tu cobertura,\nbecause cocinás las rimas... pero ninguna tiene altura.\n\nEs joda, relajate,\nno te suba la temperatura,\n\naunque veas el comando...\nte va a entrar la duda pura.\n\nRound 4\n\nDecís \"mod corrupto\",\n\nsí, metelo en el freestyle,\n\npero si el público se ríe,\n\nya valió todo el highlight.\n\nFerdinang,\n\nno me ganás,\n\nesa cuenta no me cierra,\n\nbecause en el stream de Arixu...\nte desconecto de la guerra.\n\nRound 5\n\nFerdinang,\n\nhablás de épica,\n\npero no cambia el guion,\n\nsi hoy me ganás,\n\ntranquilo...\nte aplaudo la actuación.\n\nPero si el chat pregunta\n\nquién mandaba en la función...\nel mod sigue siendo el mod,\n\naunque pierda la ocasión.\n\nRound 6 (Cierre)\n\nFerdinang,\n\nsi hoy perdés,\n\nno le eches culpa al jurado,\n\nni al beat,\n\nni al micrófono,\n\nni al chat emocionado.\n\nBecause el problema no es Arixu\n\nni el público conectado...\n...es que cuando se termina el guion,\n\nse termina el improvisado.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Batalla de Arixulitos).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ba-ferdinangwsk-reventando-las-rimas-para-noopo",
+      "title": "Reventando las rimas para Noopo",
+      "credits": {
+        "lyricists": [
+          "ferdinangwsk"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Batalla de Arixulitos"
+      },
+      "style": "Batalla / Rap",
+      "eraId": "era-batalla-arixulitos",
+      "durationSec": 273,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ba-ferdinangwsk-reventando-las-rimas-para-noopo.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ba-ferdinangwsk-reventando-las-rimas-para-noopo.webp",
+      "lyrics": "[INTRO]\ntres, dos, uno.... tiempo!\n\nKió, kió,kió\n\nNupo...\n\nHoy toca batalla...\n\n[VERSE 1]\nQuerido Nupo, hoy te quería agradecer,\ntodo el curro que haces sin dejar de responder.\nLo buena persona que eres,\nla voluntad que le metes,\ny esas baneadas en cada chat...\nmi respeto, no lo dudes.\nPero ahora...\nque te sujeten de la mano,\nporque después de este rap\nte vas a quedar acojonado, hermano.\n\n[HOOK]\nVamos pa'ya my niga!\nHe! he! he! he!\nTodo el chat de Ari levanten las putas manos!\nNo te creas\nque por ser moderador\nvas a quedar mejor.\nTe voy a dejar como Rabbit al \"Free World\"\nNo te me escapas\ncon las impulses-ses,\nque yo te sigo\ny te atrapo-po.\nMe da igual\nlo que tú cantes-tes...\n¡Yo me meriendo al moderadooor!\n\n[VERSE 2]\nQue sí, bro...\nCatorce meses de suscriptor.\nQue sí, compadre...\nNivel tres.\nEnhorabuena, campeón.\nPero a mí me suda la tula entera,\nbecause con menos tiempo\nhe puesto la comunidad de fiesta.\nYo con menos horas\ny más chistes,\nhe dejado de ver\na todos tristes.\nMucho ban-ban-ban...\npero a Ari le siguen dando mucho mal\nte doy yap-yap-yap\ny directo al lobby te vas.\nAguanta la embestida\nno me seas tan perra.\n\n[VERSE]\nA ver a ver a ver\ndime algo bonito,\na no que tú solo sabes\ndar algún regalito,\naprende de tu colega\na dar un buen regalo cabron\nque a mí no me regalas ni el baile de la chon\na veces me pregunto si lo haces con razón\ny la razón sin canción es que soy el campeón.\nAnda crea un comando de la batalla en el chat\npara que todos sepan\nque Ferdinang no se deja tumbar,\nque Ferdinang los vino a humillar,\nque Ferdinang acaba de coronar.\n\n[BREAK BPM 94]\nA ver...\nA ver...\nDime algo bonito.\nAh...\nQue tú solo sabes\ndar algún regalito.\nEntras en partida\nbuscas a la Reina\nla dejas empanada\ny se acabó la faena.\nA ver si te atreves con un MC de verdad,\nvamos a un uno VS uno, demuestra calidad.\nHablas de ser leyenda, pero eso es fantasía,\ncuando arranque el beat vas a perder la valentía.\n\n[FINAL VERSE]\nPero hablando de chistes te cuento uno gordo,\n\"Nupo a Ferdinang ha ganado\",\nJA JA JA JA JA...\nme descojono.\nNupo, Nopo, Nope, Nepe\nno cojas el micrófono\nque si lo intentas\nte atropella el ritmo y luego dices que fue el internet, hermano\n\nNo te ganaste este lugar\nasí que rapea como se debe\ny deja de llorar\n\nCuan-to tiempo más me quieren dar para crujirte\ncuan-to tiempo te quieren dar para mis ostias aguantar\ncuan-to tiempo vamos a esperar para que te rindas\ncuan-to rapero voy a mandar a la puta puerta\n\n[VELOCIDAD X3]\n[BPS 180]\nAtento a esto, Nupo, que la clase ya empezó.\nEstudia esto, Nupo, que el examen soy yo.\nComenta esto, Nupo, si te queda explicación.\nHaz una predi, Nupo... ¿derrota o humillación?\nSaca un clip, Nupo, si esta vez te dejan subirlo,\nque luego dices que Twitch no ha querido permitirlo.\n\"Contenido para adultos\", esa es tu explicación,\nnormal, después de esta paliza hace falta restricción.\nHaz una predi, Nupo, que participe la afición,\na ver cuánta gente apuesta por mi coronación.\nQue voten sin miedo, que ya conocen el guion,\nhoy termina el directo con otro campeonato en mi salón.\n\nEn este especial no hay margen para el error,\nla otra abrió la puerta, esta viene por el honor.\n¿Mimo nombre? Claro, ¿qué problema hay con eso?\nSi la primera pasó el corte, la segunda rompe el techo.\n\nQue hablen de estrategias, yo hablo de ejecución,\nvosotros de expectativas, yo de clasificación.\nNo me hacen falta cuentos ni buscar otra versión,\ncuando suena mi minuto cambia toda la función.\n\nY si nombran a Baby Ari pa' desviar la atención,\nyo respondo con métricas, no con conversation.\nMientras buscan el titular pa' mover la discusión,\nyo estoy escribiendo barras que valen una coronación.\n\nHaz una predi, chat, que se abra la votación,\na ver cuántos adivinan quién domina la sesión.\nCuando baje el instrumental y termine la actuación,\nno habrá debate en el directo... solo una proclamación.\n\n[BPS 94]\nCuando escuchas mi nombre\nte tiemblan hasta las orejas..\nno escuches lo que digo\nsiente los golpes que te llegan.\n\n[OUTRO]\nHermano...\nMira si te he dejao acojonao\nque ni me tienes en el fortnite agregao.\nNos vemos\nen la siguiente,\nun beso en el ojete.\n\n[Beat stops]",
+      "loreNote": "Temazo de la comunidad de ImArixu (Batalla de Arixulitos).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ba-g4palau-aprendizaje",
+      "title": "Aprendizaje",
+      "credits": {
+        "lyricists": [
+          "G4Palau"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Batalla de Arixulitos"
+      },
+      "style": "Batalla / Rap",
+      "eraId": "era-batalla-arixulitos",
+      "durationSec": 100,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ba-g4palau-aprendizaje.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ba-g4palau-aprendizaje.webp",
+      "lyrics": "viniste muy confiada, pero esto no es un viaje.\n\nDijiste que me picas, que me ibas a tumbar,\n\npero antes de empezar ya te toca demostrar.\n\nMe dices trae ayuda psicológica, qué ironía,\n\nsi abandonas las privadas cuando sube la dificultad del día.\n\nTe vas a la playa porque el lobby se complica,\n\nnormal, cuando llega la presión se nota quién se achica.\n\nDices Feliz Navidad en enero y en agosto,\n\nPapá Noel te baneó por spamearlo a cualquier costo.\n\nLo tuyo ya no es costumbre, parece devoción,\n\nsi escuchas un cascabel entras en otra dimensión.\n\nLo de la silla me dejó bastante sorprendido,\n\nde madera a ergonómica, por fin algo con sentido.\n\nQue la espalda te lo agradece, eso dijo la peña,\n\nclaro, después de tantas horas perdiendo, normal que duela pequeña.\n\nAntes de que nacieras ya me curtía en la tarima,\n\ncuando tú aprendías a hablar, yo ya jugaba con la rima.\n\nVenías a picarme, venías con energía,\n\npero tus barras duran menos que tu valentía.\n\nMucho Fortnite, mucho Roblox, mucha charla en el chat,\n\npero cuando toca batalla desapareces, rage quit instant.\n\nAsí que escucha, cuando me retes, ven un poco preparada,\n\nque una cosa es tener confianza y otra venir confiada.\n\nUy, ya es tarde, creo que toca dormir,\n\nyo sigo haciendo barras, tú soñando con competir.\n\nBesito en la frente, vuelve cuando tengas disciplina,\n\nporque una victoria en ti sería romper la rutina.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Batalla de Arixulitos).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ba-raquelurg-arxu-navidad-raquel-vs",
+      "title": "Raquel vs",
+      "credits": {
+        "lyricists": [
+          "Raquelurg_arxu_navidad"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Batalla de Arixulitos"
+      },
+      "style": "Batalla / Rap",
+      "eraId": "era-batalla-arixulitos",
+      "durationSec": 86,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ba-raquelurg-arxu-navidad-raquel-vs.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ba-raquelurg-arxu-navidad-raquel-vs.webp",
+      "lyrics": "Buenas, soy Raquel, ya empezó tu pesadilla, no vengo a hacer amigos, vengo a llevarme la partida.\n\n\"Hoy vienes con confianza, yo con ganas de rimar; uno busca la victoria y otro solo participar.\"\n\n\"Dicen que esto es un duelo, yo todavía tengo dudas; sigo esperando al rival mientras tú buscas ayuda.\"\n\n\"Vienes con el pecho fuera, pensando que vas a ganar; yo solo vine a dejarte una historia que recordar.\"\n\n\"No te preocupes, sonríe, que esto es para disfrutar; aunque cuando acabe el tema me vas a querer bloquear.\"\n\n\"Si te veo en las privadas digo: 'milagro', porque te mandan pal lobby todo el rato.\"\n\n\"Haces de espectador más tiempo que de jugador, juegas cinco segundos y miras media competición.\"\n\n\"Como no duras jugando, te toca comentar; al menos de espectador nadie te puede ganar.\"\n\n\"Vienes buscando focos, no lo puedes ocultar; si pasan de tu mensaje, lo vuelves a soltar.\"\n\n\"Hablas como un campeón, pero cuando empieza la partida demuestras que el chat es tu mejor posición.\"\n\n\"Se baja el telón, ya terminó la función; tú buscabas la victoria, yo me llevo la ovación.\n\nGracias por intentarlo, no estuvo nada mal… pero si vuelves a retarme, trae primero a mi rival.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Batalla de Arixulitos).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ba-javiert5-el-rapero",
+      "title": "El rapero",
+      "credits": {
+        "lyricists": [
+          "Javiert5"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Batalla de Arixulitos"
+      },
+      "style": "Batalla / Rap",
+      "eraId": "era-batalla-arixulitos",
+      "durationSec": 118,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ba-javiert5-el-rapero.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ba-javiert5-el-rapero.webp",
+      "lyrics": "Ha llegado el que mas rapea,\nhoy estoy en no-fap porque le gano a manuela,\nya paso tu hora ya perdio la guerra,\nya paso tu hora no importa en que reloj lo veas!\n\nSi hablo de tiempo rapeo de Lunes a Lunes\nLas fronteras separan pero mis versos los unen\nYo nunca muero hombre eso quiero q lo asegures\nNo hay tsunami que me ahogue ni sismo que me tumbe!\n\nMis padres siempre me apoyan en la plaza,\ntu madre no te quiere ni en su propia casa,\ntu padre te abandonó cuando cabias en una caja,\nsi le viste más su polla que su propia cara.\n\nLe humillo facil a Manuel Santos,\nsoy un ferretero ya te clavé el clavo,\ntu rap es pura mierda me da el asco,\ny al oirme de tu cuerpo caen pedazos\n\nDe una ostia te mando al continente chino,\nes incontinente y zoquete este tipo,\ntienes muchas lentes pero pocos objetivos,\npana a la cara va cada bala que le tiro.!\n\nMe toca contra tronco q se atraganta cabrón,\nSoy el Atalanta y atlantis me llaman poseidón,\n soy galileo tú fragil cerdo y yo casi leon,\nnormal que un genio gane a un angelito de dios.!\n\nMe paso una me la pela el formato y el error,\nbecause es freestyle y nos conforma'tos,\nun saludo de valencia hasta Alicante,\nsoy tan bueno que hago que hasta Ari cante.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Batalla de Arixulitos).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ba-rubencillo-game-over-hann",
+      "title": "Game Over Hann",
+      "credits": {
+        "lyricists": [
+          "Rubencillo"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Batalla de Arixulitos"
+      },
+      "style": "Batalla / Rap",
+      "eraId": "era-batalla-arixulitos",
+      "durationSec": 125,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ba-rubencillo-game-over-hann.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ba-rubencillo-game-over-hann.webp",
+      "lyrics": "Yeah...\nEscuchame una cosita, Hann.\n¿Te pensás que por entrar ayer ya tenés la corona?\nAcá las reglas las pongo yo.\nTodo el mundo con la mano arriba\n\nSoy Rubén, el mod que todos quieren, la ley en el game,\nvas de duro y eres un fantasma, what a little boy, qué shame.\nWhat you want hacer conmigo si te tiembla hasta la voz,\nsabes que I win you fácil, arrodíllate ante el boss.\n\nMirá cómo vengo pisando en el beat, te juro que a este lo parto en dos,\ndice que quiere ganar el torneo y para mí que este chico perdió la voz.\nHann, ¿de qué pingo me estás hablando? Si recién llegás a la comunidad,\ncinco mensajes tenés en el chat y ya te pensás que tenés potestad.\n\nEres un falso un fantasma no tienes nivel de nada, con cinco simples mensajes te apuntas a la jugada\nse ha metido en mi terreno él me quiere dar pelea, yo te hundo en el pantano y te doy una odisea\nsi te hace falta más flow tranquilo que te regalo\ndisparando doble tempo sabes que yo soy el malo, mira cómo yo me elevo rompiendo el beat me muevo\npa escuchar tus pendejadas mejor me escondo de nuevo\nme dejas solo y colgado en medio de la batalla\nprepárate soy el mod y mi teclado nunca falla\ntengo la espada en la mano para darte la estocada\nte llevas el ban directo se acabó tu temporada\nte aplasto por toda esta loca trama\nse terminó la partida te mando para la cama\n\nNo sos competencia, no sos amenaza, mejor que te vayas pidiendo perdón,\nbecause en este server yo tengo el comando, yo soy el rey, papi, soy como King Kong.\nUn click y te vas, un timeout y perdiste.\n¿Te hacés el picante? No existís, qué chiste.\nTe tengo en la mira, estás en el centro...\n¿Sabés qué más tengo? ¡Un doble tempo!\n\n[Doble tempo]\n\nY ahora me meto de nuevo en la pista, te juro, te borro de toda la lista,\nvenís a mi server buscando la fama pero para mí sos un simple turista.\nYo tiro los flows, yo clavo la rima, te dejo en la ruina, te vas para abajo,\ncon cinco mensajes que hay en el grupo, te juro, novato, te vas al carajo.\nQuerés competir, querés figurar, querés un nivel que no vas a alcanzar,\nel mod te liquida, te cierra salida, te borra la cuenta, te manda a callar.\nMirá cómo fluyo, destruyo tu orgullo, el puesto es tan mío que nunca fue tuyo,\nte meto el banhammer, te saco del mapa, te aplasto en la selva y lo hago sin ruido.\n\n\n¡Ah!\nAsí se hace, chiquito.\nNo te vengas a hacer el jefe si no aguantás la presión.\nVolvé cuando aprendas cómo funciona el chat.\nGame Over para Hann.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Batalla de Arixulitos).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ba-hanncr-lobby",
+      "title": "Lobby",
+      "credits": {
+        "lyricists": [
+          "HannCr"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Batalla de Arixulitos"
+      },
+      "style": "Batalla / Rap",
+      "eraId": "era-batalla-arixulitos",
+      "durationSec": 118,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ba-hanncr-lobby.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ba-hanncr-lobby.webp",
+      "lyrics": "[Intro - Spoken with attitude]\n(¡Yeah! ¡Escuchame bien, Rubencillo! / Volviste al lobby antes de empezar / Soltá el control, mae, que esto te queda grande... ¡Arrancamos!)\n\n[Verse 1 - Aggressive Rap]\nEntramos a la partida y ya te tiembla la mano,\nte creés de la Fncs y sos un simple mundano.\nRubén cae en Picados buscando ser el mejor,\npero te bajan del aire, ni tocás el piso, deudor.\nBuscás cofres como loco, te invade la cobardía,\nte sale un fusil gris y te da la pálida el día.\nYo voy con pompa mítica, cazando a mi presa,\nmientras Rubencillo esconde el culo bajo la mesa.\n\n[Verse 2 - Fast Flow]\nNo hay paredes que te salven, aquí se va de cara,\nen Cero Construcción das pena y la partida te sale cara.\nTe quedas vendido en medio, corriendo como un pringao,\nte meto tres balazos y te dejo ahí tumba'o.\nTe quedas sin escudo, sin búnker portátil,\neres un blanco fácil, un maldito bot de gratis.\n¡No tienes Aimbot que te salve el pellejo!\nTe cazo en la colina y te reviento por pendejo.\n\n[Verse 3 - Aggressive Rap]\nLanzás un escudo burbuja porque estás asustado,\nel \"Rubencillo\" en arena siempre muere zoneado.\nNo pegás un 200 ni con la asistencia de apuntado,\ntenés la mira en el cielo, ¡perro desorientado!\nTe pilla la tormenta corriendo como un novato,\ngastando los botiquines, sufriendo cada rato.\nTe dejo a un hilo de vida, llorando por el chat,\nsos el típico lastre que nadie quiere en el squad.\n\n[Outro - Drop the beat]\nYa no tenés tarjetas, nadie te va a revivir,\neste es tu final, Rubén, te toca sufrir.\nTe hago el baile de escuba mientras volvés al menú,\nen el rap y en el Fortnite el que manda no sos tú.\nTe vas reportado por malo, directo para el olvido,\n¡Te borré de la existencia y el torneo está ganado!",
+      "loreNote": "Temazo de la comunidad de ImArixu (Batalla de Arixulitos).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ba-sleezzyy-ruben-hoy-te-toca-la-derrota",
+      "title": "Ruben, hoy te toca la derrota",
+      "credits": {
+        "lyricists": [
+          "Sleezzyy"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Batalla de Arixulitos"
+      },
+      "style": "Batalla / Rap",
+      "eraId": "era-batalla-arixulitos",
+      "durationSec": 224,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ba-sleezzyy-ruben-hoy-te-toca-la-derrota.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ba-sleezzyy-ruben-hoy-te-toca-la-derrota.webp",
+      "lyrics": "Escucha, Rubén, hoy te toca la derrota,\n\nentras muy confiado, pero se te cae la nota.\n\nVienes de gallito, sales con la moral rota,\n\nporque cuando cojo el micro, tu película se agota.\n\n\n\nRubén, hablas mucho y demuestras bien poquito,\n\nvas de ser el jefe, pero no llegas ni a mito.\n\nCada barra que disparo te desmonta el numerito,\n\neres como un espejismo: mucho humo y nada escrito.\n\n\n\nDices que das miedo, pero solo das vergüenza,\n\nte falta más nivel que confianza en tu cabeza.\n\nYo no necesito suerte para marcar la diferencia,\n\ncuando suena mi nombre ya se nota la sentencia.\n\n\n\nNo puedes alcanzarme, aunque corras todo el día,\n\nyo convierto cada rima en una categoría.\n\nneus ya verá quién de los dos tiene más nivel,\n\ncuando compare lo que valgo, se acabó tu papel.\n\n\n\nVienes de vacilar, pero acabas vacilado,\n\ncada vez que improvisas te quedas bloqueado.\n\nYo construyo las barras, tú las dejas a medio lado,\n\ncuando acaba la batalla ya estás eliminado.\n\n\n\nNo hace falta insultar para dejarte pequeño,\n\nel talento no se compra ni aparece con empeño.\n\nSigue practicando, quizá cumplas ese sueño,\n\npero hoy el protagonismo tiene un solo dueño.\n\n\n\nY dices que la edad te da toda la experiencia,\n\npero cuatro años más tampoco son una ciencia.\n\nCon veintidós presumes de tener más resistencia,\n\ny con dieciocho te doy clases sin pedir licencia.\n\n\n\nVas de veterano, como si fueras un abuelo,\n\nhablas de \"los viejos tiempos\" mirando al suelo.\n\nMientras tú calientas, yo ya despego en vuelo,\n\nte quedas viendo cómo desaparezco entre el humo.\n\n\n\nTanto presumir de ser el mayor del lugar,\n\npero llega el momento y te empiezas a trabar.\n\nYo no miro el calendario para poder destacar,\n\nporque el nivel se demuestra cuando toca improvisar.\n\n\n\nVienes con confianza, pero te pesa la presión,\n\ncada barra que te tiro rompe tu concentración.\n\nTú buscas una excusa, yo encuentro otra solución,\n\ncuando acaba este combate se escucha mi ovación.\n\n\n\nTe pensabas que hoy venías a darme una lección,\n\npero cambiaste de cara en cuanto empezó la función.\n\nNo hace falta levantar la voz ni la tensión,\n\nporque con un par de rimas cambia la situación.\n\n\n\nSi esto fuera una carrera ya no ves ni mi salida,\n\nvas mirando por el retrovisor toda la partida.\n\nYo escribiendo cada barra, tú buscando una salida,\n\ncuando intentas responder ya se acabó la movida.\n\n\n\nEn Fortnite pasa igual, ya lo sabes de memoria,\n\nsi coincidimos en partida ya conozco la historia.\n\nTú vuelves al lobby buscando cualquier victoria,\n\nyo me llevo otra más para seguir haciendo historia.\n\n\n\nNo me compares contigo, no jugamos la misma liga,\n\ntú necesitas diez intentos, yo uno y se complica.\n\nCada frase que improviso hace que el público lo diga:\n\n\"Rubén hoy ha venido, pero mejor que no siga.\"\n\n\n\nEsto es una batalla, no una guerra de verdad,\n\nsolo rimas y respeto dentro de esta rivalidad.\n\nRubén, gracias por venir, pero acepta la realidad:\n\nhoy te llevas la derrota y yo la credibilidad.\n\n\n\nCuando acabe la batalla nos echamos unas risas,\n\nque esto queda entre colegas, sin rencores ni prisas.\n\nPero mientras suene el beat y se crucen las sonrisas,\n\nhoy me llevo esta victoria... y tú recoges las cenizas.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Batalla de Arixulitos).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ba-ruben-arxu-descanse-en-paz",
+      "title": "Descanse en paz",
+      "credits": {
+        "lyricists": [
+          "Ruben_arxu"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Batalla de Arixulitos"
+      },
+      "style": "Batalla / Rap",
+      "eraId": "era-batalla-arixulitos",
+      "durationSec": 132,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ba-ruben-arxu-descanse-en-paz.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ba-ruben-arxu-descanse-en-paz.webp",
+      "lyrics": "[Intro]\nPrepárate Sleazzy, ya maté a Hann y ahora vienes a por más,\nestás cruzando la línea, ya no hay un paso hacia atrás.\nTe metes en mi terreno y te dejo en el cero,\nel repo te va a hacer el misionero...\ncomo un francotirador certero.\n\n[Verso 1]\nEntramos en la partida, soy el dueño del torneo,\nen el Fortnite te rusheo, te looteo, te farmeo,\npor todo el mapa te paseo y desde arriba también te veo.\nTú te crees muy grande pero yo no me limito,\nvas de rey de la pista pero te quito el mito,\nte saco la espada del infinito...\nand te mando con Buzz para que veas que solo eres un juguetito.\n\n[Verso:2]\nTú te aferras al pasado, bro, te duele demasiado,\nsaber que ya te superé y te dejé congelado.\nYou're living in the past, I'm moving way too fast,\nused to love me in the chat, now you're coming in last.\nAhora vas de valiente, me lo tiras a la cara,\nescupiendo el veneno que antes siempre te callabas.\nBut look at you now, just a hater in the crowd,\nI'm stepping on your ego and I'm saying it loud!\n\nCuidado con quién te metes, que yo tengo el control,\naquí mando en la pantalla, yo soy el que parte el rol.\n¡Atento!\n\n[Doble Tempo]\nSoy el mod del canal, el que tiene la espada,\nsi buscas problemas te llevas la bofetada.\nTe preparo la emboscada, tu mente queda nublada,\ntengo el chat controlado, te llevas mi detonada.\nSoy el que dicta las normas, tú eres solo una fachada,\ncon un click de mi teclado tu cuenta queda borrada.\nNo sirves para el combate, te hago jaque mate,\nsi te pasas de la raya te juro que hay un remate.\n¡Boom! Tremenda detonada, tu actitud está oxidada,\nsoy la ley en el directo y tu palabra no vale nada.\n\n[Verso 3]\nY encima vienes de celoso, te mueres de envidia por Neus,\nte paras en el chat a tirarle a mi princesa creyéndote un dios.\nBut frena un momento y no seas atrevido,\ncuidado con ella, que te clava también la espada y te deja abatido.\nBaja ya de tu nube, que no estás a mi level...\nte crees Mark Evans de Inazuma Eleven,\npero te meto los goles tan rápido que como meteoritos te llueven.\n\n[Outro]\nDirecto al lobby, chaval.\nRespeta al moderador.\nYa la cagaste brother.",
+      "loreNote": "Temazo de la comunidad de ImArixu (Batalla de Arixulitos).",
+      "releaseDate": "2026-12-11",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ca-aqui-seguimos-ari-rubenillo",
+      "title": "Aquí Seguimos, Ari (Feliz Cumpleaños)",
+      "credits": {
+        "lyricists": [
+          "Rubenillo"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Especial Cumpleaños de ImArixu"
+      },
+      "style": "Homenaje / Cumpleaños",
+      "eraId": "era-cumpleanos-arixu",
+      "durationSec": 290,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ca-aqui-seguimos-ari-rubenillo.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ca-aqui-seguimos-ari-rubenillo.webp",
+      "lyrics": "[INTRO – HABLADO]\nUn día encendiste la cámara por primera vez...\ny sin saberlo, creaste un hogar para todos nosotros.\nDesde el otro lado de este cristal,\nhoy tu chat entero tiene algo que cantarte.\nPara ti, Ari.\n\n[VERSO 1]\nQué difícil es a veces mirar esta pantalla,\nquerer saltar el cristal y no poder abrazarte.\nVer cómo pasa el tiempo, cómo ganas las batallas,\ny sentir que nuestro premio es poder acompañarte.\nToda esta comunidad que late a tu compás,\nsabe que detrás del micro hay alguien de verdad.\n\n[PRE-ESTRIBILLO]\nEs cierto que hemos perdido a gente por el camino,\nhemos cambiado de piel y han llegado nombres nuevos.\nPero mira bien el chat, es testigo del destino:\nhay quienes siguen aquí desde el primer segundo de tus juegos.\n\n[ESTRIBILLO]\nFeliz cumple, Ari,\ndisfruta quién eres.\nMira lo que has construido,\ny abraaaaaaaza lo que tienes.\nCumpliendo tus metas, sumando otro año,\nhagas lo que hagas... jamáaaaaaaas te soltamos.\n\n[VERSO 2]\nLloramos contigo aquella tarde al conseguir el Partner,\ny nos curaste el alma riendo con las bromas telefónicas.\nTe hemos visto brillar y coronarte en los torneos,\nescribiendo en cada directo tu propia historia icónica.\n¡Si es que ni un habanero del infierno te ha podido parar!\nTienes el fuego en las venas y el mundo por conquistar.\n\n[PRE-ESTRIBILLO]\nSi el mundo hace ruido y te fallan las fuerzas,\nrecuerda la legión que te guarda la espalda.\nAquí está tu gente, tu escudo, tu esencia,\ndispuestos a todo si el miedo te asalta.\n\n[ESTRIBILLO]\nFeliz cumple, Ari,\ndisfruta quién eres.\nMira lo que has construido,\ny abraaaaaaaza lo que tienes.\nCumpliendo tus metas, sumando otro año,\nhagas lo que hagas... jamáaaaaaaas te soltamos.\n\n[PUENTE – CON FUERZA]\n¡No dejes de creer que puedes conseguir mucho más!\n¡Mira hacia atrás y mira a los lados!\nSabes que hay mucha gente que va detrás de ti,\nque cada paso que das, lo damos agarrados.\n¡No dejes de creer, que no tienes techo!\n¡Que este ejército late directo en tu pecho!\n\n[ESTRIBILLO FINAL]\nFeliz cumple, Ari,\ndisfruta quién eres.\nMira lo que has construido,\ny abraaaaaaaza lo que tienes.\nCumpliendo tus metas, sumando otro año...\nhagas lo que hagas... jamáaaaaaaas te soltamos.\n\n[OUTRO – FINAL EMOTIVO]\nPorque esta casa que has levantado,\nes el mejor rincón donde nos hemos quedado.\nAquí seguimos, Ari... aquí nos quedamos.\nAquí seguimos, Ari... jamás te soltamos.\nAquí seguimos, Ari... aquí nos quedamos.\nAquí seguimos... jamás te soltamos.\n\n(Un último acorde de guitarra, muy suave y largo, dejándolo sonar hasta que se apaga)\nFeliz cumple. 💜🎂",
+      "loreNote": "Dedicada a Ariadna (ImArixu). Crédito comunitario: Moderador.",
+      "releaseDate": "2026-12-10",
+      "isFeatured": true
+    },
+    {
+      "id": "trk-ca-ey-arixu-livingbenidorm",
+      "title": "¡Ey, Arixu! (Feliz Cumpleaños, Arixu)",
+      "credits": {
+        "lyricists": [
+          "LivingBenidorm"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Especial Cumpleaños de ImArixu"
+      },
+      "style": "Homenaje / Cumpleaños",
+      "eraId": "era-cumpleanos-arixu",
+      "durationSec": 141,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ca-ey-arixu-livingbenidorm.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ca-ey-arixu-livingbenidorm.webp",
+      "lyrics": "[INTRO]\n¡Ey, Arixu, hoy toca celebrar!\nDeja un momento el Fortnite,\n¡que te venimos a felicitar!\n\n[VERSO 1]\nCada día me conecto,\nya es parte de mi rutina,\na tu stream para verte jugar,\n¡y echarme unas risas contigo, Arixu, una vez más!\nCon el mando y sin construcción,\nbuscando otra victoria,\nentre partidas y locuras,\nvamos sumando nuestra historia.\n\n[PREESTRIBILLO]\n18 meses ya que estoy suscrito,\ny parece que fue ayer,\ntantos momentos divertidos\nque no se pueden ni contar, ¡qué bien!\n\n[ESTRIBILLO]\n¡Feliz cumpleaños, Arixu!\nQue hoy te salga todo genial,\nque consigas mil victorias\ny que no falte la felicidad.\n¡Feliz cumpleaños, Arixu!\nHoy el chat va a celebrar,\naunque yo escriba poquito,\n¡casi siempre estoy detrás!\n\n[PREESTRIBILLO]\n18 meses de sub compartiendo\naventuras frente a la pantalla,\ny aunque no me toquen los ñorteos\naquí tienes a alguien siempre detrás\n\n[ESTRIBILLO]\n¡Feliz cumpleaños, Imarixu!\nQue hoy te salga todo genial,\nque consigas mil victorias\ny que no falte la felicidad.\n¡Feliz cumpleaños, Arixu!\nQue la suerte te acompañe al jugar,\nque haya risas, buenos momentos\ny más streams para disfrutar.\n\n[PUENTE]\nQue si pierdes una partida,\nque si toca remontar,\nlo importante es estar juntos\ny tener motivos para celebrar.\n\n[ESTRIBILLO FINAL]\n¡Feliz cumpleaños, Imarixu!\nHoy te toca brillar,\nque explote de alegría el directo\ny que no paremos de celebrar.\nAño y medio de aventuras,\nmil recuerdos que guardar,\nsoy de los que hablan poquito,\n¡pero casi siempre están!\n\n[OUTRO]\nAsí que sopla las velas,\npide un deseo especial,\nde parte de uno de tus suscriptores:\n¡Mamixu, que cumplas muchos más!",
+      "loreNote": "Dedicada a Ariadna (ImArixu). Crédito comunitario: @ximoahuir — Sub 18 meses.",
+      "releaseDate": "2026-12-10",
+      "isFeatured": true
+    },
+    {
+      "id": "trk-ca-felicidades-ferdinang",
+      "title": "Felicidades (25 Primaveras de Ariadna)",
+      "credits": {
+        "lyricists": [
+          "Ferdinang"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Especial Cumpleaños de ImArixu"
+      },
+      "style": "Homenaje / Cumpleaños",
+      "eraId": "era-cumpleanos-arixu",
+      "durationSec": 218,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ca-felicidades-ferdinang.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ca-felicidades-ferdinang.webp",
+      "lyrics": "[INTRO]\n¡Ay, qué noche más bonita!\n¡Veinticinco primaveras!\nHoy le cantamos a Ariadna,\n¡la reina de nuestra fiesta!\n\n[VERSO 1]\nHoy es tu día, llegó tu cumpleaños,\ny todo el chat te quiere celebrar,\ncon tu constancia y tus grandes ideas,\ncada día más lejos vas a llegar.\nCon esa fuerza que nunca se rinde,\ncon esa chispa que sabe enganchar,\neres la reina de nuestra familia,\ny hoy nadie te va a olvidar.\n\n[VERSO 2]\nDice que entrena en el pádel,\n¡vaya manera de jugar!\nCon ese cuerpazo, niña,\n¡que no deje de entrenar!\n\n[ESTRIBILLO]\n¡ARI-ADNA-NANA!\n¡ARI-ADNA-NANA!\nVeinticinco primaveras,\n¡hoy te vamos a cantar!\n¡ARI-ADNA-NANA!\n¡ARI-ADNA-NANA!\n¡Reina de nuestro corazón,\nque cumplas muchos más!\n\n[VERSO 3]\nGracias, moderadores, por estar a su lado,\nlos VIPs y la plebe ya vienen preparados.\nPodemos rondarte en este día especial,\nporque contigo, Ariadna, ¡lo vamos a celebrar!\nPara las buenas y las mejores,\naquí contigo estaremos,\nque aunque pasen los días y cambien las horas,\nsiempre en el corazón te llevaremos.\n\n[CUMPLEAÑOS FELIZ]\nY Simba te canta: «¡Cumpleaños feliz!»,\ncon todo el cariño que sentimos por ti.\nCumpleaños feliz,\ncumpleaños feliz,\nte deseamos, Ariadna,\n¡cumpleaños feliz!\n\n[ESTRIBILLO FINAL]\n¡ARI-ADNA-NANA!\n¡ARI-ADNA-NANA!\nVeinticinco primaveras,\n¡hoy te vamos a cantar!\n¡ARI-ADNA-NANA!\n¡ARI-ADNA-NANA!\n¡Reina de nuestro corazón,\nque cumplas muchos más!\n\n[OUTRO]\n¡Ole, Ariadna!\n¡Ole tu arte y tu salero!\n¡Tu familia te quiere,\nhoy y el año entero!\n¡Veinticinco primaveras! ¡Y que cumplas muchos más!",
+      "loreNote": "Dedicada a Ariadna (ImArixu). Crédito comunitario: VIP & Mod.",
+      "releaseDate": "2026-12-10",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ca-feliz-cumpleanos-ari-noopolad",
+      "title": "Feliz Cumpleaños, Ari",
+      "credits": {
+        "lyricists": [
+          "Noopolad"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Especial Cumpleaños de ImArixu"
+      },
+      "style": "Homenaje / Cumpleaños",
+      "eraId": "era-cumpleanos-arixu",
+      "durationSec": 168,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ca-feliz-cumpleanos-ari-noopolad.mp3",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ca-feliz-cumpleanos-ari-noopolad.webp",
+      "lyrics": "[INTRO – HABLADO]\nHoy no es un directo cualquiera,\nhoy celebra su cumple una streamer de primera.\nDesde Argentina hasta España,\nnoopolad tiene algo que decirte, Ari…\n¡Feliz cumpleaños!\n\n[VERSO 1]\nTodo empezó en Fortnite, entrando de sorpresa,\nstream sniper positivo, esa era mi destreza.\nEn la temporada de los vagones comenzó la conexión,\nsin saber que aquel encuentro se quedaría en el corazón.\n\nDe partida en partida, me fui haciendo un lugar,\nentre risas y directos, me empecé a acomodar.\nYo venía de otro país, pero eso nunca importó,\nporque en tu chat encontré cariño y una familia que me abrazó.\n\n[PREESTRIBILLO]\nY poco a poco fui ganando tu confianza,\nhasta que llegó ese MOD que todavía me da esperanza.\nDe perseguirte por el mapa a cuidar tu comunidad,\nquién diría que aquel comienzo se convertiría en amistad.\n\n[ESTRIBILLO — PEGADIZO Y EMOTIVO]\n¡Feliz cumpleaños, Arixu, hoy te toca celebrar!\nQue se cumplan tus sueños, que no pares de brillar.\nDesde España hasta Argentina, que se escuche esta canción,\nporque sos mi streamer favorita, te lo digo de corazón.\n\n[VERSO 2]\nYo era el sniper del stream, aparecía sin avisar,\npero siempre con buena onda, solo quería hacerte jugar.\nCon el tiempo aquel extraño se hizo parte del lugar,\ny ese chat que me dio cariño hoy también puedo cuidar.\n\nY hubo un día inolvidable que no voy a olvidar,\ncuando llegó ese gran momento: ¡el Partner de Twitch, a celebrar!\nYo estuve ahí presente, compartiendo la emoción,\nporque verte conseguirlo fue una enorme satisfacción.\n\n[VERSO 3]\nY hoy no vengo con un snipe ni a caer en tu partida,\nvengo a darte las gracias por tantos buenos momentos de mi vida.\nPor hacerme sentir parte, por la confianza que me diste,\npor todo ese cariño y por la comunidad que construiste.\n\nNo hace falta estar cerca para poder apreciar\na una persona que, sin saberlo, te puede alegrar.\nY aunque esta canción no tenga una victoria magistral,\nhoy mi regalo es decirte lo que siento de verdad.\n\n[OUTRO – MENSAJE FINAL]\nFeliz cumpleaños, Ari.\n\nGracias por abrirme las puertas de tu comunidad,\npor confiar en mí y dejarme formar parte de esta historia.\n\nSos mi streamer favorita, por lejos.\nTe quiero mucho, Ari.\n\n¡Y que vengan muchos años más de directos, risas y momentos juntos!\n\n¡Feliz cumpleaños! ❤️🎂",
+      "loreNote": "Dedicada a Ariadna (ImArixu). Crédito comunitario: Moderador Twitch.",
+      "releaseDate": "2026-12-10",
+      "isFeatured": false
+    },
+    {
+      "id": "trk-ca-nuestra-arichu-sito",
+      "title": "Nuestra Arichu (Feliz Cumpleaños)",
+      "credits": {
+        "lyricists": [
+          "Sito"
+        ],
+        "producersOrTools": [
+          "Comunidad ImArixu"
+        ],
+        "featuredIn": "Especial Cumpleaños de ImArixu"
+      },
+      "style": "Homenaje / Cumpleaños",
+      "eraId": "era-cumpleanos-arixu",
+      "durationSec": 294,
+      "audioUrl": "https://cdn.arixumusic.community/audio/ca-nuestra-arichu-sito.m4a",
+      "coverUrl": "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers/tracks/ca-nuestra-arichu-sito.webp",
+      "lyrics": "[INTRO – HABLADO]\n¡Ey, ey, ey!\n¡Que se prepare el chat, que hoy es un día especial!\nQue se escuchen los emotes, que comience la celebración…\n¡Porque hoy cumple años nuestra Arichu! ❤️🎉\n\n[VERSO 1]\nSe enciende el directo, ya comienza la misión,\nArichu está en la partida, preparados corazón.\nCon el Fortnite en la pantalla y su gente alrededor,\ncada tarde se convierte en una fiesta de emoción.\n\nEntre risas y victorias, algún baile inesperado,\ncon su comunidad entera siempre tiene un escuadrón preparado.\nNo importa si hay derrota o si toca remontar,\nporque estando todos juntos siempre hay ganas de jugar.\n\n[PREESTRIBILLO]\nY que lo sepa todo el mundo, que hoy no hay que competir,\nhoy las estrellas del directo solo brillan para ti.\nQue se llene todo el chat, que no pare la ilusión,\n¡que hoy cumple años Arichu y lo celebra el corazón!\n\n[ESTRIBILLO]\n¡Feliz cumpleaños, Arichu,\nhoy el mundo es para ti!\nQue te sobren las victorias\ny mil sueños por cumplir.\n\nCon tu gente a tu lado,\ncon Lusimi junto a ti,\ny Simba moviendo la cola,\n¡qué bonito es verte feliz!\n\n¡Feliz cumpleaños, Arichu,\nque no pare la emoción!\nTu comunidad es tu familia,\n¡y hoy te canta esta canción!\n\n[VERSO 2]\nHay un montón de personas que se quedan por aquí,\nque no vienen solo al juego, vienen porque estás tú ahí.\nUna comunidad gigante, leal de corazón,\nque convierte cada directo en una gran celebración.\n\nDesde el lobby hasta la victoria, desde el meme hasta el baile,\ncada día hay mil recuerdos que hacen que nada les falle.\nY aunque cambie la temporada y haya un nuevo aterrizaje,\ntu comunidad seguirá acompañándote en el viaje.\n\n[PREESTRIBILLO 2]\nQue hoy las preocupaciones se vayan a desconectar,\nque las velas de tu tarta sean deseos por cumplir.\nQue la vida te regale mil motivos para sonreír,\nporque todo lo bonito hoy se merece quedar junto a ti.\n\n[ESTRIBILLO]\n¡Feliz cumpleaños, Arichu,\nhoy el mundo es para ti!\nQue te sobren las victorias\ny mil sueños por cumplir.\n\nCon tu gente a tu lado,\ncon Lusimi junto a ti,\ny Simba moviendo la cola,\n¡qué bonito es verte feliz!\n\n¡Feliz cumpleaños, Arichu,\nque no pare la emoción!\nTu comunidad es tu familia,\n¡y hoy te canta esta canción!\n\n[PUENTE – MÁS EMOTIVO]\nY entre tantas aventuras que nos quedan por jugar,\nhay momentos que en la vida no se pueden reiniciar.\nSon las risas, son las noches, son las ganas de volver,\nson las personas que te quieren y que siempre van a estar.\n\nQue Lusimi te acompañe en cada nuevo amanecer,\nque Simba llene de alegría cada rincón de tu hogar.\nY que nunca te falten motivos para celebrar,\nni una comunidad entera que te quiera hacer brillar.\n\n¡Emotes arriba! ¡Que se escuche ese chat!\n¡Hoy no hay tormenta que nos pueda parar!\n\n[ESTRIBILLO FINAL – A LO GRANDE]\n¡Feliz cumpleaños, Arichu,\nhoy el mundo es para ti!\nQue la vida te dé todo\nlo que sueñas conseguir.\n\nCon Lusimi a tu lado,\ncon Simba junto a ti,\ny esa gente que te quiere\nque hoy se reúne por ti.\n\n¡Feliz cumpleaños, Arichu,\nnuestra estrella del directo!\nQue haya risas, amor y sueños,\n¡y mil años de momentos!\n\nY si mañana hay otra partida,\nallí nos vamos a encontrar,\nporque más que una comunidad,\n¡somos tu familia digital!\n\n[OUTRO – HABLADO]\nDe parte de toda tu comunidad,\npor las risas, los momentos y todo lo compartido…\nQue este nuevo año te traiga felicidad, amor y muchísimas aventuras.\n\nUn abrazo enorme para Lusimi,\nun montón de mimos para Simba…\nY para ti, Arichu, todo el cariño del mundo.\n\n¡Feliz cumpleaños! ❤️🎂🎮\nY recuerda: ¡código ARIXU en la tienda de Fortnite!",
+      "loreNote": "Dedicada a Arichu (ImArixu). Crédito comunitario: Dúo Legendario.",
+      "releaseDate": "2026-12-10",
       "isFeatured": false
     }
   ]

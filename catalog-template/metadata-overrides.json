@@ -1,0 +1,4 @@
+{
+  "_comment": "Edita este archivo para completar o personalizar metadatos comunitarios (style, producersOrTools, featuredIn, loreNote, releaseDate, isFeatured, title, lyricists) sin perderlos al volver a ejecutar `python scripts/sync_musica_arixu.py`.",
+  "tracks": {}
+}

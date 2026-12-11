@@ -1,6 +1,7 @@
 package com.imarixu.arixumusic.domain
 
 import com.imarixu.arixumusic.data.repository.MockCatalogRepository
+import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.model.Catalog
 import com.imarixu.arixumusic.domain.model.PlayerState
 import com.imarixu.arixumusic.domain.model.RepeatMode
@@ -28,7 +29,9 @@ class CatalogDomainTest {
         val decoded = json.decodeFromString(Catalog.serializer(), encoded)
 
         assertEquals(original, decoded)
-        assertEquals(5, decoded.tracks.size)
+        assertEquals(30, decoded.tracks.size)
+        assertEquals(3, decoded.eras.size)
+        assertEquals(4, decoded.playlists.size)
         assertNotNull(decoded.featuredPlaylistId)
     }
 
@@ -43,9 +46,20 @@ class CatalogDomainTest {
             assertTrue(featuredId in playlistIds, "featuredPlaylistId debe existir en playlists")
         }
 
+        LibraryManager.DEFAULT_FAVORITE_TRACK_IDS.forEach { favId ->
+            assertTrue(favId in trackIds, "Favorito por defecto $favId debe existir en tracks")
+        }
+        LibraryManager.DEFAULT_SAVED_PLAYLIST_IDS.forEach { plId ->
+            assertTrue(plId in playlistIds, "Playlist guardada por defecto $plId debe existir en playlists")
+        }
+
         catalog.tracks.forEach { track ->
             assertTrue(track.eraId in eraIds, "Track ${track.id} referencia era inexistente ${track.eraId}")
             assertTrue(track.durationSec > 0, "Track ${track.id} debe tener duración positiva")
+            assertTrue(track.title.isNotBlank(), "Track ${track.id} debe tener título")
+            assertTrue(track.audioUrl.isNotBlank(), "Track ${track.id} debe tener audioUrl")
+            assertTrue(track.coverUrl.isNotBlank(), "Track ${track.id} debe tener coverUrl")
+            assertNotNull(track.lyrics, "Track ${track.id} debe incluir letra sincronizada")
         }
 
         catalog.playlists.forEach { playlist ->
