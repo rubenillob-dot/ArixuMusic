@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,7 +35,7 @@ private val TrackCardShape = RoundedCornerShape(10.dp)
  * - Número opcional a la izquierda (para listas numeradas en `PlaylistDetailScreen`)
  * - Portada cuadrada nítida sin bordes pesados
  * - Título (en verde/acento cuando suena) + subtítulo limpio de autores
- * - Duración y corazón de favoritos a la derecha
+ * - Duración e icono de Arixu para favoritos a la derecha
  */
 @Composable
 fun TrackRowCard(
@@ -138,13 +137,11 @@ fun TrackRowCard(
 
             IconButton(
                 onClick = onToggleFavorite,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(38.dp),
             ) {
-                Icon(
-                    imageVector = if (isFavorite) ArixuIcons.HeartFilled else ArixuIcons.HeartOutline,
-                    contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                    tint = if (isFavorite) ArixuColors.AccentActive else ArixuColors.TextMuted,
-                    modifier = Modifier.size(19.dp),
+                ArixuFavoriteIcon(
+                    isFavorite = isFavorite,
+                    size = 28.dp,
                 )
             }
         }

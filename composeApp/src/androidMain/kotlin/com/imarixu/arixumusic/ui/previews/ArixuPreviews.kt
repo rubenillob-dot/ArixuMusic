@@ -96,6 +96,8 @@ fun HomeScreenPreview() {
                 ),
                 progressStateFlow = progressFlow,
                 accentColor = accent,
+                isFavorite = true,
+                onToggleFavorite = {},
                 onTogglePlayPause = {},
                 onOpenNowPlaying = {},
             )
@@ -159,6 +161,8 @@ fun HomeScreenLightPreview() {
                 ),
                 progressStateFlow = progressFlow,
                 accentColor = accent,
+                isFavorite = false,
+                onToggleFavorite = {},
                 onTogglePlayPause = {},
                 onOpenNowPlaying = {},
             )
@@ -233,7 +237,7 @@ fun ExploreScreenPreview() {
 }
 
 @Preview(
-    name = "LibraryScreen — Segmentada",
+    name = "LibraryScreen — Oscuro (Arixu Favoritos)",
     showBackground = true,
     backgroundColor = 0xFF121212,
     widthDp = 390,
@@ -244,7 +248,41 @@ fun LibraryScreenPreview() {
     val catalogUi = remember { previewCatalogUi() }
     val libraryState = remember { previewLibraryState(catalogUi) }
 
-    ArixuTheme {
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ArixuColors.Background),
+        ) {
+            LibraryScreen(
+                catalogUi = catalogUi,
+                currentTrackId = catalogUi.catalog.tracks.firstOrNull()?.id,
+                isPlaying = true,
+                libraryState = libraryState,
+                listState = rememberLazyListState(),
+                onPlayTrackInContext = { _, _ -> },
+                onOpenPlaylist = {},
+                onPlayPlaylist = {},
+                onToggleFavoriteTrack = {},
+                onToggleSavedPlaylist = {},
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "LibraryScreen — Claro (Arixu Favoritos)",
+    showBackground = true,
+    backgroundColor = 0xFFF4F5F9,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun LibraryScreenLightPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val libraryState = remember { previewLibraryState(catalogUi) }
+
+    ArixuTheme(themeMode = ThemeModeOption.LIGHT) {
         Box(
             modifier = Modifier
                 .fillMaxSize()

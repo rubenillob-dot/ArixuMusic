@@ -51,6 +51,8 @@ fun MiniPlayerBar(
     accentColor: Color,
     onTogglePlayPause: () -> Unit,
     onOpenNowPlaying: () -> Unit,
+    isFavorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val track = playbackMeta.currentTrack ?: return
@@ -114,7 +116,20 @@ fun MiniPlayerBar(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+
+                if (onToggleFavorite != null) {
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.size(38.dp),
+                    ) {
+                        ArixuFavoriteIcon(
+                            isFavorite = isFavorite,
+                            size = 28.dp,
+                            activeAccentColor = ArixuColors.AccentActive,
+                        )
+                    }
+                }
 
                 IconButton(
                     onClick = onTogglePlayPause,

@@ -403,10 +403,13 @@ fun ArixuMusicApp(
                                 targetOffsetY = { it },
                             ) + fadeOut(tween(180)),
                         ) {
+                            val miniTrackId = playbackMeta.currentTrack?.id
                             MiniPlayerBar(
                                 playbackMeta = playbackMeta,
                                 progressStateFlow = playerManager.progressState,
                                 accentColor = activeAccentColor,
+                                isFavorite = miniTrackId != null && miniTrackId in libraryState.favoriteTrackIds,
+                                onToggleFavorite = miniTrackId?.let { id -> { onToggleFavoriteTrack(id) } },
                                 onTogglePlayPause = onTogglePlayPause,
                                 onOpenNowPlaying = onOpenNowPlaying,
                             )

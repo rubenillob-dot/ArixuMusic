@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
 import com.imarixu.arixumusic.domain.model.RepeatMode
+import com.imarixu.arixumusic.ui.components.ArixuFavoriteIcon
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
@@ -38,7 +39,7 @@ private val LyricsPillShape = RoundedCornerShape(8.dp)
 
 /**
  * Fila inferior unificada de controles del reproductor (adaptada a tema oscuro y claro):
- * Favorito (corazón) · Aleatorio · Anterior · Play/Pause · Siguiente · Repetir · Botón `LYRICS`.
+ * Favorito (Arixu) · Aleatorio · Anterior · Play/Pause · Siguiente · Repetir · Botón `LYRICS`.
  */
 @Composable
 fun PlayerControlBar(
@@ -70,16 +71,15 @@ fun PlayerControlBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // 1. Favorito (corazón)
+        // 1. Favorito (mascota recortada de Arixu)
         IconButton(
             onClick = onToggleFavorite,
-            modifier = Modifier.size(38.dp),
+            modifier = Modifier.size(40.dp),
         ) {
-            Icon(
-                imageVector = if (isFavorite) ArixuIcons.HeartFilled else ArixuIcons.HeartOutline,
-                contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                tint = if (isFavorite) activeColor else primaryInk.copy(alpha = 0.78f),
-                modifier = Modifier.size(21.dp),
+            ArixuFavoriteIcon(
+                isFavorite = isFavorite,
+                size = 30.dp,
+                activeAccentColor = activeColor,
             )
         }
 

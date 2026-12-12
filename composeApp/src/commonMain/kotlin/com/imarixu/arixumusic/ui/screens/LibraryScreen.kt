@@ -1,8 +1,10 @@
 package com.imarixu.arixumusic.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -12,11 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,12 +34,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.domain.library.LibraryState
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
+import com.imarixu.arixumusic.ui.components.ArixuFavoritesArtworkBox
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.PlaylistCard
 import com.imarixu.arixumusic.ui.components.TrackRowCard
@@ -171,53 +179,30 @@ fun LibraryScreen(
         }
 
         if (showFavorites) {
-            item(key = "library-favorites-header", contentType = "section_title") {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Tus Favoritos",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = ArixuColors.TextPrimary,
-                    )
-                    if (favoriteTracks.isNotEmpty()) {
-                        Surface(
-                            modifier = Modifier
-                                .clip(PillShape)
-                                .clickable { onPlayTrackInContext(favoriteTracks, 0) },
-                            shape = PillShape,
-                            color = ArixuColors.AccentActive,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            ) {
-                                Icon(
-                                    imageVector = ArixuIcons.Play,
-                                    contentDescription = "Reproducir favoritos",
-                                    tint = ArixuColors.OnAccentActive,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                                Text(
-                                    text = "Reproducir",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ArixuColors.OnAccentActive,
-                                )
-                            }
+            item(key = "library-favorites-banner", contentType = "favorites_hero_card") {
+                LibraryFavoritesHeroCard(
+                    favoriteCount = favoriteTracks.size,
+                    isExpandedView = selectedFilter == LibraryFilterTab.FAVORITES,
+                    onClickCard = {
+                        if (selectedFilter != LibraryFilterTab.FAVORITES) {
+                            selectedFilter = LibraryFilterTab.FAVORITES
+                        } else if (favoriteTracks.isNotEmpty()) {
+                            onPlayTrackInContext(favoriteTracks, 0)
                         }
-                    }
-                }
+                    },
+                    onPlayFavorites = {
+                        if (favoriteTracks.isNotEmpty()) {
+                            onPlayTrackInContext(favoriteTracks, 0)
+                        }
+                    },
+                )
             }
 
             if (favoriteTracks.isEmpty()) {
                 item(key = "library-favorites-empty", contentType = "empty_state") {
                     EmptyLibraryCard(
                         title = "Todavía no tienes favoritos",
-                        description = "Pulsa el corazón en cualquier temazo para añadirlo a tu colección.",
+                        description = "Pulsa el icono de Arixu en cualquier temazo para añadirlo a tu colección.",
                     )
                 }
             } else {
@@ -282,6 +267,135 @@ fun LibraryScreen(
 
         item(key = "library-bottom-spacer", contentType = "spacer") {
             Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+private val FavoritesBannerShape = RoundedCornerShape(16.dp)
+
+/**
+ * Tarjeta/cabecera destacada de "Tus Favoritos" en Biblioteca que reutiliza el recorte limpio de Arixu
+ * sobre un degradado suave de alto contraste válido en modo oscuro y claro.
+ */
+@Composable
+private fun LibraryFavoritesHeroCard(
+    favoriteCount: Int,
+    isExpandedView: Boolean,
+    onClickCard: () -> Unit,
+    onPlayFavorites: () -> Unit,
+) {
+    val isDark = ArixuColors.IsDark
+    val surfaceElevated = ArixuColors.SurfaceElevated
+    val cardGradient = remember(isDark, surfaceElevated) {
+        Brush.horizontalGradient(
+            colors = if (isDark) {
+                listOf(
+                    Color(0xFF311B78).copy(alpha = 0.85f),
+                    Color(0xFF241B44).copy(alpha = 0.90f),
+                    surfaceElevated,
+                )
+            } else {
+                listOf(
+                    Color(0xFFEDE7FF),
+                    Color(0xFFF3EEFF),
+                    surfaceElevated,
+                )
+            },
+        )
+    }
+    val borderColor = if (isDark) {
+        Color(0xFF9146FF).copy(alpha = 0.42f)
+    } else {
+        Color(0xFF7C3AED).copy(alpha = 0.28f)
+    }
+    val subtitle = when {
+        favoriteCount == 0 -> "Marca tus temazos preferidos con Arixu"
+        favoriteCount == 1 -> "1 temazo guardado · Tu colección"
+        else -> "$favoriteCount temazos guardados · Tu colección"
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(FavoritesBannerShape)
+            .clickable(onClick = onClickCard),
+        shape = FavoritesBannerShape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, borderColor),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(brush = cardGradient)
+                .padding(14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ArixuFavoritesArtworkBox(
+                    size = if (isExpandedView) 72.dp else 62.dp,
+                    cornerRadius = 12.dp,
+                    contentDescription = "Portada de Tus Favoritos",
+                )
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = if (isExpandedView) "PLAYLIST PERSONAL" else "ACCESO DESTACADO",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            letterSpacing = 0.9.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = if (isDark) Color(0xFFC4B5FD) else Color(0xFF6D28D9),
+                    )
+                    Text(
+                        text = "Tus Favoritos",
+                        style = if (isExpandedView) {
+                            MaterialTheme.typography.headlineSmall
+                        } else {
+                            MaterialTheme.typography.titleLarge
+                        },
+                        fontWeight = FontWeight.Bold,
+                        color = ArixuColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ArixuColors.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                if (favoriteCount > 0) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Surface(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onPlayFavorites),
+                        shape = CircleShape,
+                        color = ArixuColors.AccentActive,
+                        shadowElevation = 4.dp,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = ArixuIcons.Play,
+                                contentDescription = "Reproducir Tus Favoritos",
+                                tint = ArixuColors.OnAccentActive,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

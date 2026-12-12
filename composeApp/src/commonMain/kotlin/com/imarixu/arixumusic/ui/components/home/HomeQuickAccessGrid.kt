@@ -1,9 +1,7 @@
 package com.imarixu.arixumusic.ui.components.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,9 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,14 +19,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
-import com.imarixu.arixumusic.ui.components.ArixuIcons
+import com.imarixu.arixumusic.ui.components.ArixuFavoritesArtworkBox
 import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.state.CatalogUiModel
 import com.imarixu.arixumusic.ui.theme.ArixuColors
@@ -175,28 +170,11 @@ private fun QuickAccessTile(
         ) {
             when (item) {
                 is QuickAccessItem.Favorites -> {
-                    val favBrush = remember {
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFF4F28E8),
-                                Color(0xFF8C52FF),
-                                Color(0xFF1ED760),
-                            ),
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(QuickTileHeight)
-                            .background(brush = favBrush),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = ArixuIcons.HeartFilled,
-                            contentDescription = "Tus Favoritos",
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
+                    ArixuFavoritesArtworkBox(
+                        size = QuickTileHeight,
+                        cornerRadius = 0.dp,
+                        contentDescription = "Tus Favoritos",
+                    )
                 }
 
                 is QuickAccessItem.PlaylistTile -> {
