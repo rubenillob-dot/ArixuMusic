@@ -47,10 +47,10 @@ import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.domain.repository.CatalogLoadState
+import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.ui.components.BottomNavBar
 import com.imarixu.arixumusic.ui.components.MiniPlayerBar
 import com.imarixu.arixumusic.ui.components.createArixuImageLoader
-import com.imarixu.arixumusic.ui.components.home.AppInfoDialog
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
 import com.imarixu.arixumusic.ui.screens.HomeScreen
@@ -58,10 +58,13 @@ import com.imarixu.arixumusic.ui.screens.LibraryFilterTab
 import com.imarixu.arixumusic.ui.screens.LibraryScreen
 import com.imarixu.arixumusic.ui.screens.NowPlayingScreen
 import com.imarixu.arixumusic.ui.screens.PlaylistDetailScreen
+import com.imarixu.arixumusic.ui.screens.RecentsScreen
+import com.imarixu.arixumusic.ui.screens.SettingsScreen
 import com.imarixu.arixumusic.ui.state.CatalogUiModel
 import com.imarixu.arixumusic.ui.state.ExploreFilterState
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import com.imarixu.arixumusic.ui.theme.ArixuTheme
+import com.imarixu.arixumusic.ui.theme.resolveIsDarkTheme
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.launch
 
@@ -77,6 +80,7 @@ fun ArixuMusicApp(
     playerManager: PlayerManager,
     catalogRepository: RemoteCatalogRepository,
     libraryManager: LibraryManager,
+    settingsManager: AppSettingsManager = remember { AppSettingsManager() },
     httpClientProvider: () -> HttpClient = RemoteCatalogDataSource::createDefaultHttpClient,
 ) {
     setSingletonImageLoaderFactory { context ->
@@ -88,6 +92,7 @@ fun ArixuMusicApp(
 
     val playbackMeta by playerManager.metaState.collectAsState()
     val libraryState by libraryManager.state.collectAsState()
+    val settingsState by settingsManager.state.collectAsState()
     val catalogLoadState by catalogRepository.state.collectAsState()
     val coroutineScope = rememberCoroutineScope()
 
@@ -95,7 +100,8 @@ fun ArixuMusicApp(
     var libraryInitialFilter by remember { mutableStateOf(LibraryFilterTab.ALL) }
     var openedPlaylist by remember { mutableStateOf<Playlist?>(null) }
     var isNowPlayingOpen by remember { mutableStateOf(false) }
-    var isInfoDialogOpen by remember { mutableStateOf(false) }
+    var isSettingsOpen by remember { mutableStateOf(false) }
+    var isRecentsOpen by remember { mutableStateOf(false) }
 
     // Estados de scroll y filtros retenidos al cambiar de pestaña sin recomponer la raíz
     val exploreFilterState = remember { ExploreFilterState() }
@@ -103,12 +109,28 @@ fun ArixuMusicApp(
     val exploreListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
 
-    LaunchedEffect(libraryManager) {
+    LaunchedEffect(libraryManager, settingsManager) {
+        settingsManager.hydrate()
         libraryManager.hydrate()
     }
 
     LaunchedEffect(catalogRepository) {
         catalogRepository.loadCatalog()
+    }
+
+    LaunchedEffect(settingsState.autoplayNext) {
+        playerManager.setAutoplayNext(settingsState.autoplayNext)
+    }
+
+    LaunchedEffect(settingsState.defaultRepeatMode) {
+        playerManager.setRepeatMode(settingsState.defaultRepeatMode)
+    }
+
+    LaunchedEffect(settingsState.saveRecentHistory, settingsState.persistFavoritesLocally) {
+        libraryManager.configurePrivacy(
+            saveRecentHistory = settingsState.saveRecentHistory,
+            persistFavoritesLocally = settingsState.persistFavoritesLocally,
+        )
     }
 
     LaunchedEffect(playbackMeta.currentTrack?.id) {
@@ -122,15 +144,15 @@ fun ArixuMusicApp(
         loadedCatalog?.let(CatalogUiModel::from)
     }
     val activeTrackEra = playbackMeta.currentTrack?.let { catalogUi?.erasById?.get(it.eraId) }
-    val activeAccentColor = catalogUi?.accentForEra(playbackMeta.currentTrack?.eraId)
-        ?: ArixuColors.AccentDefault
+    val isDarkTheme = resolveIsDarkTheme(settingsState.themeMode)
 
     // Callbacks estables memorizados para favorecer el skipping de hijos en recomposición
     val onPlayTrackInContext = remember<(List<Track>, Int) -> Unit>(playerManager) {
         { tracks, index -> playerManager.playQueue(tracks, startIndex = index) }
     }
-    val onPlayPlaylist = remember<(Playlist) -> Unit>(playerManager, catalogUi) {
+    val onPlayPlaylist = remember<(Playlist) -> Unit>(playerManager, libraryManager, catalogUi) {
         { playlist ->
+            libraryManager.recordVisitedPlaylist(playlist.id)
             val tracks = catalogUi?.tracksForPlaylist(playlist.id).orEmpty()
             if (tracks.isNotEmpty()) {
                 playerManager.playQueue(tracks, startIndex = 0)
@@ -143,8 +165,13 @@ fun ArixuMusicApp(
     val onToggleSavedPlaylist = remember<(String) -> Unit>(libraryManager) {
         libraryManager::toggleSavedPlaylist
     }
-    val onOpenPlaylist = remember<(Playlist) -> Unit> {
-        { playlist -> openedPlaylist = playlist }
+    val onOpenPlaylist = remember<(Playlist) -> Unit>(libraryManager) {
+        { playlist ->
+            libraryManager.recordVisitedPlaylist(playlist.id)
+            isSettingsOpen = false
+            isRecentsOpen = false
+            openedPlaylist = playlist
+        }
     }
     val onClosePlaylist = remember<() -> Unit> {
         { openedPlaylist = null }
@@ -156,6 +183,8 @@ fun ArixuMusicApp(
             }
             selectedTab = tab
             openedPlaylist = null
+            isSettingsOpen = false
+            isRecentsOpen = false
         }
     }
     val onOpenFavoritesFromHome = remember<() -> Unit> {
@@ -163,6 +192,8 @@ fun ArixuMusicApp(
             libraryInitialFilter = LibraryFilterTab.FAVORITES
             selectedTab = MainTab.LIBRARY
             openedPlaylist = null
+            isSettingsOpen = false
+            isRecentsOpen = false
         }
     }
     val onSelectArtistFromHome = remember<(String) -> Unit>(exploreFilterState) {
@@ -171,16 +202,51 @@ fun ArixuMusicApp(
             exploreFilterState.query = artistName
             selectedTab = MainTab.EXPLORE
             openedPlaylist = null
+            isSettingsOpen = false
+            isRecentsOpen = false
         }
     }
     val onOpenExploreFromHome = remember<() -> Unit> {
         {
             selectedTab = MainTab.EXPLORE
             openedPlaylist = null
+            isSettingsOpen = false
+            isRecentsOpen = false
         }
     }
     val onOpenSettings = remember<() -> Unit> {
-        { isInfoDialogOpen = true }
+        {
+            openedPlaylist = null
+            isRecentsOpen = false
+            isSettingsOpen = true
+        }
+    }
+    val onOpenRecents = remember<() -> Unit> {
+        {
+            openedPlaylist = null
+            isSettingsOpen = false
+            isRecentsOpen = true
+        }
+    }
+    val onToggleTheme = remember<() -> Unit>(settingsManager, isDarkTheme) {
+        { settingsManager.toggleDarkLight(currentlyDark = isDarkTheme) }
+    }
+    val onClearRecents = remember<() -> Unit>(libraryManager) {
+        libraryManager::clearRecentHistory
+    }
+    val onClearCatalogCacheAndRefresh = remember<() -> Unit>(catalogRepository, coroutineScope) {
+        {
+            coroutineScope.launch {
+                catalogRepository.clearLocalCache()
+                catalogRepository.retry()
+            }
+        }
+    }
+    val onClearAllLocalData = remember<() -> Unit>(libraryManager, catalogRepository, coroutineScope) {
+        {
+            libraryManager.clearAllLocalData()
+            coroutineScope.launch { catalogRepository.clearLocalCache() }
+        }
     }
     val onTogglePlayPause = remember<() -> Unit>(playerManager) {
         playerManager::togglePlayPause
@@ -216,7 +282,13 @@ fun ArixuMusicApp(
         { coroutineScope.launch { catalogRepository.loadDemoCatalog() } }
     }
 
-    ArixuTheme {
+    ArixuTheme(
+        themeMode = settingsState.themeMode,
+        dataSaverMode = settingsState.dataSaverMode,
+    ) {
+        val activeAccentColor = catalogUi?.accentForEra(playbackMeta.currentTrack?.eraId)
+            ?: ArixuColors.AccentActive
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -241,7 +313,7 @@ fun ArixuMusicApp(
                         }
                         BottomNavBar(
                             selectedTab = selectedTab,
-                            accentColor = activeAccentColor,
+                            accentColor = ArixuColors.AccentActive,
                             onSelectTab = onSelectTab,
                         )
                     }
@@ -280,63 +352,115 @@ fun ArixuMusicApp(
                             }
 
                             val activePlaylistDetail = openedPlaylist
-                            if (activePlaylistDetail != null) {
-                                PlaylistDetailScreen(
-                                    catalogUi = readyCatalogUi,
-                                    playlist = activePlaylistDetail,
-                                    currentTrackId = activeTrackId,
-                                    isPlaying = isPlaying,
-                                    libraryState = libraryState,
-                                    onBack = onClosePlaylist,
-                                    onPlayTrackInContext = onPlayTrackInContext,
-                                    onToggleFavoriteTrack = onToggleFavoriteTrack,
-                                    onToggleSavedPlaylist = onToggleSavedPlaylist,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            } else {
-                                when (selectedTab) {
-                                    MainTab.HOME -> HomeScreen(
-                                        catalogUi = readyCatalogUi,
-                                        currentTrackId = activeTrackId,
-                                        isPlaying = isPlaying,
-                                        libraryState = libraryState,
-                                        listState = homeListState,
-                                        onPlayTrackInContext = onPlayTrackInContext,
-                                        onOpenPlaylist = onOpenPlaylist,
-                                        onOpenFavorites = onOpenFavoritesFromHome,
-                                        onSelectArtist = onSelectArtistFromHome,
-                                        onOpenExplore = onOpenExploreFromHome,
-                                        onOpenSettings = onOpenSettings,
-                                        onToggleFavoriteTrack = onToggleFavoriteTrack,
+                            when {
+                                isSettingsOpen -> {
+                                    SettingsScreen(
+                                        settings = settingsState,
+                                        isDarkTheme = isDarkTheme,
+                                        recentsCount = libraryState.recentTrackIds.size + libraryState.recentPlaylistIds.size,
+                                        favoritesCount = libraryState.favoriteTrackIds.size,
+                                        catalogVersion = readyCatalogUi.catalog.version,
+                                        totalTracksCount = readyCatalogUi.catalog.tracks.size,
+                                        onBack = { isSettingsOpen = false },
+                                        onSetThemeMode = settingsManager::setThemeMode,
+                                        onToggleDarkLight = onToggleTheme,
+                                        onSetAutoplayNext = settingsManager::setAutoplayNext,
+                                        onSetDefaultRepeatMode = settingsManager::setDefaultRepeatMode,
+                                        onSetShowLyricsAndLoreByDefault = settingsManager::setShowLyricsAndLoreByDefault,
+                                        onSetDataSaverMode = settingsManager::setDataSaverMode,
+                                        onSetConfirmBeforeClearingData = settingsManager::setConfirmBeforeClearingData,
+                                        onSetSaveRecentHistory = settingsManager::setSaveRecentHistory,
+                                        onSetPersistFavoritesLocally = settingsManager::setPersistFavoritesLocally,
+                                        onClearRecents = onClearRecents,
+                                        onClearCatalogCacheAndRefresh = onClearCatalogCacheAndRefresh,
+                                        onClearAllLocalData = onClearAllLocalData,
+                                        onResetDefaults = settingsManager::resetToDefaults,
                                         modifier = Modifier.weight(1f),
                                     )
+                                }
 
-                                    MainTab.EXPLORE -> ExploreScreen(
+                                isRecentsOpen -> {
+                                    RecentsScreen(
                                         catalogUi = readyCatalogUi,
-                                        filterState = exploreFilterState,
+                                        libraryState = libraryState,
+                                        settings = settingsState,
                                         currentTrackId = activeTrackId,
                                         isPlaying = isPlaying,
-                                        libraryState = libraryState,
-                                        listState = exploreListState,
-                                        onPlayTrackInContext = onPlayTrackInContext,
-                                        onToggleFavoriteTrack = onToggleFavoriteTrack,
-                                        modifier = Modifier.weight(1f),
-                                    )
-
-                                    MainTab.LIBRARY -> LibraryScreen(
-                                        catalogUi = readyCatalogUi,
-                                        currentTrackId = activeTrackId,
-                                        isPlaying = isPlaying,
-                                        libraryState = libraryState,
-                                        listState = libraryListState,
+                                        onBack = { isRecentsOpen = false },
                                         onPlayTrackInContext = onPlayTrackInContext,
                                         onOpenPlaylist = onOpenPlaylist,
                                         onPlayPlaylist = onPlayPlaylist,
                                         onToggleFavoriteTrack = onToggleFavoriteTrack,
                                         onToggleSavedPlaylist = onToggleSavedPlaylist,
-                                        initialFilter = libraryInitialFilter,
+                                        onClearRecents = onClearRecents,
+                                        onOpenSettings = onOpenSettings,
                                         modifier = Modifier.weight(1f),
                                     )
+                                }
+
+                                activePlaylistDetail != null -> {
+                                    PlaylistDetailScreen(
+                                        catalogUi = readyCatalogUi,
+                                        playlist = activePlaylistDetail,
+                                        currentTrackId = activeTrackId,
+                                        isPlaying = isPlaying,
+                                        libraryState = libraryState,
+                                        onBack = onClosePlaylist,
+                                        onPlayTrackInContext = onPlayTrackInContext,
+                                        onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                        onToggleSavedPlaylist = onToggleSavedPlaylist,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+
+                                else -> {
+                                    when (selectedTab) {
+                                        MainTab.HOME -> HomeScreen(
+                                            catalogUi = readyCatalogUi,
+                                            currentTrackId = activeTrackId,
+                                            isPlaying = isPlaying,
+                                            libraryState = libraryState,
+                                            listState = homeListState,
+                                            onPlayTrackInContext = onPlayTrackInContext,
+                                            onOpenPlaylist = onOpenPlaylist,
+                                            onOpenFavorites = onOpenFavoritesFromHome,
+                                            onSelectArtist = onSelectArtistFromHome,
+                                            onOpenExplore = onOpenExploreFromHome,
+                                            onToggleTheme = onToggleTheme,
+                                            onOpenRecents = onOpenRecents,
+                                            onOpenSettings = onOpenSettings,
+                                            onRefreshCatalog = onRetryCatalog,
+                                            onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                            modifier = Modifier.weight(1f),
+                                        )
+
+                                        MainTab.EXPLORE -> ExploreScreen(
+                                            catalogUi = readyCatalogUi,
+                                            filterState = exploreFilterState,
+                                            currentTrackId = activeTrackId,
+                                            isPlaying = isPlaying,
+                                            libraryState = libraryState,
+                                            listState = exploreListState,
+                                            onPlayTrackInContext = onPlayTrackInContext,
+                                            onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                            modifier = Modifier.weight(1f),
+                                        )
+
+                                        MainTab.LIBRARY -> LibraryScreen(
+                                            catalogUi = readyCatalogUi,
+                                            currentTrackId = activeTrackId,
+                                            isPlaying = isPlaying,
+                                            libraryState = libraryState,
+                                            listState = libraryListState,
+                                            onPlayTrackInContext = onPlayTrackInContext,
+                                            onOpenPlaylist = onOpenPlaylist,
+                                            onPlayPlaylist = onPlayPlaylist,
+                                            onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                            onToggleSavedPlaylist = onToggleSavedPlaylist,
+                                            initialFilter = libraryInitialFilter,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -368,16 +492,9 @@ fun ArixuMusicApp(
                         onCycleRepeatMode = onCycleRepeatMode,
                         onSeekTo = onSeekTo,
                         onDismissError = onDismissError,
+                        showLoreNote = settingsState.showLyricsAndLoreByDefault,
                     )
                 }
-            }
-
-            if (isInfoDialogOpen && catalogUi != null) {
-                AppInfoDialog(
-                    catalogUi = catalogUi,
-                    onRefreshCatalog = onRetryCatalog,
-                    onDismiss = { isInfoDialogOpen = false },
-                )
             }
         }
     }

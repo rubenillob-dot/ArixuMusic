@@ -2,6 +2,7 @@ package com.imarixu.arixumusic
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
+import com.imarixu.arixumusic.data.local.LocalAppSettings
 import com.imarixu.arixumusic.data.local.LocalCatalogCache
 import com.imarixu.arixumusic.data.local.LocalUserPreferences
 import com.imarixu.arixumusic.data.local.createWebKeyValueStorage
@@ -10,6 +11,7 @@ import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
 import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.player.PlayerManager
+import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.player.bindWebMediaSession
 import com.imarixu.arixumusic.player.createWebAudioPlayerController
 import io.ktor.client.HttpClient
@@ -33,6 +35,11 @@ fun main() {
         ),
         localCache = LocalCatalogCache(storage),
     )
+    val settingsManager = AppSettingsManager(
+        localSettings = LocalAppSettings(storage),
+        persistenceScope = appScope,
+        autoHydrateSync = false,
+    )
     val libraryManager = LibraryManager(
         localPreferences = LocalUserPreferences(storage),
         persistenceScope = appScope,
@@ -49,6 +56,7 @@ fun main() {
             playerManager = playerManager,
             catalogRepository = catalogRepository,
             libraryManager = libraryManager,
+            settingsManager = settingsManager,
             httpClientProvider = httpClientProvider,
         )
     }

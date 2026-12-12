@@ -2,6 +2,7 @@ package com.imarixu.arixumusic
 
 import android.content.Context
 import com.imarixu.arixumusic.data.local.AndroidKeyValueStorage
+import com.imarixu.arixumusic.data.local.LocalAppSettings
 import com.imarixu.arixumusic.data.local.LocalCatalogCache
 import com.imarixu.arixumusic.data.local.LocalUserPreferences
 import com.imarixu.arixumusic.data.remote.CatalogConfig
@@ -9,6 +10,7 @@ import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
 import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.player.PlayerManager
+import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.player.AndroidAudioPlayerController
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +35,8 @@ internal object AndroidAppContainer {
         private set
     lateinit var libraryManager: LibraryManager
         private set
+    lateinit var settingsManager: AppSettingsManager
+        private set
     lateinit var playerManager: PlayerManager
         private set
 
@@ -46,6 +50,7 @@ internal object AndroidAppContainer {
             val storage = AndroidKeyValueStorage(appContext)
             val catalogCache = LocalCatalogCache(storage)
             val userPreferences = LocalUserPreferences(storage)
+            val appSettings = LocalAppSettings(storage)
             val remoteDataSource = RemoteCatalogDataSource(
                 catalogUrl = CatalogConfig.DEFAULT_CATALOG_URL,
                 httpClientProvider = httpClientProvider,
@@ -54,6 +59,11 @@ internal object AndroidAppContainer {
             catalogRepository = RemoteCatalogRepository(
                 remoteDataSource = remoteDataSource,
                 localCache = catalogCache,
+            )
+            settingsManager = AppSettingsManager(
+                localSettings = appSettings,
+                persistenceScope = appScope,
+                autoHydrateSync = false,
             )
             libraryManager = LibraryManager(
                 localPreferences = userPreferences,

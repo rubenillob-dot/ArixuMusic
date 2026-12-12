@@ -37,7 +37,7 @@ private val PlayButtonShape = RoundedCornerShape(14.dp)
 private val LyricsPillShape = RoundedCornerShape(8.dp)
 
 /**
- * Fila inferior unificada de controles del reproductor (compartida por la vista normal y `LyricsView`):
+ * Fila inferior unificada de controles del reproductor (adaptada a tema oscuro y claro):
  * Favorito (corazón) · Aleatorio · Anterior · Play/Pause · Siguiente · Repetir · Botón `LYRICS`.
  */
 @Composable
@@ -45,7 +45,7 @@ fun PlayerControlBar(
     playbackMeta: PlaybackMetaState,
     isFavorite: Boolean,
     isLyricsVisible: Boolean,
-    activeColor: Color = ArixuColors.AccentDefault,
+    activeColor: Color = ArixuColors.AccentActive,
     onToggleFavorite: () -> Unit,
     onToggleShuffle: () -> Unit,
     onPrevious: () -> Unit,
@@ -62,6 +62,8 @@ fun PlayerControlBar(
         ArixuIcons.Repeat
     }
     val repeatActive = playbackMeta.repeatMode != RepeatMode.OFF
+    val primaryInk = ArixuColors.TextPrimary
+    val invertedInk = ArixuColors.Background
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -76,7 +78,7 @@ fun PlayerControlBar(
             Icon(
                 imageVector = if (isFavorite) ArixuIcons.HeartFilled else ArixuIcons.HeartOutline,
                 contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                tint = if (isFavorite) activeColor else Color.White.copy(alpha = 0.78f),
+                tint = if (isFavorite) activeColor else primaryInk.copy(alpha = 0.78f),
                 modifier = Modifier.size(21.dp),
             )
         }
@@ -90,7 +92,7 @@ fun PlayerControlBar(
                 Icon(
                     imageVector = ArixuIcons.Shuffle,
                     contentDescription = "Aleatorio",
-                    tint = if (shuffleActive) activeColor else Color.White.copy(alpha = 0.70f),
+                    tint = if (shuffleActive) activeColor else primaryInk.copy(alpha = 0.68f),
                     modifier = Modifier.size(19.dp),
                 )
             }
@@ -105,7 +107,7 @@ fun PlayerControlBar(
             Icon(
                 imageVector = ArixuIcons.SkipPrevious,
                 contentDescription = "Anterior",
-                tint = Color.White,
+                tint = primaryInk,
                 modifier = Modifier.size(28.dp),
             )
         }
@@ -118,15 +120,15 @@ fun PlayerControlBar(
                 .clip(PlayButtonShape)
                 .clickable(onClick = onTogglePlayPause),
             shape = PlayButtonShape,
-            color = if (isLyricsVisible) Color.White.copy(alpha = 0.08f) else Color.White,
+            color = if (isLyricsVisible) primaryInk.copy(alpha = 0.08f) else primaryInk,
             border = BorderStroke(
                 width = 1.5.dp,
-                color = if (isLyricsVisible) Color.White.copy(alpha = 0.88f) else Color.Transparent,
+                color = if (isLyricsVisible) primaryInk.copy(alpha = 0.85f) else Color.Transparent,
             ),
             shadowElevation = if (isLyricsVisible) 0.dp else 6.dp,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                val iconTint = if (isLyricsVisible) Color.White else Color(0xFF121212)
+                val iconTint = if (isLyricsVisible) primaryInk else invertedInk
                 if (playbackMeta.isBuffering) {
                     CircularProgressIndicator(
                         color = iconTint,
@@ -152,7 +154,7 @@ fun PlayerControlBar(
             Icon(
                 imageVector = ArixuIcons.SkipNext,
                 contentDescription = "Siguiente",
-                tint = Color.White,
+                tint = primaryInk,
                 modifier = Modifier.size(28.dp),
             )
         }
@@ -166,14 +168,14 @@ fun PlayerControlBar(
                 Icon(
                     imageVector = repeatIcon,
                     contentDescription = "Repetir: ${playbackMeta.repeatMode.name}",
-                    tint = if (repeatActive) activeColor else Color.White.copy(alpha = 0.70f),
+                    tint = if (repeatActive) activeColor else primaryInk.copy(alpha = 0.68f),
                     modifier = Modifier.size(19.dp),
                 )
             }
             ControlActiveDot(visible = repeatActive, color = activeColor)
         }
 
-        // 7. Botón LYRICS con estado activo (invertido blanco) / inactivo (borde sutil)
+        // 7. Botón LYRICS con estado activo (invertido) / inactivo (borde sutil)
         LyricsToggleButton(
             isActive = isLyricsVisible,
             onClick = onToggleLyrics,
@@ -181,24 +183,22 @@ fun PlayerControlBar(
     }
 }
 
-/**
- * Botón `LYRICS` con feedback visual claro:
- * - Activo: pill blanco invertido con texto oscuro en negrita (modo letra abierto).
- * - Inactivo: fondo translúcido con borde blanco sutil y texto blanco en negrita.
- */
 @Composable
 fun LyricsToggleButton(
     isActive: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val primaryInk = ArixuColors.TextPrimary
+    val invertedInk = ArixuColors.Background
+
     Surface(
         modifier = modifier
             .clip(LyricsPillShape)
             .clickable(onClick = onClick),
         shape = LyricsPillShape,
-        color = if (isActive) Color.White else Color.White.copy(alpha = 0.08f),
-        border = if (isActive) null else BorderStroke(1.dp, Color.White.copy(alpha = 0.38f)),
+        color = if (isActive) primaryInk else primaryInk.copy(alpha = 0.08f),
+        border = if (isActive) null else BorderStroke(1.dp, primaryInk.copy(alpha = 0.36f)),
     ) {
         Text(
             text = "LYRICS",
@@ -207,7 +207,7 @@ fun LyricsToggleButton(
                 fontSize = 10.sp,
                 letterSpacing = 0.7.sp,
             ),
-            color = if (isActive) Color(0xFF141414) else Color.White,
+            color = if (isActive) invertedInk else primaryInk,
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
         )
     }

@@ -40,6 +40,7 @@ class PlayerManager(
     val progressState: StateFlow<PlaybackProgressState> = _progressState.asStateFlow()
 
     private val collectorJobs = mutableListOf<Job>()
+    private var autoplayNextEnabled: Boolean = true
 
     init {
         observeController()
@@ -97,7 +98,12 @@ class PlayerManager(
         }
         collectorJobs += scope.launch {
             controller.playbackCompleted.collect {
-                next(fromTrackEnd = true)
+                if (autoplayNextEnabled || _state.value.repeatMode == RepeatMode.ONE) {
+                    next(fromTrackEnd = true)
+                } else {
+                    controller.pause()
+                    updatePlayerState { it.copy(isPlaying = false) }
+                }
             }
         }
     }
@@ -309,6 +315,11 @@ class PlayerManager(
 
         val updatedState = updatePlayerState { it.copy(shuffleState = updatedShuffle) }
         syncControllerQueue(updatedState)
+    }
+
+    /** Activa o desactiva la reproducción continua al terminar una pista. */
+    fun setAutoplayNext(enabled: Boolean) {
+        autoplayNextEnabled = enabled
     }
 
     /** Alterna el modo aleatorio. */

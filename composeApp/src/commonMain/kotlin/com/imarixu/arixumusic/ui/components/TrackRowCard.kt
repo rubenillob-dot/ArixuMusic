@@ -88,7 +88,7 @@ fun TrackRowCard(
                         text = trackNumber.toString(),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (isCurrentTrack) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isCurrentTrack) ArixuColors.AccentDefault else ArixuColors.TextMuted,
+                        color = if (isCurrentTrack) ArixuColors.AccentActive else ArixuColors.TextMuted,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -114,7 +114,7 @@ fun TrackRowCard(
                     text = track.title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = if (isCurrentTrack) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isCurrentTrack) ArixuColors.AccentDefault else ArixuColors.TextPrimary,
+                    color = if (isCurrentTrack) ArixuColors.AccentActive else ArixuColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -143,7 +143,7 @@ fun TrackRowCard(
                 Icon(
                     imageVector = if (isFavorite) ArixuIcons.HeartFilled else ArixuIcons.HeartOutline,
                     contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                    tint = if (isFavorite) ArixuColors.AccentDefault else ArixuColors.TextMuted,
+                    tint = if (isFavorite) ArixuColors.AccentActive else ArixuColors.TextMuted,
                     modifier = Modifier.size(19.dp),
                 )
             }

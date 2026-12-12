@@ -57,18 +57,23 @@ fun HomeScreen(
     onOpenFavorites: () -> Unit,
     onSelectArtist: (String) -> Unit,
     onOpenExplore: () -> Unit,
+    onToggleTheme: () -> Unit,
+    onOpenRecents: () -> Unit,
     onOpenSettings: () -> Unit,
+    onRefreshCatalog: () -> Unit,
     onToggleFavoriteTrack: (String) -> Unit,
     greeting: String = remember { dynamicGreetingForHour() },
     modifier: Modifier = Modifier,
 ) {
     val featuredAccent = catalogUi.accentForEra(catalogUi.featuredEra?.id)
-    val ambientTopBrush = remember(featuredAccent) {
+    val bgColor = ArixuColors.Background
+    val isDark = ArixuColors.IsDark
+    val ambientTopBrush = remember(featuredAccent, bgColor, isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                featuredAccent.copy(alpha = 0.24f),
-                featuredAccent.copy(alpha = 0.08f),
-                ArixuColors.Background,
+                featuredAccent.copy(alpha = if (isDark) 0.24f else 0.16f),
+                featuredAccent.copy(alpha = if (isDark) 0.08f else 0.05f),
+                bgColor,
             ),
         )
     }
@@ -94,9 +99,15 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item(key = "home-top-header", contentType = "home_header") {
+                val recentsCount = libraryState.recentTrackIds.size + libraryState.recentPlaylistIds.size
                 HomeTopHeader(
                     greeting = greeting,
+                    isDarkTheme = isDark,
+                    recentsCount = recentsCount,
+                    onToggleTheme = onToggleTheme,
+                    onOpenRecents = onOpenRecents,
                     onOpenSettings = onOpenSettings,
+                    onRefreshCatalog = onRefreshCatalog,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -160,7 +171,7 @@ fun HomeScreen(
                         Text(
                             text = "Ver todo",
                             style = MaterialTheme.typography.labelLarge,
-                            color = ArixuColors.AccentDefault,
+                            color = ArixuColors.AccentActive,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable(onClick = onOpenExplore)

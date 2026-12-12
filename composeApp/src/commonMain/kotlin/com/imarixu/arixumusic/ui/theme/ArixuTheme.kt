@@ -1,40 +1,124 @@
 package com.imarixu.arixumusic.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 
 /**
- * Sistema de diseño oscuro de ArixuMusic inspirado en el dark mode de Spotify:
- * - Fondo principal negro carbón (`#121212`)
- * - Tarjetas y controles elevados (`#181818`, `#242424`, `#2A2A2A`)
- * - Verde vibrante (`#1ED760`) para acciones y estados activos + acentos dinámicos por `Era.accentHex`
+ * Paleta semántica inmutable que soporta tanto el tema oscuro estilo Spotify (`#121212`)
+ * como el tema claro de alto contraste alineado con el logo claro de ArixuMusic (`#F4F5F9`).
+ */
+@Immutable
+data class ArixuPalette(
+    val isDark: Boolean,
+    val background: Color,
+    val surface: Color,
+    val surfaceElevated: Color,
+    val surfaceHighlight: Color,
+    val surfacePressed: Color,
+    val borderSubtle: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val textMuted: Color,
+    val accentActive: Color,
+    val onAccentActive: Color,
+)
+
+val DarkArixuPalette = ArixuPalette(
+    isDark = true,
+    background = Color(0xFF121212),
+    surface = Color(0xFF181818),
+    surfaceElevated = Color(0xFF242424),
+    surfaceHighlight = Color(0xFF2A2A2A),
+    surfacePressed = Color(0xFF343434),
+    borderSubtle = Color(0xFF2E2E2E),
+    textPrimary = Color(0xFFFFFFFF),
+    textSecondary = Color(0xFFB3B3B3),
+    textMuted = Color(0xFF7A7A7A),
+    accentActive = Color(0xFF1ED760),
+    onAccentActive = Color(0xFF07170C),
+)
+
+val LightArixuPalette = ArixuPalette(
+    isDark = false,
+    background = Color(0xFFF4F5F9),
+    surface = Color(0xFFFFFFFF),
+    surfaceElevated = Color(0xFFE9ECF2),
+    surfaceHighlight = Color(0xFFDFE3EC),
+    surfacePressed = Color(0xFFD2D7E4),
+    borderSubtle = Color(0xFFD4D8E4),
+    textPrimary = Color(0xFF11131A),
+    textSecondary = Color(0xFF4F5468),
+    textMuted = Color(0xFF7B8096),
+    accentActive = Color(0xFF149A42),
+    onAccentActive = Color(0xFFFFFFFF),
+)
+
+val LocalArixuPalette = staticCompositionLocalOf { DarkArixuPalette }
+val LocalDataSaverMode = staticCompositionLocalOf { false }
+
+/**
+ * Punto de acceso reactivo a los colores del tema activo (`Oscuro` o `Claro`).
+ * Todas las pantallas que consumen `ArixuColors.*` se actualizan instantáneamente al alternar el tema.
  */
 object ArixuColors {
-    val Background = Color(0xFF121212)
-    val Surface = Color(0xFF181818)
-    val SurfaceElevated = Color(0xFF242424)
-    val SurfaceHighlight = Color(0xFF2A2A2A)
-    val SurfacePressed = Color(0xFF343434)
-    val BorderSubtle = Color(0xFF2E2E2E)
+    val IsDark: Boolean
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.isDark
 
-    val TextPrimary = Color(0xFFFFFFFF)
-    val TextSecondary = Color(0xFFB3B3B3)
-    val TextMuted = Color(0xFF7A7A7A)
+    val Background: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.background
 
+    val Surface: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.surface
+
+    val SurfaceElevated: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.surfaceElevated
+
+    val SurfaceHighlight: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.surfaceHighlight
+
+    val SurfacePressed: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.surfacePressed
+
+    val BorderSubtle: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.borderSubtle
+
+    val TextPrimary: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.textPrimary
+
+    val TextSecondary: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.textSecondary
+
+    val TextMuted: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.textMuted
+
+    val AccentActive: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.accentActive
+
+    val OnAccentActive: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.onAccentActive
+
+    // Constantes de marca utilizables también fuera de composables (ej. CatalogUiModel)
     val AccentDefault = Color(0xFF1ED760)
     val AccentCommunity = Color(0xFFFF4D8D)
     val AccentSecondary = Color(0xFF7C4DFF)
     val AccentCyan = Color(0xFF00E5FF)
-    val Error = Color(0xFFFF5C77)
+    val Error = Color(0xFFE53955)
 }
 
 /**
@@ -55,21 +139,39 @@ fun parseAccentHex(
 }
 
 private val ArixuDarkColorScheme = darkColorScheme(
-    primary = ArixuColors.AccentDefault,
-    onPrimary = Color(0xFF07170C),
+    primary = DarkArixuPalette.accentActive,
+    onPrimary = DarkArixuPalette.onAccentActive,
     secondary = ArixuColors.AccentSecondary,
-    onSecondary = ArixuColors.TextPrimary,
+    onSecondary = DarkArixuPalette.textPrimary,
     tertiary = ArixuColors.AccentCyan,
     onTertiary = Color(0xFF041418),
-    background = ArixuColors.Background,
-    onBackground = ArixuColors.TextPrimary,
-    surface = ArixuColors.Surface,
-    onSurface = ArixuColors.TextPrimary,
-    surfaceVariant = ArixuColors.SurfaceElevated,
-    onSurfaceVariant = ArixuColors.TextSecondary,
-    outline = ArixuColors.BorderSubtle,
+    background = DarkArixuPalette.background,
+    onBackground = DarkArixuPalette.textPrimary,
+    surface = DarkArixuPalette.surface,
+    onSurface = DarkArixuPalette.textPrimary,
+    surfaceVariant = DarkArixuPalette.surfaceElevated,
+    onSurfaceVariant = DarkArixuPalette.textSecondary,
+    outline = DarkArixuPalette.borderSubtle,
     error = ArixuColors.Error,
-    onError = Color(0xFF1D0409),
+    onError = Color(0xFFFFFFFF),
+)
+
+private val ArixuLightColorScheme = lightColorScheme(
+    primary = LightArixuPalette.accentActive,
+    onPrimary = LightArixuPalette.onAccentActive,
+    secondary = ArixuColors.AccentSecondary,
+    onSecondary = Color(0xFFFFFFFF),
+    tertiary = Color(0xFF008FA3),
+    onTertiary = Color(0xFFFFFFFF),
+    background = LightArixuPalette.background,
+    onBackground = LightArixuPalette.textPrimary,
+    surface = LightArixuPalette.surface,
+    onSurface = LightArixuPalette.textPrimary,
+    surfaceVariant = LightArixuPalette.surfaceElevated,
+    onSurfaceVariant = LightArixuPalette.textSecondary,
+    outline = LightArixuPalette.borderSubtle,
+    error = ArixuColors.Error,
+    onError = Color(0xFFFFFFFF),
 )
 
 private val ArixuTypography = Typography(
@@ -137,13 +239,31 @@ private val ArixuShapes = Shapes(
 )
 
 @Composable
+fun resolveIsDarkTheme(themeMode: ThemeModeOption): Boolean = when (themeMode) {
+    ThemeModeOption.DARK -> true
+    ThemeModeOption.LIGHT -> false
+    ThemeModeOption.SYSTEM -> isSystemInDarkTheme()
+}
+
+@Composable
 fun ArixuTheme(
+    themeMode: ThemeModeOption = ThemeModeOption.DARK,
+    dataSaverMode: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = ArixuDarkColorScheme,
-        typography = ArixuTypography,
-        shapes = ArixuShapes,
-        content = content,
-    )
+    val isDark = resolveIsDarkTheme(themeMode)
+    val palette = if (isDark) DarkArixuPalette else LightArixuPalette
+    val colorScheme = if (isDark) ArixuDarkColorScheme else ArixuLightColorScheme
+
+    CompositionLocalProvider(
+        LocalArixuPalette provides palette,
+        LocalDataSaverMode provides dataSaverMode,
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = ArixuTypography,
+            shapes = ArixuShapes,
+            content = content,
+        )
+    }
 }

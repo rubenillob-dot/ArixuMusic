@@ -22,6 +22,7 @@ data class LibraryState(
     val favoriteTrackIds: Set<String> = emptySet(),
     val savedPlaylistIds: Set<String> = emptySet(),
     val recentTrackIds: List<String> = emptyList(),
+    val recentPlaylistIds: List<String> = emptyList(),
 )
 
 /**
@@ -40,6 +41,8 @@ class LibraryManager(
     private val _state: MutableStateFlow<LibraryState>
     val state: StateFlow<LibraryState>
     private var isHydrated: Boolean = false
+    private var persistFavoritesEnabled: Boolean = true
+    private var saveRecentHistoryEnabled: Boolean = true
 
     init {
         val persisted = if (autoHydrateSync) {
@@ -96,12 +99,20 @@ class LibraryManager(
         }
     }
 
+    fun configurePrivacy(
+        saveRecentHistory: Boolean,
+        persistFavoritesLocally: Boolean,
+    ) {
+        saveRecentHistoryEnabled = saveRecentHistory
+        persistFavoritesEnabled = persistFavoritesLocally
+    }
+
     /**
      * Registra una pista reproducida en el historial reciente (más reciente primero, sin duplicados).
-     * Evita escrituras innecesarias en disco/localStorage si ya es la pista más reciente.
+     * Respeta el ajuste de privacidad [saveRecentHistoryEnabled] y evita escrituras redundantes.
      */
     fun recordPlayedTrack(trackId: String) {
-        if (trackId.isBlank()) return
+        if (!saveRecentHistoryEnabled || trackId.isBlank()) return
         if (_state.value.recentTrackIds.firstOrNull() == trackId) return
         updateAndPersist { current ->
             val updatedRecent = buildList {
@@ -109,6 +120,44 @@ class LibraryManager(
                 addAll(current.recentTrackIds.filter { it != trackId })
             }.take(MAX_RECENT_TRACKS)
             current.copy(recentTrackIds = updatedRecent)
+        }
+    }
+
+    /**
+     * Registra una playlist visitada/reproducida recientemente (más reciente primero, sin duplicados).
+     */
+    fun recordVisitedPlaylist(playlistId: String) {
+        if (!saveRecentHistoryEnabled || playlistId.isBlank()) return
+        if (_state.value.recentPlaylistIds.firstOrNull() == playlistId) return
+        updateAndPersist { current ->
+            val updatedPlaylists = buildList {
+                add(playlistId)
+                addAll(current.recentPlaylistIds.filter { it != playlistId })
+            }.take(MAX_RECENT_PLAYLISTS)
+            current.copy(recentPlaylistIds = updatedPlaylists)
+        }
+    }
+
+    /** Limpia el historial reciente de pistas y playlists manteniendo favoritos y listas guardadas. */
+    fun clearRecentHistory() {
+        if (_state.value.recentTrackIds.isEmpty() && _state.value.recentPlaylistIds.isEmpty()) return
+        updateAndPersist { current ->
+            current.copy(
+                recentTrackIds = emptyList(),
+                recentPlaylistIds = emptyList(),
+            )
+        }
+    }
+
+    /** Elimina todos los datos locales del usuario (favoritos, listas guardadas y recientes). */
+    fun clearAllLocalData() {
+        _state.value = LibraryState()
+        val prefs = localPreferences ?: return
+        val scope = persistenceScope
+        if (scope != null) {
+            scope.launch(ioDispatcher) { prefs.clear() }
+        } else {
+            prefs.clear()
         }
     }
 
@@ -126,9 +175,10 @@ class LibraryManager(
         val snapshotToSave = nextState ?: return
         val prefs = localPreferences ?: return
         val payload = PersistedLibrarySnapshot(
-            favoriteTrackIds = snapshotToSave.favoriteTrackIds.toList(),
-            savedPlaylistIds = snapshotToSave.savedPlaylistIds.toList(),
-            recentTrackIds = snapshotToSave.recentTrackIds,
+            favoriteTrackIds = if (persistFavoritesEnabled) snapshotToSave.favoriteTrackIds.toList() else emptyList(),
+            savedPlaylistIds = if (persistFavoritesEnabled) snapshotToSave.savedPlaylistIds.toList() else emptyList(),
+            recentTrackIds = if (saveRecentHistoryEnabled) snapshotToSave.recentTrackIds else emptyList(),
+            recentPlaylistIds = if (saveRecentHistoryEnabled) snapshotToSave.recentPlaylistIds else emptyList(),
         )
         val scope = persistenceScope
         if (scope != null) {
@@ -144,10 +194,12 @@ class LibraryManager(
         favoriteTrackIds = favoriteTrackIds.toSet(),
         savedPlaylistIds = savedPlaylistIds.toSet(),
         recentTrackIds = recentTrackIds.take(MAX_RECENT_TRACKS),
+        recentPlaylistIds = recentPlaylistIds.take(MAX_RECENT_PLAYLISTS),
     )
 
     companion object {
         const val MAX_RECENT_TRACKS: Int = 20
+        const val MAX_RECENT_PLAYLISTS: Int = 10
 
         val DEFAULT_FAVORITE_TRACK_IDS: Set<String> = setOf(
             "trk-ot-arixu-cortar-papas",

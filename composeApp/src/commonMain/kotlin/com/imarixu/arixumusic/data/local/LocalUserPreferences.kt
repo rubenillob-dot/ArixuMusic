@@ -8,6 +8,7 @@ data class PersistedLibrarySnapshot(
     val favoriteTrackIds: List<String> = emptyList(),
     val savedPlaylistIds: List<String> = emptyList(),
     val recentTrackIds: List<String> = emptyList(),
+    val recentPlaylistIds: List<String> = emptyList(),
 )
 
 /**

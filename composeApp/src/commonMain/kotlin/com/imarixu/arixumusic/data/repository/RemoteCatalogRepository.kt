@@ -100,6 +100,14 @@ class RemoteCatalogRepository(
         )
     }
 
+    /** Limpia la caché local de catálogo almacenada en disco/localStorage sin interrumpir la sesión actual. */
+    suspend fun clearLocalCache() {
+        withContext(ioDispatcher) {
+            localCache.clear()
+        }
+        lastSuccessfulSyncMark = null
+    }
+
     private fun isFreshInSession(): Boolean {
         val lastSync = lastSuccessfulSyncMark ?: return false
         return lastSync.elapsedNow() < freshnessTtl

@@ -15,6 +15,8 @@ import com.imarixu.arixumusic.domain.library.LibraryState
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
 import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.domain.model.RepeatMode
+import com.imarixu.arixumusic.domain.settings.AppSettingsState
+import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 import com.imarixu.arixumusic.ui.components.BottomNavBar
 import com.imarixu.arixumusic.ui.components.MiniPlayerBar
 import com.imarixu.arixumusic.ui.navigation.MainTab
@@ -23,6 +25,8 @@ import com.imarixu.arixumusic.ui.screens.HomeScreen
 import com.imarixu.arixumusic.ui.screens.LibraryScreen
 import com.imarixu.arixumusic.ui.screens.NowPlayingScreen
 import com.imarixu.arixumusic.ui.screens.PlaylistDetailScreen
+import com.imarixu.arixumusic.ui.screens.RecentsScreen
+import com.imarixu.arixumusic.ui.screens.SettingsScreen
 import com.imarixu.arixumusic.ui.state.CatalogUiModel
 import com.imarixu.arixumusic.ui.state.ExploreFilterState
 import com.imarixu.arixumusic.ui.theme.ArixuColors
@@ -36,10 +40,11 @@ private fun previewLibraryState(catalogUi: CatalogUiModel): LibraryState = Libra
     favoriteTrackIds = catalogUi.catalog.tracks.take(4).map { it.id }.toSet(),
     savedPlaylistIds = catalogUi.catalog.playlists.take(2).map { it.id }.toSet(),
     recentTrackIds = catalogUi.catalog.tracks.take(3).map { it.id },
+    recentPlaylistIds = catalogUi.catalog.playlists.take(2).map { it.id },
 )
 
 @Preview(
-    name = "HomeScreen — Spotify Dark",
+    name = "HomeScreen — Oscuro",
     showBackground = true,
     backgroundColor = 0xFF121212,
     widthDp = 390,
@@ -55,7 +60,7 @@ fun HomeScreenPreview() {
         MutableStateFlow(PlaybackProgressState(progressMs = 34_000L, durationMs = 95_000L))
     }
 
-    ArixuTheme {
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -72,7 +77,10 @@ fun HomeScreenPreview() {
                 onOpenFavorites = {},
                 onSelectArtist = {},
                 onOpenExplore = {},
+                onToggleTheme = {},
+                onOpenRecents = {},
                 onOpenSettings = {},
+                onRefreshCatalog = {},
                 onToggleFavoriteTrack = {},
                 greeting = "Buenas tardes",
                 modifier = Modifier.weight(1f),
@@ -89,7 +97,68 @@ fun HomeScreenPreview() {
             )
             BottomNavBar(
                 selectedTab = MainTab.HOME,
-                accentColor = ArixuColors.AccentDefault,
+                accentColor = ArixuColors.AccentActive,
+                onSelectTab = {},
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "HomeScreen — Modo Claro",
+    showBackground = true,
+    backgroundColor = 0xFFF4F5F9,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun HomeScreenLightPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val libraryState = remember { previewLibraryState(catalogUi) }
+    val activeTrack = catalogUi.catalog.tracks.firstOrNull()
+    val accent = catalogUi.accentForEra(activeTrack?.eraId)
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 34_000L, durationMs = 95_000L))
+    }
+
+    ArixuTheme(themeMode = ThemeModeOption.LIGHT) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ArixuColors.Background),
+        ) {
+            HomeScreen(
+                catalogUi = catalogUi,
+                currentTrackId = activeTrack?.id,
+                isPlaying = true,
+                libraryState = libraryState,
+                listState = rememberLazyListState(),
+                onPlayTrackInContext = { _, _ -> },
+                onOpenPlaylist = {},
+                onOpenFavorites = {},
+                onSelectArtist = {},
+                onOpenExplore = {},
+                onToggleTheme = {},
+                onOpenRecents = {},
+                onOpenSettings = {},
+                onRefreshCatalog = {},
+                onToggleFavoriteTrack = {},
+                greeting = "Buenos días",
+                modifier = Modifier.weight(1f),
+            )
+            MiniPlayerBar(
+                playbackMeta = PlaybackMetaState(
+                    currentTrack = activeTrack,
+                    isPlaying = true,
+                ),
+                progressStateFlow = progressFlow,
+                accentColor = accent,
+                onTogglePlayPause = {},
+                onOpenNowPlaying = {},
+            )
+            BottomNavBar(
+                selectedTab = MainTab.HOME,
+                accentColor = ArixuColors.AccentActive,
                 onSelectTab = {},
             )
         }
@@ -312,6 +381,107 @@ fun NowPlayingLyricsEmptyPreview() {
 }
 
 @Preview(
+    name = "SettingsScreen — Oscuro",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun SettingsScreenDarkPreview() {
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
+        SettingsScreen(
+            settings = AppSettingsState.Default,
+            isDarkTheme = true,
+            recentsCount = 5,
+            favoritesCount = 4,
+            catalogVersion = 3,
+            totalTracksCount = 30,
+            onBack = {},
+            onSetThemeMode = {},
+            onToggleDarkLight = {},
+            onSetAutoplayNext = {},
+            onSetDefaultRepeatMode = {},
+            onSetShowLyricsAndLoreByDefault = {},
+            onSetDataSaverMode = {},
+            onSetConfirmBeforeClearingData = {},
+            onSetSaveRecentHistory = {},
+            onSetPersistFavoritesLocally = {},
+            onClearRecents = {},
+            onClearCatalogCacheAndRefresh = {},
+            onClearAllLocalData = {},
+            onResetDefaults = {},
+        )
+    }
+}
+
+@Preview(
+    name = "SettingsScreen — Claro",
+    showBackground = true,
+    backgroundColor = 0xFFF4F5F9,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun SettingsScreenLightPreview() {
+    ArixuTheme(themeMode = ThemeModeOption.LIGHT) {
+        SettingsScreen(
+            settings = AppSettingsState.Default.copy(themeMode = ThemeModeOption.LIGHT),
+            isDarkTheme = false,
+            recentsCount = 5,
+            favoritesCount = 4,
+            catalogVersion = 3,
+            totalTracksCount = 30,
+            onBack = {},
+            onSetThemeMode = {},
+            onToggleDarkLight = {},
+            onSetAutoplayNext = {},
+            onSetDefaultRepeatMode = {},
+            onSetShowLyricsAndLoreByDefault = {},
+            onSetDataSaverMode = {},
+            onSetConfirmBeforeClearingData = {},
+            onSetSaveRecentHistory = {},
+            onSetPersistFavoritesLocally = {},
+            onClearRecents = {},
+            onClearCatalogCacheAndRefresh = {},
+            onClearAllLocalData = {},
+            onResetDefaults = {},
+        )
+    }
+}
+
+@Preview(
+    name = "RecentsScreen — Actividad reciente",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun RecentsScreenPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val libraryState = remember { previewLibraryState(catalogUi) }
+
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
+        RecentsScreen(
+            catalogUi = catalogUi,
+            libraryState = libraryState,
+            settings = AppSettingsState.Default,
+            currentTrackId = catalogUi.catalog.tracks.firstOrNull()?.id,
+            isPlaying = true,
+            onBack = {},
+            onPlayTrackInContext = { _, _ -> },
+            onOpenPlaylist = {},
+            onPlayPlaylist = {},
+            onToggleFavoriteTrack = {},
+            onToggleSavedPlaylist = {},
+            onClearRecents = {},
+            onOpenSettings = {},
+        )
+    }
+}
+
+@Preview(
     name = "MiniPlayerBar + BottomNavBar",
     showBackground = true,
     backgroundColor = 0xFF121212,
@@ -344,7 +514,7 @@ fun MiniPlayerAndBottomNavPreview() {
             )
             BottomNavBar(
                 selectedTab = MainTab.HOME,
-                accentColor = ArixuColors.AccentDefault,
+                accentColor = ArixuColors.AccentActive,
                 onSelectTab = {},
             )
         }

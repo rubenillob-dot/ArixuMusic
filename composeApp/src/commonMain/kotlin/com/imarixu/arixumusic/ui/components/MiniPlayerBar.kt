@@ -57,9 +57,13 @@ fun MiniPlayerBar(
     val briefCredits = remember(track.credits.lyricists) {
         track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
     }
-    val tintedContainerColor = remember(accentColor) {
-        lerp(ArixuColors.SurfaceElevated, accentColor, 0.24f)
+    val isDark = ArixuColors.IsDark
+    val surfaceElevated = ArixuColors.SurfaceElevated
+    val tintedContainerColor = remember(accentColor, isDark, surfaceElevated) {
+        lerp(surfaceElevated, accentColor, if (isDark) 0.24f else 0.14f)
     }
+    val progressActive = if (isDark) Color.White else ArixuColors.AccentActive
+    val progressTrack = ArixuColors.TextPrimary.copy(alpha = if (isDark) 0.22f else 0.14f)
 
     Surface(
         modifier = modifier
@@ -135,7 +139,8 @@ fun MiniPlayerBar(
 
             MiniPlayerProgressLine(
                 progressStateFlow = progressStateFlow,
-                accentColor = Color.White,
+                accentColor = progressActive,
+                trackColor = progressTrack,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
         }
@@ -146,6 +151,7 @@ fun MiniPlayerBar(
 private fun MiniPlayerProgressLine(
     progressStateFlow: StateFlow<PlaybackProgressState>,
     accentColor: Color,
+    trackColor: Color,
     modifier: Modifier = Modifier,
 ) {
     val progressState = progressStateFlow.collectAsState()
@@ -155,7 +161,7 @@ private fun MiniPlayerProgressLine(
             .fillMaxWidth()
             .height(2.5.dp)
             .drawBehind {
-                drawRect(color = Color.White.copy(alpha = 0.22f))
+                drawRect(color = trackColor)
                 val fraction = progressState.value.progressFraction.coerceIn(0f, 1f)
                 if (fraction > 0f) {
                     drawRect(

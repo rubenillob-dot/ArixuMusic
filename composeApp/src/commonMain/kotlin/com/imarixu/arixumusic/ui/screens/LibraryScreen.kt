@@ -114,13 +114,13 @@ fun LibraryScreen(
                                 .clip(PillShape)
                                 .clickable { selectedFilter = tab },
                             shape = PillShape,
-                            color = if (active) ArixuColors.AccentDefault else ArixuColors.SurfaceElevated,
+                            color = if (active) ArixuColors.AccentActive else ArixuColors.SurfaceElevated,
                         ) {
                             Text(
                                 text = tab.label,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                                color = if (active) Color(0xFF07170C) else ArixuColors.TextPrimary,
+                                color = if (active) ArixuColors.OnAccentActive else ArixuColors.TextPrimary,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             )
                         }
@@ -188,7 +188,7 @@ fun LibraryScreen(
                                 .clip(PillShape)
                                 .clickable { onPlayTrackInContext(favoriteTracks, 0) },
                             shape = PillShape,
-                            color = ArixuColors.AccentDefault,
+                            color = ArixuColors.AccentActive,
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -198,14 +198,14 @@ fun LibraryScreen(
                                 Icon(
                                     imageVector = ArixuIcons.Play,
                                     contentDescription = "Reproducir favoritos",
-                                    tint = Color(0xFF07170C),
+                                    tint = ArixuColors.OnAccentActive,
                                     modifier = Modifier.size(14.dp),
                                 )
                                 Text(
                                     text = "Reproducir",
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF07170C),
+                                    color = ArixuColors.OnAccentActive,
                                 )
                             }
                         }

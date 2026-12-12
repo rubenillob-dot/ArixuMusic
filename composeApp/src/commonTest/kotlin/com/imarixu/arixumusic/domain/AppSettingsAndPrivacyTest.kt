@@ -1,0 +1,129 @@
+package com.imarixu.arixumusic.domain
+
+import com.imarixu.arixumusic.data.local.InMemoryKeyValueStorage
+import com.imarixu.arixumusic.data.local.LocalAppSettings
+import com.imarixu.arixumusic.data.local.LocalUserPreferences
+import com.imarixu.arixumusic.data.repository.MockCatalogRepository
+import com.imarixu.arixumusic.domain.library.LibraryManager
+import com.imarixu.arixumusic.domain.model.RepeatMode
+import com.imarixu.arixumusic.domain.player.FakeAudioPlayerController
+import com.imarixu.arixumusic.domain.player.PlayerManager
+import com.imarixu.arixumusic.domain.settings.AppSettingsManager
+import com.imarixu.arixumusic.domain.settings.AppSettingsState
+import com.imarixu.arixumusic.domain.settings.StreamingQualityOption
+import com.imarixu.arixumusic.domain.settings.ThemeModeOption
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class AppSettingsAndPrivacyTest {
+
+    @Test
+    fun defaultSettingsPersistChangesAndResetToDefaults() {
+        val storage = InMemoryKeyValueStorage()
+        val store = LocalAppSettings(storage)
+        val manager = AppSettingsManager(localSettings = store)
+
+        // Valores predeterminados de serie
+        assertEquals(ThemeModeOption.DARK, manager.state.value.themeMode)
+        assertTrue(manager.state.value.autoplayNext)
+        assertEquals(RepeatMode.OFF, manager.state.value.defaultRepeatMode)
+        assertTrue(manager.state.value.showLyricsAndLoreByDefault)
+        assertEquals(StreamingQualityOption.NORMAL, manager.state.value.streamingQuality)
+        assertFalse(manager.state.value.dataSaverMode)
+        assertTrue(manager.state.value.confirmBeforeClearingData)
+        assertTrue(manager.state.value.saveRecentHistory)
+        assertTrue(manager.state.value.persistFavoritesLocally)
+
+        // Alternancia de tema y modificación de ajustes
+        manager.toggleDarkLight(currentlyDark = true)
+        manager.setAutoplayNext(false)
+        manager.setDefaultRepeatMode(RepeatMode.ALL)
+        manager.setDataSaverMode(true)
+        manager.setShowLyricsAndLoreByDefault(false)
+        manager.setSaveRecentHistory(false)
+
+        // Nueva instancia restaura los valores persistidos
+        val restored = AppSettingsManager(localSettings = store)
+        assertEquals(ThemeModeOption.LIGHT, restored.state.value.themeMode)
+        assertFalse(restored.state.value.autoplayNext)
+        assertEquals(RepeatMode.ALL, restored.state.value.defaultRepeatMode)
+        assertTrue(restored.state.value.dataSaverMode)
+        assertFalse(restored.state.value.showLyricsAndLoreByDefault)
+        assertFalse(restored.state.value.saveRecentHistory)
+
+        // Restauración a predeterminados
+        restored.resetToDefaults()
+        assertEquals(AppSettingsState.Default, restored.state.value)
+    }
+
+    @Test
+    fun libraryTracksRecentPlaylistsRespectsPrivacyAndClearsData() {
+        val storage = InMemoryKeyValueStorage()
+        val prefs = LocalUserPreferences(storage)
+        val manager = LibraryManager(
+            initialFavoriteTrackIds = setOf("trk-1"),
+            initialSavedPlaylistIds = setOf("pl-1"),
+            localPreferences = prefs,
+        )
+
+        manager.recordPlayedTrack("trk-1")
+        manager.recordVisitedPlaylist("pl-1")
+        assertEquals(listOf("trk-1"), manager.state.value.recentTrackIds)
+        assertEquals(listOf("pl-1"), manager.state.value.recentPlaylistIds)
+
+        // Si el usuario desactiva guardar historial, no registra nuevos elementos
+        manager.configurePrivacy(saveRecentHistory = false, persistFavoritesLocally = true)
+        manager.recordPlayedTrack("trk-2")
+        manager.recordVisitedPlaylist("pl-2")
+        assertEquals(listOf("trk-1"), manager.state.value.recentTrackIds)
+        assertEquals(listOf("pl-1"), manager.state.value.recentPlaylistIds)
+
+        // Limpiar recientes mantiene favoritos y listas guardadas
+        manager.clearRecentHistory()
+        assertTrue(manager.state.value.recentTrackIds.isEmpty())
+        assertTrue(manager.state.value.recentPlaylistIds.isEmpty())
+        assertEquals(setOf("trk-1"), manager.state.value.favoriteTrackIds)
+
+        // Borrar todos los datos locales limpia también favoritos y snapshot persistido
+        manager.clearAllLocalData()
+        assertTrue(manager.state.value.favoriteTrackIds.isEmpty())
+        assertTrue(manager.state.value.savedPlaylistIds.isEmpty())
+        assertEquals(null, prefs.loadSnapshot())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun playerManagerRespectsAutoplayNextPreferenceOnTrackEnd() = runTest {
+        val tracks = MockCatalogRepository().getCatalog().tracks.take(3)
+        val controller = FakeAudioPlayerController()
+        val manager = PlayerManager(
+            controller = controller,
+            scope = backgroundScope,
+        )
+        manager.setAutoplayNext(false)
+        manager.playQueue(tracks, startIndex = 0)
+        runCurrent()
+        assertEquals(tracks[0].id, manager.state.value.currentTrack?.id)
+        assertTrue(manager.state.value.isPlaying)
+
+        // Al terminar la pista con autoplay desactivado, se pausa en vez de saltar a la siguiente
+        controller.simulateTrackEnded()
+        runCurrent()
+        assertEquals(tracks[0].id, manager.state.value.currentTrack?.id)
+        assertFalse(manager.state.value.isPlaying)
+
+        // Al reactivar autoplay, sí avanza automáticamente a la siguiente pista
+        manager.setAutoplayNext(true)
+        manager.play()
+        runCurrent()
+        controller.simulateTrackEnded()
+        runCurrent()
+        assertEquals(tracks[1].id, manager.state.value.currentTrack?.id)
+        assertTrue(manager.state.value.isPlaying)
+    }
+}

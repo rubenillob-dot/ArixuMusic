@@ -28,6 +28,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+import com.imarixu.arixumusic.ui.theme.LocalDataSaverMode
 import kotlin.math.roundToInt
 
 /**
@@ -47,12 +48,13 @@ fun CoverArtwork(
     modifier: Modifier = Modifier,
 ) {
     val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
-    val gradientBrush = remember(accentColor) {
+    val surfaceElevated = ArixuColors.SurfaceElevated
+    val gradientBrush = remember(accentColor, surfaceElevated) {
         Brush.linearGradient(
             colors = listOf(
                 accentColor.copy(alpha = 0.85f),
                 accentColor.copy(alpha = 0.30f),
-                ArixuColors.SurfaceElevated,
+                surfaceElevated,
             ),
         )
     }
@@ -68,13 +70,15 @@ fun CoverArtwork(
 
     val platformContext = LocalPlatformContext.current
     val density = LocalDensity.current
-    val targetPx = remember(size, density) {
-        with(density) { size.toPx().roundToInt().coerceAtLeast(64) }
+    val dataSaverMode = LocalDataSaverMode.current
+    val targetPx = remember(size, density, dataSaverMode) {
+        val basePx = with(density) { size.toPx().roundToInt().coerceAtLeast(64) }
+        if (dataSaverMode) (basePx / 2).coerceAtLeast(48) else basePx
     }
     val validUrl = remember(coverUrl) {
         coverUrl?.trim()?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
     }
-    val imageRequest = remember(validUrl, targetPx, platformContext) {
+    val imageRequest = remember(validUrl, targetPx, platformContext, dataSaverMode) {
         validUrl?.let { url ->
             ImageRequest.Builder(platformContext)
                 .data(url)
@@ -83,7 +87,7 @@ fun CoverArtwork(
                 .diskCacheKey(url)
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .diskCachePolicy(CachePolicy.ENABLED)
-                .crossfade(true)
+                .crossfade(!dataSaverMode)
                 .build()
         }
     }

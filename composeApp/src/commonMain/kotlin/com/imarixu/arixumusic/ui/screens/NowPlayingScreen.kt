@@ -76,24 +76,29 @@ fun NowPlayingScreen(
     onSeekTo: (Long) -> Unit,
     onDismissError: () -> Unit,
     initialLyricsMode: Boolean = false,
+    showLoreNote: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val track = playbackMeta.currentTrack ?: return
     val accentColor = remember(era?.accentHex) { parseAccentHex(era?.accentHex) }
     var isLyricsMode by rememberSaveable { mutableStateOf(initialLyricsMode) }
+    val isDark = ArixuColors.IsDark
+    val bgBase = ArixuColors.Background
 
-    val backgroundBrush = remember(accentColor, isLyricsMode) {
+    val backgroundBrush = remember(accentColor, isLyricsMode, isDark, bgBase) {
         if (isLyricsMode) {
-            val topTint = lerp(Color(0xFF28272B), accentColor, 0.16f)
-            val bottomTint = lerp(Color(0xFF18181B), accentColor, 0.08f)
+            val topBase = if (isDark) Color(0xFF28272B) else Color(0xFFF3F4F9)
+            val bottomBase = if (isDark) Color(0xFF18181B) else Color(0xFFFFFFFF)
+            val topTint = lerp(topBase, accentColor, if (isDark) 0.16f else 0.12f)
+            val bottomTint = lerp(bottomBase, accentColor, if (isDark) 0.08f else 0.04f)
             Brush.verticalGradient(colors = listOf(topTint, bottomTint))
         } else {
-            val topTint = lerp(ArixuColors.Background, accentColor, 0.30f)
+            val topTint = lerp(bgBase, accentColor, if (isDark) 0.30f else 0.16f)
             Brush.verticalGradient(
                 colors = listOf(
                     topTint,
-                    ArixuColors.Background,
-                    ArixuColors.Background,
+                    bgBase,
+                    bgBase,
                 ),
             )
         }
@@ -136,6 +141,7 @@ fun NowPlayingScreen(
                         era = era,
                         accentColor = accentColor,
                         isPlaying = playbackMeta.isPlaying,
+                        showLoreNote = showLoreNote,
                         onCollapse = onCollapse,
                     )
                 }
@@ -161,7 +167,7 @@ fun NowPlayingScreen(
                     trackId = track.id,
                     fallbackDurationSec = track.durationSec,
                     progressStateFlow = progressStateFlow,
-                    activeColor = ArixuColors.AccentDefault,
+                    activeColor = ArixuColors.AccentActive,
                     onSeekTo = onSeekTo,
                 )
 
@@ -169,7 +175,7 @@ fun NowPlayingScreen(
                     playbackMeta = playbackMeta,
                     isFavorite = isFavorite,
                     isLyricsVisible = isLyricsMode,
-                    activeColor = ArixuColors.AccentDefault,
+                    activeColor = ArixuColors.AccentActive,
                     onToggleFavorite = onToggleFavorite,
                     onToggleShuffle = onToggleShuffle,
                     onPrevious = onPrevious,
@@ -189,6 +195,7 @@ private fun NormalPlayerBody(
     era: Era?,
     accentColor: Color,
     isPlaying: Boolean,
+    showLoreNote: Boolean,
     onCollapse: () -> Unit,
 ) {
     val scrollState = rememberScrollState()
@@ -209,7 +216,7 @@ private fun NormalPlayerBody(
                 Icon(
                     imageVector = ArixuIcons.ChevronDown,
                     contentDescription = "Minimizar reproductor",
-                    tint = Color.White,
+                    tint = ArixuColors.TextPrimary,
                     modifier = Modifier.size(28.dp),
                 )
             }
@@ -245,12 +252,14 @@ private fun NormalPlayerBody(
             accentColor = accentColor,
         )
 
-        track.loreNote?.takeIf { it.isNotBlank() }?.let { lore ->
-            LoreNoteCard(
-                loreNote = lore,
-                featuredIn = track.credits.featuredIn,
-                accentColor = accentColor,
-            )
+        if (showLoreNote) {
+            track.loreNote?.takeIf { it.isNotBlank() }?.let { lore ->
+                LoreNoteCard(
+                    loreNote = lore,
+                    featuredIn = track.credits.featuredIn,
+                    accentColor = accentColor,
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(6.dp))

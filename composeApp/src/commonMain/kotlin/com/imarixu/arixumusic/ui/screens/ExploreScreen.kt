@@ -141,7 +141,7 @@ fun ExploreScreen(
                     ArixuFilterChip(
                         label = "Todas las Eras",
                         selected = filterState.selectedEraId == null,
-                        accentColor = ArixuColors.AccentDefault,
+                        accentColor = ArixuColors.AccentActive,
                         onClick = { filterState.selectedEraId = null },
                     )
                 }
@@ -172,7 +172,7 @@ fun ExploreScreen(
                         ArixuFilterChip(
                             label = style,
                             selected = filterState.selectedStyle == style,
-                            accentColor = ArixuColors.AccentDefault,
+                            accentColor = ArixuColors.AccentActive,
                             onClick = { filterState.toggleStyle(style) },
                         )
                     }
@@ -201,7 +201,7 @@ fun ExploreScreen(
                         Text(
                             text = "Limpiar",
                             style = MaterialTheme.typography.labelLarge,
-                            color = ArixuColors.AccentDefault,
+                            color = ArixuColors.AccentActive,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .clickable(onClick = filterState::clear)
@@ -216,7 +216,7 @@ fun ExploreScreen(
                             .clip(FilterChipShape)
                             .clickable { onPlayTrackInContext(filteredTracks, 0) },
                         shape = FilterChipShape,
-                        color = ArixuColors.AccentDefault,
+                        color = ArixuColors.AccentActive,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -226,14 +226,14 @@ fun ExploreScreen(
                             Icon(
                                 imageVector = ArixuIcons.Play,
                                 contentDescription = "Reproducir resultados",
-                                tint = Color(0xFF07170C),
+                                tint = ArixuColors.OnAccentActive,
                                 modifier = Modifier.size(14.dp),
                             )
                             Text(
                                 text = "Reproducir",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF07170C),
+                                color = ArixuColors.OnAccentActive,
                             )
                         }
                     }
@@ -312,7 +312,7 @@ private fun ArixuFilterChip(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) Color(0xFF0A0A0F) else ArixuColors.TextPrimary,
+            color = if (selected) ArixuColors.OnAccentActive else ArixuColors.TextPrimary,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }

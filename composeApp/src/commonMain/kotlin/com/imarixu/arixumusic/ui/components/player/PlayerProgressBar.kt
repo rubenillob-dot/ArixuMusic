@@ -32,7 +32,7 @@ fun PlayerProgressBar(
     trackId: String,
     fallbackDurationSec: Int,
     progressStateFlow: StateFlow<PlaybackProgressState>,
-    activeColor: Color = ArixuColors.AccentDefault,
+    activeColor: Color = ArixuColors.AccentActive,
     onSeekTo: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -73,12 +73,12 @@ fun PlayerProgressBar(
             Text(
                 text = elapsedText,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.72f),
+                color = ArixuColors.TextSecondary,
             )
             Text(
                 text = totalText,
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.72f),
+                color = ArixuColors.TextSecondary,
             )
         }
 
@@ -96,7 +96,7 @@ fun PlayerProgressBar(
             colors = SliderDefaults.colors(
                 thumbColor = activeColor,
                 activeTrackColor = activeColor,
-                inactiveTrackColor = Color.White.copy(alpha = 0.28f),
+                inactiveTrackColor = ArixuColors.TextPrimary.copy(alpha = 0.22f),
             ),
         )
     }

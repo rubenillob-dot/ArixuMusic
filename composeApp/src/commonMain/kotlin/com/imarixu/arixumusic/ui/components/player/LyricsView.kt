@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.CoverArtwork
+import com.imarixu.arixumusic.ui.theme.ArixuColors
 
 @Immutable
 private sealed interface LyricsDisplayItem {
@@ -139,14 +140,14 @@ fun LyricsView(
                         fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
                     ),
-                    color = Color.White,
+                    color = ArixuColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = lyricists,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.78f),
+                    color = ArixuColors.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -156,7 +157,7 @@ fun LyricsView(
                 Icon(
                     imageVector = ArixuIcons.ChevronDown,
                     contentDescription = "Minimizar reproductor",
-                    tint = Color.White.copy(alpha = 0.85f),
+                    tint = ArixuColors.TextPrimary.copy(alpha = 0.85f),
                     modifier = Modifier.size(26.dp),
                 )
             }
@@ -207,7 +208,7 @@ fun LyricsView(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = (-0.2).sp,
                                 ),
-                                color = Color.White.copy(alpha = 0.95f),
+                                color = ArixuColors.TextPrimary.copy(alpha = 0.95f),
                             )
                         }
 
@@ -253,19 +254,19 @@ private fun EmptyLyricsState(
             Icon(
                 imageVector = ArixuIcons.MusicNote,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.45f),
+                tint = ArixuColors.TextMuted,
                 modifier = Modifier.size(44.dp),
             )
             Text(
                 text = "Aún no se ha añadido la letra para este temazo",
                 style = MaterialTheme.typography.titleLarge,
-                color = Color.White.copy(alpha = 0.92f),
+                color = ArixuColors.TextPrimary,
                 textAlign = TextAlign.Center,
             )
             Text(
                 text = "Cuando la comunidad la registre en el catálogo, aparecerá aquí lista para cantar.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.65f),
+                color = ArixuColors.TextSecondary,
                 textAlign = TextAlign.Center,
             )
             loreNote?.takeIf { it.isNotBlank() }?.let { lore ->
@@ -289,8 +290,8 @@ private fun DiscreetLoreNote(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = Color.Black.copy(alpha = 0.26f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+        color = ArixuColors.SurfaceElevated.copy(alpha = 0.78f),
+        border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -315,13 +316,13 @@ private fun DiscreetLoreNote(
             Text(
                 text = loreNote,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.88f),
+                color = ArixuColors.TextPrimary,
             )
             if (!featuredIn.isNullOrBlank()) {
                 Text(
                     text = "Apareció en: $featuredIn",
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.60f),
+                    color = ArixuColors.TextSecondary,
                 )
             }
         }

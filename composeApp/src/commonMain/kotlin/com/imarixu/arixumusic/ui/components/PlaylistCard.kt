@@ -52,12 +52,14 @@ fun FeaturedPlaylistCard(
     onToggleSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val heroBrush = remember(accentColor) {
+    val surfaceElevated = ArixuColors.SurfaceElevated
+    val surfaceColor = ArixuColors.Surface
+    val heroBrush = remember(accentColor, surfaceElevated, surfaceColor) {
         Brush.linearGradient(
             colors = listOf(
                 accentColor.copy(alpha = 0.28f),
-                ArixuColors.SurfaceElevated,
-                ArixuColors.Surface,
+                surfaceElevated,
+                surfaceColor,
             ),
         )
     }

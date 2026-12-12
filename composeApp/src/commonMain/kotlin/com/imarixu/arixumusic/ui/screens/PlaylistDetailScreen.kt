@@ -63,12 +63,14 @@ fun PlaylistDetailScreen(
     val totalMinutes = remember(playlistTracks) {
         (playlistTracks.sumOf { it.durationSec } / 60).coerceAtLeast(1)
     }
-    val topGradient = remember(accentColor) {
+    val bgColor = ArixuColors.Background
+    val isDark = ArixuColors.IsDark
+    val topGradient = remember(accentColor, bgColor, isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                accentColor.copy(alpha = 0.42f),
-                accentColor.copy(alpha = 0.14f),
-                ArixuColors.Background,
+                accentColor.copy(alpha = if (isDark) 0.42f else 0.24f),
+                accentColor.copy(alpha = if (isDark) 0.14f else 0.08f),
+                bgColor,
             ),
         )
     }
@@ -188,14 +190,14 @@ fun PlaylistDetailScreen(
                                     .clip(CircleShape)
                                     .clickable { onPlayTrackInContext(playlistTracks, 0) },
                                 shape = CircleShape,
-                                color = ArixuColors.AccentDefault,
+                                color = ArixuColors.AccentActive,
                                 shadowElevation = 6.dp,
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = ArixuIcons.Play,
                                         contentDescription = "Reproducir playlist",
-                                        tint = Color(0xFF07170C),
+                                        tint = ArixuColors.OnAccentActive,
                                         modifier = Modifier.size(28.dp),
                                     )
                                 }
