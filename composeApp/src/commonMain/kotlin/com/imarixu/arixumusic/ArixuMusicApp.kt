@@ -1,6 +1,8 @@
 package com.imarixu.arixumusic
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -40,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.setSingletonImageLoaderFactory
+import com.imarixu.arixumusic.core.PlatformBackHandler
 import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
 import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
@@ -331,6 +334,22 @@ fun ArixuMusicApp(
         { coroutineScope.launch { catalogRepository.loadDemoCatalog() } }
     }
 
+    // Botón/gesto "Atrás" del sistema: cierra capas internas sin salir de la app ni cortar el audio
+    val hasOverlayBackTarget = (isNowPlayingOpen && playbackMeta.hasActiveTrack) ||
+        isInfoOpen ||
+        isSettingsOpen ||
+        isRecentsOpen ||
+        openedPlaylist != null
+    PlatformBackHandler(enabled = hasOverlayBackTarget) {
+        when {
+            isNowPlayingOpen && playbackMeta.hasActiveTrack -> isNowPlayingOpen = false
+            isInfoOpen -> onCloseInfo()
+            isSettingsOpen -> isSettingsOpen = false
+            isRecentsOpen -> isRecentsOpen = false
+            openedPlaylist != null -> openedPlaylist = null
+        }
+    }
+
     ArixuTheme(
         themeMode = settingsState.themeMode,
         dataSaverMode = settingsState.dataSaverMode,
@@ -351,7 +370,17 @@ fun ArixuMusicApp(
                 containerColor = ArixuColors.Background,
                 bottomBar = {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        if (playbackMeta.hasActiveTrack) {
+                        AnimatedVisibility(
+                            visible = playbackMeta.hasActiveTrack,
+                            enter = slideInVertically(
+                                animationSpec = tween(260, easing = FastOutSlowInEasing),
+                                initialOffsetY = { it },
+                            ) + fadeIn(tween(200)),
+                            exit = slideOutVertically(
+                                animationSpec = tween(220, easing = FastOutSlowInEasing),
+                                targetOffsetY = { it },
+                            ) + fadeOut(tween(180)),
+                        ) {
                             MiniPlayerBar(
                                 playbackMeta = playbackMeta,
                                 progressStateFlow = playerManager.progressState,
@@ -531,8 +560,14 @@ fun ArixuMusicApp(
 
             AnimatedVisibility(
                 visible = isNowPlayingOpen && playbackMeta.hasActiveTrack,
-                enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(),
+                enter = slideInVertically(
+                    animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+                    initialOffsetY = { it },
+                ) + fadeIn(animationSpec = tween(durationMillis = 220)),
+                exit = slideOutVertically(
+                    animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                    targetOffsetY = { it },
+                ) + fadeOut(animationSpec = tween(durationMillis = 200)),
             ) {
                 val activeTrack = playbackMeta.currentTrack
                 if (activeTrack != null) {

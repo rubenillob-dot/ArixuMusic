@@ -93,6 +93,7 @@ fun LyricsView(
     accentColor: Color,
     isPlaying: Boolean,
     onCollapse: () -> Unit,
+    headerModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
     val lyricists = remember(track.credits.lyricists) {
@@ -114,7 +115,7 @@ fun LyricsView(
     ) {
         // Cabecera compacta arriba a la izquierda: portada + título + autores
         Row(
-            modifier = Modifier
+            modifier = headerModifier
                 .fillMaxWidth()
                 .padding(top = 4.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,

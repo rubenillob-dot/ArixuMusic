@@ -44,8 +44,12 @@ import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.player.LyricsView
 import com.imarixu.arixumusic.ui.components.player.PlayerBackdrop
 import com.imarixu.arixumusic.ui.components.player.PlayerControlBar
+import com.imarixu.arixumusic.ui.components.player.PlayerDragHandle
 import com.imarixu.arixumusic.ui.components.player.PlayerHeroRow
 import com.imarixu.arixumusic.ui.components.player.PlayerProgressBar
+import com.imarixu.arixumusic.ui.components.player.SwipeToDismissPlayerContainer
+import com.imarixu.arixumusic.ui.components.player.rememberSwipeToDismissPlayerState
+import com.imarixu.arixumusic.ui.components.player.verticalDismissDragGesture
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import com.imarixu.arixumusic.ui.theme.DarkArixuPalette
 import com.imarixu.arixumusic.ui.theme.LocalArixuPalette
@@ -85,106 +89,120 @@ fun NowPlayingScreen(
     val accentColor = remember(era?.accentHex) { parseAccentHex(era?.accentHex) }
     val appIsDark = ArixuColors.IsDark
     var isLyricsMode by rememberSaveable { mutableStateOf(initialLyricsMode) }
+    val dismissState = rememberSwipeToDismissPlayerState(onDismiss = onCollapse)
 
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val isWideLayout = maxWidth >= 600.dp
-        val isShortLandscape = maxHeight < 500.dp
-        val horizontalPadding = if (isWideLayout) 32.dp else 20.dp
+    SwipeToDismissPlayerContainer(
+        state = dismissState,
+        directDragEnabled = !isLyricsMode,
+        modifier = modifier,
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isWideLayout = maxWidth >= 600.dp
+            val isShortLandscape = maxHeight < 500.dp
+            val horizontalPadding = if (isWideLayout) 32.dp else 20.dp
 
-        // 1. Portada envolvente a pantalla completa con viñeta/degradado de alto contraste
-        PlayerBackdrop(
-            coverUrl = track.coverUrl,
-            accentColor = accentColor,
-            isLyricsMode = isLyricsMode,
-            appIsDarkTheme = appIsDark,
-        )
+            // 1. Portada envolvente a pantalla completa con viñeta/degradado de alto contraste
+            PlayerBackdrop(
+                coverUrl = track.coverUrl,
+                accentColor = accentColor,
+                isLyricsMode = isLyricsMode,
+                appIsDarkTheme = appIsDark,
+            )
 
-        // 2. Contenido sobre el fondo cinematográfico (alto contraste asegurado en tema oscuro y claro)
-        CompositionLocalProvider(LocalArixuPalette provides DarkArixuPalette) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding(),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Column(
+            // 2. Contenido sobre el fondo cinematográfico (alto contraste asegurado en tema oscuro y claro)
+            CompositionLocalProvider(LocalArixuPalette provides DarkArixuPalette) {
+                Box(
                     modifier = Modifier
-                        .widthIn(max = 980.dp)
                         .fillMaxSize()
-                        .padding(
-                            horizontal = horizontalPadding,
-                            vertical = if (isShortLandscape) 8.dp else 14.dp,
-                        ),
-                    verticalArrangement = Arrangement.SpaceBetween,
+                        .statusBarsPadding()
+                        .navigationBarsPadding(),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    Crossfade(
-                        targetState = isLyricsMode,
-                        animationSpec = tween(durationMillis = 220),
-                        label = "NowPlayingBackdropCrossfade",
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                    ) { lyricsOpen ->
-                        if (lyricsOpen) {
-                            LyricsView(
-                                track = track,
-                                accentColor = accentColor,
-                                isPlaying = playbackMeta.isPlaying,
-                                onCollapse = onCollapse,
-                            )
-                        } else {
-                            PanoramicPlayerBody(
-                                track = track,
-                                era = era,
-                                accentColor = accentColor,
-                                isPlaying = playbackMeta.isPlaying,
-                                isWideLayout = isWideLayout,
-                                isShortLandscape = isShortLandscape,
-                                showLoreNote = showLoreNote,
-                                onCollapse = onCollapse,
-                            )
-                        }
-                    }
-
-                    playbackMeta.errorMessage?.let { errorMsg ->
-                        Spacer(modifier = Modifier.height(6.dp))
-                        PlayerErrorBanner(
-                            message = errorMsg,
-                            onDismiss = onDismissError,
-                        )
-                    }
-
                     Column(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .widthIn(max = 980.dp)
+                            .fillMaxSize()
                             .padding(
-                                top = if (isShortLandscape) 4.dp else 10.dp,
-                                bottom = if (isShortLandscape) 2.dp else 6.dp,
+                                horizontal = horizontalPadding,
+                                vertical = if (isShortLandscape) 4.dp else 8.dp,
                             ),
-                        verticalArrangement = Arrangement.spacedBy(if (isShortLandscape) 4.dp else 8.dp),
+                        verticalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        PlayerProgressBar(
-                            trackId = track.id,
-                            fallbackDurationSec = track.durationSec,
-                            progressStateFlow = progressStateFlow,
-                            activeColor = ArixuColors.AccentActive,
-                            onSeekTo = onSeekTo,
-                        )
+                        // Asa visual superior arrastrable en ambos modos (normal y letras)
+                        PlayerDragHandle(state = dismissState)
 
-                        PlayerControlBar(
-                            playbackMeta = playbackMeta,
-                            isFavorite = isFavorite,
-                            isLyricsVisible = isLyricsMode,
-                            activeColor = ArixuColors.AccentActive,
-                            onToggleFavorite = onToggleFavorite,
-                            onToggleShuffle = onToggleShuffle,
-                            onPrevious = onPrevious,
-                            onTogglePlayPause = onTogglePlayPause,
-                            onNext = onNext,
-                            onCycleRepeatMode = onCycleRepeatMode,
-                            onToggleLyrics = { isLyricsMode = !isLyricsMode },
-                        )
+                        Crossfade(
+                            targetState = isLyricsMode,
+                            animationSpec = tween(durationMillis = 220),
+                            label = "NowPlayingBackdropCrossfade",
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                        ) { lyricsOpen ->
+                            if (lyricsOpen) {
+                                LyricsView(
+                                    track = track,
+                                    accentColor = accentColor,
+                                    isPlaying = playbackMeta.isPlaying,
+                                    onCollapse = onCollapse,
+                                    headerModifier = Modifier.verticalDismissDragGesture(
+                                        state = dismissState,
+                                        enabled = true,
+                                    ),
+                                )
+                            } else {
+                                PanoramicPlayerBody(
+                                    track = track,
+                                    era = era,
+                                    accentColor = accentColor,
+                                    isPlaying = playbackMeta.isPlaying,
+                                    isWideLayout = isWideLayout,
+                                    isShortLandscape = isShortLandscape,
+                                    showLoreNote = showLoreNote,
+                                    onCollapse = onCollapse,
+                                )
+                            }
+                        }
+
+                        playbackMeta.errorMessage?.let { errorMsg ->
+                            Spacer(modifier = Modifier.height(6.dp))
+                            PlayerErrorBanner(
+                                message = errorMsg,
+                                onDismiss = onDismissError,
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    top = if (isShortLandscape) 4.dp else 10.dp,
+                                    bottom = if (isShortLandscape) 2.dp else 6.dp,
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(if (isShortLandscape) 4.dp else 8.dp),
+                        ) {
+                            PlayerProgressBar(
+                                trackId = track.id,
+                                fallbackDurationSec = track.durationSec,
+                                progressStateFlow = progressStateFlow,
+                                activeColor = ArixuColors.AccentActive,
+                                onSeekTo = onSeekTo,
+                            )
+
+                            PlayerControlBar(
+                                playbackMeta = playbackMeta,
+                                isFavorite = isFavorite,
+                                isLyricsVisible = isLyricsMode,
+                                activeColor = ArixuColors.AccentActive,
+                                onToggleFavorite = onToggleFavorite,
+                                onToggleShuffle = onToggleShuffle,
+                                onPrevious = onPrevious,
+                                onTogglePlayPause = onTogglePlayPause,
+                                onNext = onNext,
+                                onCycleRepeatMode = onCycleRepeatMode,
+                                onToggleLyrics = { isLyricsMode = !isLyricsMode },
+                            )
+                        }
                     }
                 }
             }
