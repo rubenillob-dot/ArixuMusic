@@ -232,6 +232,86 @@ fun NowPlayingScreenPreview() {
 }
 
 @Preview(
+    name = "NowPlayingScreen — Modo LYRICS inmersivo",
+    showBackground = true,
+    backgroundColor = 0xFF18181B,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun NowPlayingLyricsModePreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val activeTrack = catalogUi.catalog.tracks.first()
+    val era = catalogUi.erasById[activeTrack.eraId]
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 19_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme {
+        NowPlayingScreen(
+            playbackMeta = PlaybackMetaState(
+                currentTrack = activeTrack,
+                isPlaying = true,
+                repeatMode = RepeatMode.OFF,
+                shuffleEnabled = false,
+            ),
+            progressStateFlow = progressFlow,
+            era = era,
+            isFavorite = true,
+            initialLyricsMode = true,
+            onCollapse = {},
+            onToggleFavorite = {},
+            onTogglePlayPause = {},
+            onNext = {},
+            onPrevious = {},
+            onToggleShuffle = {},
+            onCycleRepeatMode = {},
+            onSeekTo = {},
+            onDismissError = {},
+        )
+    }
+}
+
+@Preview(
+    name = "NowPlayingScreen — LYRICS sin letra + lore",
+    showBackground = true,
+    backgroundColor = 0xFF18181B,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun NowPlayingLyricsEmptyPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val activeTrack = catalogUi.catalog.tracks.first().copy(lyrics = null)
+    val era = catalogUi.erasById[activeTrack.eraId]
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 12_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme {
+        NowPlayingScreen(
+            playbackMeta = PlaybackMetaState(
+                currentTrack = activeTrack,
+                isPlaying = false,
+            ),
+            progressStateFlow = progressFlow,
+            era = era,
+            isFavorite = false,
+            initialLyricsMode = true,
+            onCollapse = {},
+            onToggleFavorite = {},
+            onTogglePlayPause = {},
+            onNext = {},
+            onPrevious = {},
+            onToggleShuffle = {},
+            onCycleRepeatMode = {},
+            onSeekTo = {},
+            onDismissError = {},
+        )
+    }
+}
+
+@Preview(
     name = "MiniPlayerBar + BottomNavBar",
     showBackground = true,
     backgroundColor = 0xFF121212,

@@ -1,0 +1,329 @@
+package com.imarixu.arixumusic.ui.components.player
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.imarixu.arixumusic.domain.model.Track
+import com.imarixu.arixumusic.ui.components.ArixuIcons
+import com.imarixu.arixumusic.ui.components.CoverArtwork
+
+@Immutable
+private sealed interface LyricsDisplayItem {
+    data class SectionTag(val label: String) : LyricsDisplayItem
+    data class LyricLine(val text: String) : LyricsDisplayItem
+    data object StanzaBreak : LyricsDisplayItem
+}
+
+private fun parseLyricsItems(rawLyrics: String?): List<LyricsDisplayItem> {
+    if (rawLyrics.isNullOrBlank()) return emptyList()
+    val lines = rawLyrics
+        .replace("\r\n", "\n")
+        .replace('\r', '\n')
+        .lines()
+
+    val result = mutableListOf<LyricsDisplayItem>()
+    var previousWasBreak = true
+
+    for (rawLine in lines) {
+        val trimmed = rawLine.trim()
+        if (trimmed.isEmpty()) {
+            if (!previousWasBreak) {
+                result += LyricsDisplayItem.StanzaBreak
+                previousWasBreak = true
+            }
+            continue
+        }
+        previousWasBreak = false
+
+        val isBracketTag = (trimmed.startsWith("[") && trimmed.endsWith("]") && trimmed.length <= 36) ||
+            (trimmed.startsWith("(") && trimmed.endsWith(")") && trimmed.length <= 28 &&
+                !trimmed.contains("?"))
+        if (isBracketTag) {
+            result += LyricsDisplayItem.SectionTag(
+                label = trimmed.trim('[', ']', '(', ')').uppercase(),
+            )
+        } else {
+            result += LyricsDisplayItem.LyricLine(trimmed)
+        }
+    }
+    return result
+}
+
+/**
+ * Vista inmersiva de letras inspirada en reproductores modernos en modo oscuro:
+ * - Cabecera compacta arriba a la izquierda con miniatura de portada, título en negrita y autores.
+ * - Cuerpo central desplazable (`LazyColumn`) con líneas grandes de alto contraste listas para cantar.
+ * - Estado vacío elegante si la pista no tiene letra, mostrando `loreNote` si está disponible.
+ */
+@Composable
+fun LyricsView(
+    track: Track,
+    accentColor: Color,
+    isPlaying: Boolean,
+    onCollapse: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val lyricists = remember(track.credits.lyricists) {
+        track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
+    }
+    val parsedItems = remember(track.id, track.lyrics) {
+        parseLyricsItems(track.lyrics)
+    }
+    val listState = rememberLazyListState()
+
+    // Al cambiar de canción, devuelve el scroll al inicio de la letra sin interrumpir la reproducción
+    LaunchedEffect(track.id) {
+        listState.scrollToItem(0)
+    }
+
+    Column(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // Cabecera compacta arriba a la izquierda: portada + título + autores
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CoverArtwork(
+                title = track.title,
+                coverUrl = track.coverUrl,
+                accentColor = accentColor,
+                size = 48.dp,
+                cornerRadius = 8.dp,
+                isPlayingIndicator = isPlaying,
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = track.title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp,
+                    ),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = lyricists,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.78f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            IconButton(onClick = onCollapse) {
+                Icon(
+                    imageVector = ArixuIcons.ChevronDown,
+                    contentDescription = "Minimizar reproductor",
+                    tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+        }
+
+        // Cuerpo central con la letra desplazable o estado vacío limpio
+        if (parsedItems.isEmpty()) {
+            EmptyLyricsState(
+                loreNote = track.loreNote,
+                featuredIn = track.credits.featuredIn,
+                accentColor = accentColor,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+            )
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp, start = 4.dp, end = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                itemsIndexed(
+                    items = parsedItems,
+                    key = { index, _ -> "${track.id}-lyric-$index" },
+                ) { _, item ->
+                    when (item) {
+                        is LyricsDisplayItem.SectionTag -> {
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.2.sp,
+                                ),
+                                color = accentColor.copy(alpha = 0.92f),
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
+
+                        is LyricsDisplayItem.LyricLine -> {
+                            Text(
+                                text = item.text,
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    fontSize = 22.sp,
+                                    lineHeight = 31.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = (-0.2).sp,
+                                ),
+                                color = Color.White.copy(alpha = 0.95f),
+                            )
+                        }
+
+                        LyricsDisplayItem.StanzaBreak -> {
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                    }
+                }
+
+                track.loreNote?.takeIf { it.isNotBlank() }?.let { lore ->
+                    item(key = "${track.id}-lyrics-lore-footer") {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        DiscreetLoreNote(
+                            loreNote = lore,
+                            featuredIn = track.credits.featuredIn,
+                            accentColor = accentColor,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyLyricsState(
+    loreNote: String?,
+    featuredIn: String?,
+    accentColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Icon(
+                imageVector = ArixuIcons.MusicNote,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.45f),
+                modifier = Modifier.size(44.dp),
+            )
+            Text(
+                text = "Aún no se ha añadido la letra para este temazo",
+                style = MaterialTheme.typography.titleLarge,
+                color = Color.White.copy(alpha = 0.92f),
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = "Cuando la comunidad la registre en el catálogo, aparecerá aquí lista para cantar.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.65f),
+                textAlign = TextAlign.Center,
+            )
+            loreNote?.takeIf { it.isNotBlank() }?.let { lore ->
+                Spacer(modifier = Modifier.height(4.dp))
+                DiscreetLoreNote(
+                    loreNote = lore,
+                    featuredIn = featuredIn,
+                    accentColor = accentColor,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiscreetLoreNote(
+    loreNote: String,
+    featuredIn: String?,
+    accentColor: Color,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = Color.Black.copy(alpha = 0.26f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = ArixuIcons.Sparkles,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = "LORE DEL DIRECTO",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = accentColor,
+                )
+            }
+            Text(
+                text = loreNote,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.88f),
+            )
+            if (!featuredIn.isNullOrBlank()) {
+                Text(
+                    text = "Apareció en: $featuredIn",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.60f),
+                )
+            }
+        }
+    }
+}
