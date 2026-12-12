@@ -20,6 +20,7 @@ import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 import com.imarixu.arixumusic.ui.components.BottomNavBar
 import com.imarixu.arixumusic.ui.components.MiniPlayerBar
 import com.imarixu.arixumusic.ui.navigation.MainTab
+import com.imarixu.arixumusic.ui.screens.AboutImArixuScreen
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
 import com.imarixu.arixumusic.ui.screens.HomeScreen
 import com.imarixu.arixumusic.ui.screens.InfoScreen
@@ -80,6 +81,7 @@ fun HomeScreenPreview() {
                 onOpenExplore = {},
                 onToggleTheme = {},
                 onOpenRecents = {},
+                onOpenAboutImArixu = {},
                 onOpenSettings = {},
                 onOpenInfo = {},
                 onRefreshCatalog = {},
@@ -142,6 +144,7 @@ fun HomeScreenLightPreview() {
                 onOpenExplore = {},
                 onToggleTheme = {},
                 onOpenRecents = {},
+                onOpenAboutImArixu = {},
                 onOpenSettings = {},
                 onOpenInfo = {},
                 onRefreshCatalog = {},
@@ -600,6 +603,40 @@ fun InfoScreenLightPreview() {
             totalTracksCount = 30,
             totalPlaylistsCount = 4,
             onBack = {},
+        )
+    }
+}
+
+@Preview(
+    name = "AboutImArixuScreen — Twitch Oscuro",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun AboutImArixuScreenDarkPreview() {
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
+        AboutImArixuScreen(
+            onBack = {},
+            onOpenLegalInfo = {},
+        )
+    }
+}
+
+@Preview(
+    name = "AboutImArixuScreen — Twitch Claro",
+    showBackground = true,
+    backgroundColor = 0xFFF4F5F9,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun AboutImArixuScreenLightPreview() {
+    ArixuTheme(themeMode = ThemeModeOption.LIGHT) {
+        AboutImArixuScreen(
+            onBack = {},
+            onOpenLegalInfo = {},
         )
     }
 }

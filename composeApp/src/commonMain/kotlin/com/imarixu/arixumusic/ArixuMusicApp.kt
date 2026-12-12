@@ -55,6 +55,7 @@ import com.imarixu.arixumusic.ui.components.BottomNavBar
 import com.imarixu.arixumusic.ui.components.MiniPlayerBar
 import com.imarixu.arixumusic.ui.components.createArixuImageLoader
 import com.imarixu.arixumusic.ui.navigation.MainTab
+import com.imarixu.arixumusic.ui.screens.AboutImArixuScreen
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
 import com.imarixu.arixumusic.ui.screens.HomeScreen
 import com.imarixu.arixumusic.ui.screens.InfoScreen
@@ -106,6 +107,7 @@ fun ArixuMusicApp(
     var isNowPlayingOpen by remember { mutableStateOf(false) }
     var isSettingsOpen by remember { mutableStateOf(false) }
     var isRecentsOpen by remember { mutableStateOf(false) }
+    var isAboutImArixuOpen by remember { mutableStateOf(false) }
     var isInfoOpen by remember { mutableStateOf(false) }
     var returnToSettingsAfterInfo by remember { mutableStateOf(false) }
 
@@ -188,6 +190,7 @@ fun ArixuMusicApp(
             libraryManager.recordVisitedPlaylist(playlist.id)
             isSettingsOpen = false
             isRecentsOpen = false
+            isAboutImArixuOpen = false
             isInfoOpen = false
             openedPlaylist = playlist
         }
@@ -204,6 +207,7 @@ fun ArixuMusicApp(
             openedPlaylist = null
             isSettingsOpen = false
             isRecentsOpen = false
+            isAboutImArixuOpen = false
             isInfoOpen = false
         }
     }
@@ -214,6 +218,7 @@ fun ArixuMusicApp(
             openedPlaylist = null
             isSettingsOpen = false
             isRecentsOpen = false
+            isAboutImArixuOpen = false
             isInfoOpen = false
         }
     }
@@ -225,6 +230,7 @@ fun ArixuMusicApp(
             openedPlaylist = null
             isSettingsOpen = false
             isRecentsOpen = false
+            isAboutImArixuOpen = false
             isInfoOpen = false
         }
     }
@@ -234,6 +240,7 @@ fun ArixuMusicApp(
             openedPlaylist = null
             isSettingsOpen = false
             isRecentsOpen = false
+            isAboutImArixuOpen = false
             isInfoOpen = false
         }
     }
@@ -241,6 +248,7 @@ fun ArixuMusicApp(
         {
             openedPlaylist = null
             isRecentsOpen = false
+            isAboutImArixuOpen = false
             isInfoOpen = false
             isSettingsOpen = true
         }
@@ -249,8 +257,18 @@ fun ArixuMusicApp(
         {
             openedPlaylist = null
             isSettingsOpen = false
+            isAboutImArixuOpen = false
             isInfoOpen = false
             isRecentsOpen = true
+        }
+    }
+    val onOpenAboutImArixu = remember<() -> Unit> {
+        {
+            openedPlaylist = null
+            isSettingsOpen = false
+            isRecentsOpen = false
+            isInfoOpen = false
+            isAboutImArixuOpen = true
         }
     }
     val onOpenInfoFromHome = remember<() -> Unit> {
@@ -258,6 +276,7 @@ fun ArixuMusicApp(
             openedPlaylist = null
             isRecentsOpen = false
             isSettingsOpen = false
+            isAboutImArixuOpen = false
             returnToSettingsAfterInfo = false
             isInfoOpen = true
         }
@@ -267,6 +286,7 @@ fun ArixuMusicApp(
             openedPlaylist = null
             isRecentsOpen = false
             isSettingsOpen = false
+            isAboutImArixuOpen = false
             returnToSettingsAfterInfo = true
             isInfoOpen = true
         }
@@ -337,6 +357,7 @@ fun ArixuMusicApp(
     // Botón/gesto "Atrás" del sistema: cierra capas internas sin salir de la app ni cortar el audio
     val hasOverlayBackTarget = (isNowPlayingOpen && playbackMeta.hasActiveTrack) ||
         isInfoOpen ||
+        isAboutImArixuOpen ||
         isSettingsOpen ||
         isRecentsOpen ||
         openedPlaylist != null
@@ -344,6 +365,7 @@ fun ArixuMusicApp(
         when {
             isNowPlayingOpen && playbackMeta.hasActiveTrack -> isNowPlayingOpen = false
             isInfoOpen -> onCloseInfo()
+            isAboutImArixuOpen -> isAboutImArixuOpen = false
             isSettingsOpen -> isSettingsOpen = false
             isRecentsOpen -> isRecentsOpen = false
             openedPlaylist != null -> openedPlaylist = null
@@ -441,6 +463,14 @@ fun ArixuMusicApp(
                                     )
                                 }
 
+                                isAboutImArixuOpen -> {
+                                    AboutImArixuScreen(
+                                        onBack = { isAboutImArixuOpen = false },
+                                        onOpenLegalInfo = onOpenInfoFromHome,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+
                                 isSettingsOpen -> {
                                     SettingsScreen(
                                         settings = settingsState,
@@ -517,6 +547,7 @@ fun ArixuMusicApp(
                                             onOpenExplore = onOpenExploreFromHome,
                                             onToggleTheme = onToggleTheme,
                                             onOpenRecents = onOpenRecents,
+                                            onOpenAboutImArixu = onOpenAboutImArixu,
                                             onOpenSettings = onOpenSettings,
                                             onOpenInfo = onOpenInfoFromHome,
                                             onRefreshCatalog = onRetryCatalog,

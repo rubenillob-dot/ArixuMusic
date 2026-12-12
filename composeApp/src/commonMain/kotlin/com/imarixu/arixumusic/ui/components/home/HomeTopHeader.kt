@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.ui.components.ArixuIcons
+import com.imarixu.arixumusic.ui.components.about.TwitchPurple
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
 /**
@@ -41,6 +42,7 @@ fun HomeTopHeader(
     recentsCount: Int,
     onToggleTheme: () -> Unit,
     onOpenRecents: () -> Unit,
+    onOpenAboutImArixu: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenInfo: () -> Unit,
     onRefreshCatalog: () -> Unit,
@@ -150,6 +152,28 @@ fun HomeTopHeader(
                         onClick = {
                             menuExpanded = false
                             onToggleTheme()
+                        },
+                    )
+
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "Acerca de",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = ArixuColors.TextPrimary,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = ArixuIcons.Sparkles,
+                                contentDescription = null,
+                                tint = TwitchPurple,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenAboutImArixu()
                         },
                     )
 
