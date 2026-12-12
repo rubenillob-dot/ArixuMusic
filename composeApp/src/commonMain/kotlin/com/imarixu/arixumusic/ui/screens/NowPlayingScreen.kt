@@ -3,9 +3,9 @@ package com.imarixu.arixumusic.ui.screens
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,15 +17,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,32 +33,34 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.domain.model.Era
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
 import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.components.ArixuIcons
-import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.components.player.LyricsView
+import com.imarixu.arixumusic.ui.components.player.PlayerBackdrop
 import com.imarixu.arixumusic.ui.components.player.PlayerControlBar
+import com.imarixu.arixumusic.ui.components.player.PlayerHeroRow
 import com.imarixu.arixumusic.ui.components.player.PlayerProgressBar
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+import com.imarixu.arixumusic.ui.theme.DarkArixuPalette
+import com.imarixu.arixumusic.ui.theme.LocalArixuPalette
 import com.imarixu.arixumusic.ui.theme.parseAccentHex
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Pantalla completa del reproductor de ArixuMusic con alternancia fluida entre:
- * - **Modo reproductor normal:** carátula grande, créditos comunitarios y ficha de lore (`loreNote`).
- * - **Modo letra inmersiva (`LyricsView`):** cabecera compacta + letra en tipografía grande lista para cantar.
- *
- * Ambos modos comparten el dock inferior fijo (`PlayerProgressBar` + `PlayerControlBar` con botón `LYRICS`)
- * para que la reproducción y los controles se mantengan siempre accesibles y sin cortes.
+ * Vista panorámica e inmersiva de reproducción de ArixuMusic:
+ * - **Fondo envolvente:** portada del temazo a pantalla completa (`PlayerBackdrop`) con viñeta
+ *   y degradado oscuro sutilmente tintado según `Era.accentHex`.
+ * - **Bloque principal inferior-medio (`PlayerHeroRow`):** carátula cuadrada redondeada a la izquierda
+ *   y título grande en negrita + autores/créditos (y `loreNote` compacto) a la derecha.
+ * - **Alternancia fluida con `LYRICS`:** cambia a `LyricsView` manteniendo el fondo y el dock inferior fijo
+ *   (`PlayerProgressBar` + `PlayerControlBar`) sin interrumpir la reproducción.
+ * - **Responsive:** se adapta automáticamente a pantallas móviles verticales y a vistas apaisadas/escritorio.
  */
 @Composable
 fun NowPlayingScreen(
@@ -81,188 +83,178 @@ fun NowPlayingScreen(
 ) {
     val track = playbackMeta.currentTrack ?: return
     val accentColor = remember(era?.accentHex) { parseAccentHex(era?.accentHex) }
+    val appIsDark = ArixuColors.IsDark
     var isLyricsMode by rememberSaveable { mutableStateOf(initialLyricsMode) }
-    val isDark = ArixuColors.IsDark
-    val bgBase = ArixuColors.Background
 
-    val backgroundBrush = remember(accentColor, isLyricsMode, isDark, bgBase) {
-        if (isLyricsMode) {
-            val topBase = if (isDark) Color(0xFF28272B) else Color(0xFFF3F4F9)
-            val bottomBase = if (isDark) Color(0xFF18181B) else Color(0xFFFFFFFF)
-            val topTint = lerp(topBase, accentColor, if (isDark) 0.16f else 0.12f)
-            val bottomTint = lerp(bottomBase, accentColor, if (isDark) 0.08f else 0.04f)
-            Brush.verticalGradient(colors = listOf(topTint, bottomTint))
-        } else {
-            val topTint = lerp(bgBase, accentColor, if (isDark) 0.30f else 0.16f)
-            Brush.verticalGradient(
-                colors = listOf(
-                    topTint,
-                    bgBase,
-                    bgBase,
-                ),
-            )
-        }
-    }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isWideLayout = maxWidth >= 600.dp
+        val isShortLandscape = maxHeight < 500.dp
+        val horizontalPadding = if (isWideLayout) 32.dp else 20.dp
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(brush = backgroundBrush)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 760.dp)
-                .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            // Cuerpo superior: alterna limpiamente entre reproductor normal y vista inmersiva de letras
-            Crossfade(
-                targetState = isLyricsMode,
-                animationSpec = tween(durationMillis = 220),
-                label = "NowPlayingModeCrossfade",
+        // 1. Portada envolvente a pantalla completa con viñeta/degradado de alto contraste
+        PlayerBackdrop(
+            coverUrl = track.coverUrl,
+            accentColor = accentColor,
+            isLyricsMode = isLyricsMode,
+            appIsDarkTheme = appIsDark,
+        )
+
+        // 2. Contenido sobre el fondo cinematográfico (alto contraste asegurado en tema oscuro y claro)
+        CompositionLocalProvider(LocalArixuPalette provides DarkArixuPalette) {
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-            ) { lyricsOpen ->
-                if (lyricsOpen) {
-                    LyricsView(
-                        track = track,
-                        accentColor = accentColor,
-                        isPlaying = playbackMeta.isPlaying,
-                        onCollapse = onCollapse,
-                    )
-                } else {
-                    NormalPlayerBody(
-                        track = track,
-                        era = era,
-                        accentColor = accentColor,
-                        isPlaying = playbackMeta.isPlaying,
-                        showLoreNote = showLoreNote,
-                        onCollapse = onCollapse,
-                    )
-                }
-            }
-
-            // Banner de error discreto si la pista actual tuvo algún fallo de red/decodificación
-            playbackMeta.errorMessage?.let { errorMsg ->
-                Spacer(modifier = Modifier.height(6.dp))
-                PlayerErrorBanner(
-                    message = errorMsg,
-                    onDismiss = onDismissError,
-                )
-            }
-
-            // Dock inferior fijo compartido por ambos modos: barra de progreso + controles + botón LYRICS
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp, bottom = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding(),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                PlayerProgressBar(
-                    trackId = track.id,
-                    fallbackDurationSec = track.durationSec,
-                    progressStateFlow = progressStateFlow,
-                    activeColor = ArixuColors.AccentActive,
-                    onSeekTo = onSeekTo,
-                )
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 980.dp)
+                        .fillMaxSize()
+                        .padding(
+                            horizontal = horizontalPadding,
+                            vertical = if (isShortLandscape) 8.dp else 14.dp,
+                        ),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Crossfade(
+                        targetState = isLyricsMode,
+                        animationSpec = tween(durationMillis = 220),
+                        label = "NowPlayingBackdropCrossfade",
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    ) { lyricsOpen ->
+                        if (lyricsOpen) {
+                            LyricsView(
+                                track = track,
+                                accentColor = accentColor,
+                                isPlaying = playbackMeta.isPlaying,
+                                onCollapse = onCollapse,
+                            )
+                        } else {
+                            PanoramicPlayerBody(
+                                track = track,
+                                era = era,
+                                accentColor = accentColor,
+                                isPlaying = playbackMeta.isPlaying,
+                                isWideLayout = isWideLayout,
+                                isShortLandscape = isShortLandscape,
+                                showLoreNote = showLoreNote,
+                                onCollapse = onCollapse,
+                            )
+                        }
+                    }
 
-                PlayerControlBar(
-                    playbackMeta = playbackMeta,
-                    isFavorite = isFavorite,
-                    isLyricsVisible = isLyricsMode,
-                    activeColor = ArixuColors.AccentActive,
-                    onToggleFavorite = onToggleFavorite,
-                    onToggleShuffle = onToggleShuffle,
-                    onPrevious = onPrevious,
-                    onTogglePlayPause = onTogglePlayPause,
-                    onNext = onNext,
-                    onCycleRepeatMode = onCycleRepeatMode,
-                    onToggleLyrics = { isLyricsMode = !isLyricsMode },
-                )
+                    playbackMeta.errorMessage?.let { errorMsg ->
+                        Spacer(modifier = Modifier.height(6.dp))
+                        PlayerErrorBanner(
+                            message = errorMsg,
+                            onDismiss = onDismissError,
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                top = if (isShortLandscape) 4.dp else 10.dp,
+                                bottom = if (isShortLandscape) 2.dp else 6.dp,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(if (isShortLandscape) 4.dp else 8.dp),
+                    ) {
+                        PlayerProgressBar(
+                            trackId = track.id,
+                            fallbackDurationSec = track.durationSec,
+                            progressStateFlow = progressStateFlow,
+                            activeColor = ArixuColors.AccentActive,
+                            onSeekTo = onSeekTo,
+                        )
+
+                        PlayerControlBar(
+                            playbackMeta = playbackMeta,
+                            isFavorite = isFavorite,
+                            isLyricsVisible = isLyricsMode,
+                            activeColor = ArixuColors.AccentActive,
+                            onToggleFavorite = onToggleFavorite,
+                            onToggleShuffle = onToggleShuffle,
+                            onPrevious = onPrevious,
+                            onTogglePlayPause = onTogglePlayPause,
+                            onNext = onNext,
+                            onCycleRepeatMode = onCycleRepeatMode,
+                            onToggleLyrics = { isLyricsMode = !isLyricsMode },
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun NormalPlayerBody(
+private fun PanoramicPlayerBody(
     track: Track,
     era: Era?,
     accentColor: Color,
     isPlaying: Boolean,
+    isWideLayout: Boolean,
+    isShortLandscape: Boolean,
     showLoreNote: Boolean,
     onCollapse: () -> Unit,
 ) {
-    val scrollState = rememberScrollState()
-
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
+        // Barra superior discreta sobre la portada envolvente
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onCollapse) {
-                Icon(
-                    imageVector = ArixuIcons.ChevronDown,
-                    contentDescription = "Minimizar reproductor",
-                    tint = ArixuColors.TextPrimary,
-                    modifier = Modifier.size(28.dp),
-                )
+            Surface(
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.34f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                modifier = Modifier.size(40.dp),
+            ) {
+                IconButton(onClick = onCollapse) {
+                    Icon(
+                        imageVector = ArixuIcons.ChevronDown,
+                        contentDescription = "Minimizar reproductor",
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
 
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = Color.Black.copy(alpha = 0.36f),
+                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+            ) {
                 Text(
-                    text = "REPRODUCIENDO",
+                    text = era?.name?.uppercase() ?: "ARIXUMUSIC",
                     style = MaterialTheme.typography.labelSmall,
-                    color = ArixuColors.TextSecondary,
-                )
-                Text(
-                    text = era?.name ?: "ArixuMusic",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = accentColor,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White.copy(alpha = 0.92f),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
 
-            // Espaciador simétrico para centrar el título de la Era
-            Spacer(modifier = Modifier.size(48.dp))
+            Spacer(modifier = Modifier.size(40.dp))
         }
 
-        CoverArtwork(
-            title = track.title,
-            coverUrl = track.coverUrl,
-            accentColor = accentColor,
-            size = 256.dp,
-            cornerRadius = 18.dp,
-            isPlayingIndicator = isPlaying,
-        )
-
-        TrackMetadataHeader(
+        // Zona inferior-media: carátula cuadrada a la izquierda + título grande y créditos a la derecha
+        PlayerHeroRow(
             track = track,
             accentColor = accentColor,
+            isPlaying = isPlaying,
+            isWideLayout = isWideLayout,
+            showLoreNote = showLoreNote && !isShortLandscape,
+            modifier = Modifier.padding(bottom = if (isShortLandscape) 4.dp else 10.dp),
         )
-
-        if (showLoreNote) {
-            track.loreNote?.takeIf { it.isNotBlank() }?.let { lore ->
-                LoreNoteCard(
-                    loreNote = lore,
-                    featuredIn = track.credits.featuredIn,
-                    accentColor = accentColor,
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
     }
 }
 
@@ -274,7 +266,7 @@ private fun PlayerErrorBanner(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = ArixuColors.Error.copy(alpha = 0.16f),
+        color = ArixuColors.Error.copy(alpha = 0.22f),
         border = BorderStroke(1.dp, ArixuColors.Error.copy(alpha = 0.55f)),
     ) {
         Row(
@@ -287,7 +279,7 @@ private fun PlayerErrorBanner(
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = ArixuColors.TextPrimary,
+                color = Color.White,
                 modifier = Modifier.weight(1f),
             )
             IconButton(
@@ -299,109 +291,6 @@ private fun PlayerErrorBanner(
                     contentDescription = "Descartar error",
                     tint = ArixuColors.Error,
                     modifier = Modifier.size(16.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TrackMetadataHeader(
-    track: Track,
-    accentColor: Color,
-) {
-    val lyricists = remember(track.credits.lyricists) {
-        track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
-    }
-    val producers = remember(track.credits.producersOrTools) {
-        track.credits.producersOrTools.joinToString(" · ")
-    }
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            text = track.title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = ArixuColors.TextPrimary,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = lyricists,
-            style = MaterialTheme.typography.bodyLarge,
-            color = ArixuColors.TextSecondary,
-            textAlign = TextAlign.Center,
-        )
-        if (producers.isNotBlank()) {
-            Text(
-                text = "Producción / herramientas: $producers",
-                style = MaterialTheme.typography.labelMedium,
-                color = ArixuColors.TextMuted,
-                textAlign = TextAlign.Center,
-            )
-        }
-        Surface(
-            shape = RoundedCornerShape(999.dp),
-            color = accentColor.copy(alpha = 0.14f),
-            border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
-        ) {
-            Text(
-                text = "${track.style} · ${track.releaseDate}",
-                style = MaterialTheme.typography.labelMedium,
-                color = accentColor,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun LoreNoteCard(
-    loreNote: String,
-    featuredIn: String?,
-    accentColor: Color,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = ArixuColors.SurfaceElevated.copy(alpha = 0.85f),
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = ArixuIcons.Sparkles,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = "Lore & historia del directo",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = accentColor,
-                )
-            }
-
-            Text(
-                text = loreNote,
-                style = MaterialTheme.typography.bodyLarge,
-                color = ArixuColors.TextPrimary,
-            )
-
-            if (!featuredIn.isNullOrBlank()) {
-                Text(
-                    text = "Apareció en: $featuredIn",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ArixuColors.TextSecondary,
                 )
             }
         }

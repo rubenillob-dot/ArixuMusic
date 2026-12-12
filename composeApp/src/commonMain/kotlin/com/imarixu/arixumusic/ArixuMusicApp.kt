@@ -151,7 +151,19 @@ fun ArixuMusicApp(
 
     // Callbacks estables memorizados para favorecer el skipping de hijos en recomposición
     val onPlayTrackInContext = remember<(List<Track>, Int) -> Unit>(playerManager) {
-        { tracks, index -> playerManager.playQueue(tracks, startIndex = index) }
+        { tracks, index ->
+            val targetTrack = tracks.getOrNull(index)
+            val currentState = playerManager.state.value
+            if (targetTrack != null && currentState.currentTrack?.id == targetTrack.id) {
+                // Si ya está seleccionada esta canción, abre la vista sin reiniciar ni cortar el audio
+                if (!currentState.isPlaying) {
+                    playerManager.play()
+                }
+            } else {
+                playerManager.playQueue(tracks, startIndex = index)
+            }
+            isNowPlayingOpen = true
+        }
     }
     val onPlayPlaylist = remember<(Playlist) -> Unit>(playerManager, libraryManager, catalogUi) {
         { playlist ->

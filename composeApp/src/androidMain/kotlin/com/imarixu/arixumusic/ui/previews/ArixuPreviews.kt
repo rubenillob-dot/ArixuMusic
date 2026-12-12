@@ -264,7 +264,7 @@ fun LibraryScreenPreview() {
 }
 
 @Preview(
-    name = "NowPlayingScreen — Reproductor Completo",
+    name = "NowPlayingScreen — Panorámico Vertical",
     showBackground = true,
     backgroundColor = 0xFF121212,
     widthDp = 390,
@@ -286,6 +286,46 @@ fun NowPlayingScreenPreview() {
                 isPlaying = true,
                 repeatMode = RepeatMode.ALL,
                 shuffleEnabled = true,
+            ),
+            progressStateFlow = progressFlow,
+            era = era,
+            isFavorite = true,
+            onCollapse = {},
+            onToggleFavorite = {},
+            onTogglePlayPause = {},
+            onNext = {},
+            onPrevious = {},
+            onToggleShuffle = {},
+            onCycleRepeatMode = {},
+            onSeekTo = {},
+            onDismissError = {},
+        )
+    }
+}
+
+@Preview(
+    name = "NowPlayingScreen — Panorámico Apaisado / Web",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 844,
+    heightDp = 390,
+)
+@Composable
+fun NowPlayingLandscapePreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val activeTrack = catalogUi.catalog.tracks.first()
+    val era = catalogUi.erasById[activeTrack.eraId]
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 42_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme {
+        NowPlayingScreen(
+            playbackMeta = PlaybackMetaState(
+                currentTrack = activeTrack,
+                isPlaying = true,
+                repeatMode = RepeatMode.OFF,
+                shuffleEnabled = false,
             ),
             progressStateFlow = progressFlow,
             era = era,
