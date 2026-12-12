@@ -41,7 +41,7 @@ import com.imarixu.arixumusic.ui.theme.ArixuColors
 /**
  * Vista de detalle de playlist estilo Spotify Dark:
  * degradado superior basado en `Era.accentHex`, carátula grande, barra de acciones con
- * botón circular verde de Play y lista numerada de canciones.
+ * botón circular de acento de Play y lista numerada de canciones.
  */
 @Composable
 fun PlaylistDetailScreen(
@@ -151,7 +151,7 @@ fun PlaylistDetailScreen(
                         )
                     }
 
-                    // Barra de acciones estilo Spotify: Guardar + Aleatorio a la izquierda, Play circular verde a la derecha
+                    // Barra de acciones: Guardar + Aleatorio a la izquierda, Play circular destacado a la derecha
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -165,7 +165,7 @@ fun PlaylistDetailScreen(
                                 Icon(
                                     imageVector = if (isSaved) ArixuIcons.BookmarkFilled else ArixuIcons.BookmarkOutline,
                                     contentDescription = if (isSaved) "Quitar de biblioteca" else "Guardar playlist",
-                                    tint = if (isSaved) ArixuColors.AccentDefault else ArixuColors.TextSecondary,
+                                    tint = if (isSaved) ArixuColors.AccentActive else ArixuColors.TextSecondary,
                                     modifier = Modifier.size(24.dp),
                                 )
                             }

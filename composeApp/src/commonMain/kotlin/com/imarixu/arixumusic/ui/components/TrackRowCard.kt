@@ -34,7 +34,7 @@ private val TrackCardShape = RoundedCornerShape(10.dp)
  * Fila limpia estilo Spotify Dark para listar canciones comunitarias:
  * - Número opcional a la izquierda (para listas numeradas en `PlaylistDetailScreen`)
  * - Portada cuadrada nítida sin bordes pesados
- * - Título (en verde/acento cuando suena) + subtítulo limpio de autores
+ * - Título (en morado/acento cuando suena) + subtítulo limpio de autores
  * - Duración e icono de Arixu para favoritos a la derecha
  */
 @Composable

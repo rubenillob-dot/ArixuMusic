@@ -145,13 +145,13 @@ fun ArixuFavoritesArtworkBox(
                 listOf(
                     Color(0xFF4222B8),
                     Color(0xFF7D3FF2),
-                    Color(0xFF1DB954),
+                    Color(0xFFC084FC),
                 )
             } else {
                 listOf(
                     Color(0xFF5634D9),
                     Color(0xFF8B5CF6),
-                    Color(0xFF19A957),
+                    Color(0xFFC084FC),
                 )
             },
         )

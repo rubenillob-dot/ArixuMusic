@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 
 /**
- * Paleta semántica inmutable que soporta tanto el tema oscuro estilo Spotify (`#121212`)
+ * Paleta semántica inmutable que soporta tanto el tema oscuro (`#121212`) con acento morado claro
  * como el tema claro de alto contraste alineado con el logo claro de ArixuMusic (`#F4F5F9`).
  */
 @Immutable
@@ -50,8 +50,8 @@ val DarkArixuPalette = ArixuPalette(
     textPrimary = Color(0xFFFFFFFF),
     textSecondary = Color(0xFFB3B3B3),
     textMuted = Color(0xFF7A7A7A),
-    accentActive = Color(0xFF1ED760),
-    onAccentActive = Color(0xFF07170C),
+    accentActive = Color(0xFFC084FC),
+    onAccentActive = Color(0xFF160A26),
 )
 
 val LightArixuPalette = ArixuPalette(
@@ -65,7 +65,7 @@ val LightArixuPalette = ArixuPalette(
     textPrimary = Color(0xFF11131A),
     textSecondary = Color(0xFF4F5468),
     textMuted = Color(0xFF7B8096),
-    accentActive = Color(0xFF149A42),
+    accentActive = Color(0xFF8E44EC),
     onAccentActive = Color(0xFFFFFFFF),
 )
 
@@ -114,7 +114,7 @@ object ArixuColors {
         @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.onAccentActive
 
     // Constantes de marca utilizables también fuera de composables (ej. CatalogUiModel)
-    val AccentDefault = Color(0xFF1ED760)
+    val AccentDefault = Color(0xFFC084FC)
     val AccentCommunity = Color(0xFFFF4D8D)
     val AccentSecondary = Color(0xFF7C4DFF)
     val AccentCyan = Color(0xFF00E5FF)

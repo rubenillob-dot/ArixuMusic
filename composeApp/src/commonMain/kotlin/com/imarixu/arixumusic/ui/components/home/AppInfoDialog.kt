@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.imarixu.arixumusic.ui.components.ArixuIcons
@@ -101,7 +100,7 @@ fun AppInfoDialog(
                             onDismiss()
                         },
                     shape = RoundedCornerShape(999.dp),
-                    color = ArixuColors.AccentDefault,
+                    color = ArixuColors.AccentActive,
                 ) {
                     Row(
                         modifier = Modifier
@@ -113,14 +112,14 @@ fun AppInfoDialog(
                         Icon(
                             imageVector = ArixuIcons.Refresh,
                             contentDescription = null,
-                            tint = Color(0xFF07170C),
+                            tint = ArixuColors.OnAccentActive,
                             modifier = Modifier.size(18.dp),
                         )
                         Box(modifier = Modifier.size(8.dp))
                         Text(
                             text = "Actualizar catálogo ahora",
                             style = MaterialTheme.typography.labelLarge,
-                            color = Color(0xFF07170C),
+                            color = ArixuColors.OnAccentActive,
                         )
                     }
                 }

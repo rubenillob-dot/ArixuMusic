@@ -640,7 +640,7 @@ private fun CatalogLoadingView(modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            CircularProgressIndicator(color = ArixuColors.AccentDefault)
+            CircularProgressIndicator(color = ArixuColors.AccentActive)
             Text(
                 text = "Cargando catálogo de ArixuMusic...",
                 style = MaterialTheme.typography.bodyMedium,
@@ -691,12 +691,12 @@ private fun CatalogErrorView(
                         .clip(RoundedCornerShape(999.dp))
                         .clickable(onClick = onRetry),
                     shape = RoundedCornerShape(999.dp),
-                    color = ArixuColors.AccentDefault,
+                    color = ArixuColors.AccentActive,
                 ) {
                     Text(
                         text = "Reintentar descarga",
                         style = MaterialTheme.typography.labelLarge,
-                        color = ArixuColors.Background,
+                        color = ArixuColors.OnAccentActive,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(vertical = 12.dp),
                     )
