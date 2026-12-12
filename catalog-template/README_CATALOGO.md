@@ -78,9 +78,9 @@ python scripts/sync_musica_arixu.py --serve-only --port 8080
 
 ---
 
-## 4. Subida a alojamiento remoto (producción)
+## 4. Subida a alojamiento remoto (Supabase Storage / CDN)
 
-La carpeta `local-media/` generada ya tiene la estructura exacta lista para subir tal cual a **Cloudflare R2** (recomendado para los `.mp3`/`.m4a`), **GitHub Pages** o cualquier hosting HTTPS estático con CORS (`Access-Control-Allow-Origin: *`):
+La carpeta `local-media/` generada ya tiene la estructura exacta lista para subir tal cual a **Supabase Storage** (bucket público `arixumusic-media`), **Cloudflare R2** o cualquier hosting HTTPS estático con CORS (`Access-Control-Allow-Origin: *`) y soporte `HTTP Range`:
 
 ```text
 /
@@ -97,7 +97,17 @@ La carpeta `local-media/` generada ya tiene la estructura exacta lista para subi
         └── ...
 ```
 
-Cuando tengas la URL pública de tu hosting:
-1. Ejecuta `python scripts/sync_musica_arixu.py --base-url "https://tu-cdn.com"`.
-2. Sube el contenido de `local-media/` (`catalogo.json`, `audio/` y `covers/`).
-3. Actualiza `CatalogConfig.DEFAULT_CATALOG_URL` si cambiaste la URL del `catalogo.json`.
+### Subida automatizada a Supabase Storage
+
+1. Crea un archivo `.env.local` en la raíz del proyecto *(ignorado en Git)* con:
+   ```env
+   SUPABASE_URL=https://tu-proyecto.supabase.co
+   SUPABASE_SECRET_KEY=sb_secret_...
+   SUPABASE_BUCKET=arixumusic-media
+   ```
+2. Sincroniza el catálogo y sube audios, portadas y `catalogo.json`:
+   ```powershell
+   python scripts\sync_musica_arixu.py
+   python scripts\upload_supabase_storage.py --include-catalog
+   ```
+3. Si cambias de proveedor o dominio en el futuro (por ejemplo, Cloudflare R2), basta con ejecutar `python scripts/sync_musica_arixu.py --base-url "https://tu-cdn.com"` y actualizar `CatalogConfig.DEFAULT_CATALOG_URL` si fuera necesario.

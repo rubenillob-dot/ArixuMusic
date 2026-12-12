@@ -54,10 +54,11 @@ COVER_EXTENSIONS = {".webp", ".jpg", ".jpeg", ".png"}
 LYRICS_EXTENSIONS = {".txt", ".lrc", ".md"}
 IGNORED_FILES = {".ds_store", "thumbs.db", "desktop.ini"}
 
-DEFAULT_COVERS_BASE_URL = (
-    "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/covers"
+DEFAULT_STORAGE_BASE_URL = (
+    "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media"
 )
-DEFAULT_AUDIO_BASE_URL = "https://cdn.arixumusic.community/audio"
+DEFAULT_COVERS_BASE_URL = f"{DEFAULT_STORAGE_BASE_URL}/covers"
+DEFAULT_AUDIO_BASE_URL = f"{DEFAULT_STORAGE_BASE_URL}/audio"
 DEFAULT_COVER_MAX_SIZE = 512
 DEFAULT_WEBP_QUALITY = 82
 

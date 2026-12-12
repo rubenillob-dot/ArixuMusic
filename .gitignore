@@ -50,3 +50,8 @@ Desktop.ini
 local-media/
 __pycache__/
 *.pyc
+
+# Local secrets / environment variables (Supabase keys, etc.)
+.env
+.env.*
+!.env.example
