@@ -3,20 +3,131 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0A0A0F">
     <title>ArixuMusic — Comunidad ImArixu</title>
+    <meta name="description" content="Temazos, batallas y dedicatorias musicales creadas por la comunidad de ImArixu.">
+    <meta name="theme-color" content="#0A0A0F">
+
+    <!-- PWA & iOS -->
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ArixuMusic">
+
+    <!-- Open Graph / Compartir enlace -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="ArixuMusic — Comunidad ImArixu">
+    <meta property="og:description" content="Escucha Operación Temazo, Batalla de Arixulitos y Cumpleaños de Arixu.">
+    <meta property="og:url" content="https://rubenillob-dot.github.io/ArixuMusic/">
+    <meta property="og:image" content="https://rubenillob-dot.github.io/ArixuMusic/icons/icon-512.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="ArixuMusic — Comunidad ImArixu">
+    <meta name="twitter:description" content="Temazos de la comunidad de ImArixu.">
+    <meta name="twitter:image" content="https://rubenillob-dot.github.io/ArixuMusic/icons/icon-512.png">
+
     <style>
         html, body {
             margin: 0;
             padding: 0;
             width: 100%;
             height: 100%;
+            height: 100dvh;
+            min-height: -webkit-fill-available;
             overflow: hidden;
+            overscroll-behavior: none;
             background-color: #0A0A0F;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            color: #F5F5FA;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #arixu-splash {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            background: radial-gradient(circle at 50% 35%, #17162A 0%, #0A0A0F 72%);
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+        }
+
+        #arixu-splash.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        #arixu-splash img {
+            width: 112px;
+            height: 112px;
+            border-radius: 26px;
+            box-shadow: 0 12px 40px rgba(124, 77, 255, 0.35);
+            animation: arixuPulse 1.8s ease-in-out infinite;
+        }
+
+        #arixu-splash .title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+        }
+
+        #arixu-splash .subtitle {
+            font-size: 13px;
+            color: #A2A2B8;
+        }
+
+        @keyframes arixuPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.045); }
         }
     </style>
 </head>
 <body>
+    <div id="arixu-splash" aria-label="Cargando ArixuMusic">
+        <img src="./icons/logo-claro.webp" alt="Logo ArixuMusic" width="112" height="112">
+        <div class="title">ArixuMusic</div>
+        <div class="subtitle">Cargando temazos de la comunidad…</div>
+    </div>
+
+    <script>
+        (function () {
+            function hideSplash() {
+                var splash = document.getElementById("arixu-splash");
+                if (splash) {
+                    splash.classList.add("hidden");
+                    setTimeout(function () {
+                        if (splash.parentNode) splash.parentNode.removeChild(splash);
+                    }, 400);
+                }
+            }
+
+            // Oculta el splash en cuanto Compose monta su canvas
+            var observer = new MutationObserver(function () {
+                if (document.querySelector("canvas")) {
+                    observer.disconnect();
+                    setTimeout(hideSplash, 120);
+                }
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+            setTimeout(hideSplash, 8000);
+
+            if ("serviceWorker" in navigator) {
+                window.addEventListener("load", function () {
+                    navigator.serviceWorker.register("./sw.js").catch(function () {});
+                });
+            }
+        })();
+    </script>
     <script type="application/javascript" src="arixumusicApp.js"></script>
 </body>
 </html>

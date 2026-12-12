@@ -1,5 +1,5 @@
 {
-  "syncedAt": "2026-12-12T17:54:27Z",
+  "syncedAt": "2026-12-12T18:16:30Z",
   "sourceDir": "C:\\Users\\ruben\\Music\\Musica Arixu",
   "pillowCoverOptimization": true,
   "summary": {
@@ -9,7 +9,7 @@
     "tracksWithCover": 30,
     "tracksWithLyrics": 30,
     "tracksWithWarnings": 0,
-    "unmatchedItems": 1
+    "unmatchedItems": 0
   },
   "matchedTracks": [
     {
@@ -463,15 +463,5 @@
       "warnings": []
     }
   ],
-  "unmatchedItems": [
-    {
-      "relativePath": "Canciones Batalla arixulitos\\08 - ManuuSantos96 - Canción de ManuuSantos96",
-      "reason": "missing_audio",
-      "details": "Carpeta sin archivo de audio (.mp3/.m4a/.ogg/.wav) y con letra de marcador ('Letra...')",
-      "files": [
-        "Canciones Batalla arixulitos\\08 - ManuuSantos96 - Canción de ManuuSantos96\\ManuuSantos96 - Canción de ManuuSantos96.png",
-        "Canciones Batalla arixulitos\\08 - ManuuSantos96 - Canción de ManuuSantos96\\ManuuSantos96 - Canción de ManuuSantos96.txt"
-      ]
-    }
-  ]
+  "unmatchedItems": []
 }

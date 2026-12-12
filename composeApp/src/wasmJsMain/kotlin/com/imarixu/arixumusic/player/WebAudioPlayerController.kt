@@ -22,6 +22,8 @@ class WebAudioPlayerController : AudioPlayerController {
 
     private val audio: HTMLAudioElement = (document.createElement("audio") as HTMLAudioElement).apply {
         preload = "metadata"
+        setAttribute("playsinline", "true")
+        setAttribute("webkit-playsinline", "true")
     }
 
     private val _currentTrack = MutableStateFlow<Track?>(null)

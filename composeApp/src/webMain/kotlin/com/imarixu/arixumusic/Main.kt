@@ -10,6 +10,7 @@ import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
 import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.player.PlayerManager
+import com.imarixu.arixumusic.player.bindWebMediaSession
 import com.imarixu.arixumusic.player.createWebAudioPlayerController
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,7 @@ fun main() {
         controller = createWebAudioPlayerController(),
         scope = appScope,
     )
+    bindWebMediaSession(playerManager = playerManager, scope = appScope)
 
     ComposeViewport {
         ArixuMusicApp(

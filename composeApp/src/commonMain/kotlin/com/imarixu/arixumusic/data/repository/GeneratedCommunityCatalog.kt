@@ -17,7 +17,7 @@ internal object GeneratedCommunityCatalog {
 
     val catalog: Catalog = Catalog(
         version = 3,
-        updatedAt = "2026-12-12T17:54:27Z",
+        updatedAt = "2026-12-12T18:16:30Z",
         featuredPlaylistId = "pl-esenciales-imarixu",
         eras = listOf(
             Era(
