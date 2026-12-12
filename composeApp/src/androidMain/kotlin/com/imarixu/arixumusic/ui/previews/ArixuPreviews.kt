@@ -1,0 +1,272 @@
+package com.imarixu.arixumusic.ui.previews
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import com.imarixu.arixumusic.data.repository.GeneratedCommunityCatalog
+import com.imarixu.arixumusic.domain.library.LibraryState
+import com.imarixu.arixumusic.domain.model.PlaybackMetaState
+import com.imarixu.arixumusic.domain.model.PlaybackProgressState
+import com.imarixu.arixumusic.domain.model.RepeatMode
+import com.imarixu.arixumusic.ui.components.BottomNavBar
+import com.imarixu.arixumusic.ui.components.MiniPlayerBar
+import com.imarixu.arixumusic.ui.navigation.MainTab
+import com.imarixu.arixumusic.ui.screens.ExploreScreen
+import com.imarixu.arixumusic.ui.screens.HomeScreen
+import com.imarixu.arixumusic.ui.screens.LibraryScreen
+import com.imarixu.arixumusic.ui.screens.NowPlayingScreen
+import com.imarixu.arixumusic.ui.screens.PlaylistDetailScreen
+import com.imarixu.arixumusic.ui.state.CatalogUiModel
+import com.imarixu.arixumusic.ui.state.ExploreFilterState
+import com.imarixu.arixumusic.ui.theme.ArixuColors
+import com.imarixu.arixumusic.ui.theme.ArixuTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+
+private fun previewCatalogUi(): CatalogUiModel =
+    CatalogUiModel.from(GeneratedCommunityCatalog.catalog)
+
+private fun previewLibraryState(catalogUi: CatalogUiModel): LibraryState = LibraryState(
+    favoriteTrackIds = catalogUi.catalog.tracks.take(4).map { it.id }.toSet(),
+    savedPlaylistIds = catalogUi.catalog.playlists.take(2).map { it.id }.toSet(),
+    recentTrackIds = catalogUi.catalog.tracks.take(3).map { it.id },
+)
+
+@Preview(
+    name = "HomeScreen — Spotify Dark",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun HomeScreenPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val libraryState = remember { previewLibraryState(catalogUi) }
+    val activeTrack = catalogUi.catalog.tracks.firstOrNull()
+    val accent = catalogUi.accentForEra(activeTrack?.eraId)
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 34_000L, durationMs = 95_000L))
+    }
+
+    ArixuTheme {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ArixuColors.Background),
+        ) {
+            HomeScreen(
+                catalogUi = catalogUi,
+                currentTrackId = activeTrack?.id,
+                isPlaying = true,
+                libraryState = libraryState,
+                listState = rememberLazyListState(),
+                onPlayTrackInContext = { _, _ -> },
+                onOpenPlaylist = {},
+                onOpenFavorites = {},
+                onSelectArtist = {},
+                onOpenExplore = {},
+                onOpenSettings = {},
+                onToggleFavoriteTrack = {},
+                greeting = "Buenas tardes",
+                modifier = Modifier.weight(1f),
+            )
+            MiniPlayerBar(
+                playbackMeta = PlaybackMetaState(
+                    currentTrack = activeTrack,
+                    isPlaying = true,
+                ),
+                progressStateFlow = progressFlow,
+                accentColor = accent,
+                onTogglePlayPause = {},
+                onOpenNowPlaying = {},
+            )
+            BottomNavBar(
+                selectedTab = MainTab.HOME,
+                accentColor = ArixuColors.AccentDefault,
+                onSelectTab = {},
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "PlaylistDetailScreen — Numerada",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun PlaylistDetailScreenPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val playlist = catalogUi.featuredPlaylist ?: catalogUi.catalog.playlists.first()
+    val libraryState = remember { previewLibraryState(catalogUi) }
+
+    ArixuTheme {
+        PlaylistDetailScreen(
+            catalogUi = catalogUi,
+            playlist = playlist,
+            currentTrackId = catalogUi.catalog.tracks.firstOrNull()?.id,
+            isPlaying = true,
+            libraryState = libraryState,
+            onBack = {},
+            onPlayTrackInContext = { _, _ -> },
+            onToggleFavoriteTrack = {},
+            onToggleSavedPlaylist = {},
+        )
+    }
+}
+
+@Preview(
+    name = "ExploreScreen — Buscador y Filtros",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun ExploreScreenPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val libraryState = remember { previewLibraryState(catalogUi) }
+    val filterState = remember { ExploreFilterState() }
+
+    ArixuTheme {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ArixuColors.Background),
+        ) {
+            ExploreScreen(
+                catalogUi = catalogUi,
+                filterState = filterState,
+                currentTrackId = catalogUi.catalog.tracks.firstOrNull()?.id,
+                isPlaying = false,
+                libraryState = libraryState,
+                listState = rememberLazyListState(),
+                onPlayTrackInContext = { _, _ -> },
+                onToggleFavoriteTrack = {},
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "LibraryScreen — Segmentada",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun LibraryScreenPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val libraryState = remember { previewLibraryState(catalogUi) }
+
+    ArixuTheme {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ArixuColors.Background),
+        ) {
+            LibraryScreen(
+                catalogUi = catalogUi,
+                currentTrackId = catalogUi.catalog.tracks.firstOrNull()?.id,
+                isPlaying = true,
+                libraryState = libraryState,
+                listState = rememberLazyListState(),
+                onPlayTrackInContext = { _, _ -> },
+                onOpenPlaylist = {},
+                onPlayPlaylist = {},
+                onToggleFavoriteTrack = {},
+                onToggleSavedPlaylist = {},
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "NowPlayingScreen — Reproductor Completo",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun NowPlayingScreenPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val activeTrack = catalogUi.catalog.tracks.first()
+    val era = catalogUi.erasById[activeTrack.eraId]
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 42_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme {
+        NowPlayingScreen(
+            playbackMeta = PlaybackMetaState(
+                currentTrack = activeTrack,
+                isPlaying = true,
+                repeatMode = RepeatMode.ALL,
+                shuffleEnabled = true,
+            ),
+            progressStateFlow = progressFlow,
+            era = era,
+            isFavorite = true,
+            onCollapse = {},
+            onToggleFavorite = {},
+            onTogglePlayPause = {},
+            onNext = {},
+            onPrevious = {},
+            onToggleShuffle = {},
+            onCycleRepeatMode = {},
+            onSeekTo = {},
+            onDismissError = {},
+        )
+    }
+}
+
+@Preview(
+    name = "MiniPlayerBar + BottomNavBar",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+)
+@Composable
+fun MiniPlayerAndBottomNavPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val activeTrack = catalogUi.catalog.tracks.first()
+    val accent = catalogUi.accentForEra(activeTrack.eraId)
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 52_000L, durationMs = 95_000L))
+    }
+
+    ArixuTheme {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ArixuColors.Background),
+        ) {
+            MiniPlayerBar(
+                playbackMeta = PlaybackMetaState(
+                    currentTrack = activeTrack,
+                    isPlaying = true,
+                ),
+                progressStateFlow = progressFlow,
+                accentColor = accent,
+                onTogglePlayPause = {},
+                onOpenNowPlaying = {},
+            )
+            BottomNavBar(
+                selectedTab = MainTab.HOME,
+                accentColor = ArixuColors.AccentDefault,
+                onSelectTab = {},
+            )
+        }
+    }
+}

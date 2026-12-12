@@ -1,6 +1,7 @@
 package com.imarixu.arixumusic.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,33 +11,39 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
+import com.imarixu.arixumusic.core.dynamicGreetingForHour
 import com.imarixu.arixumusic.domain.library.LibraryState
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
-import com.imarixu.arixumusic.ui.components.FeaturedPlaylistCard
-import com.imarixu.arixumusic.ui.components.PlaylistCard
 import com.imarixu.arixumusic.ui.components.TrackRowCard
+import com.imarixu.arixumusic.ui.components.home.CommunityMixesCarousel
+import com.imarixu.arixumusic.ui.components.home.HomeQuickAccessGrid
+import com.imarixu.arixumusic.ui.components.home.HomeTopHeader
+import com.imarixu.arixumusic.ui.components.home.MoreFromCommunitySection
 import com.imarixu.arixumusic.ui.state.CatalogUiModel
-import com.imarixu.arixumusic.ui.state.EraPlaylistGroup
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
 /**
- * Pestaña Inicio optimizada: consume [CatalogUiModel] precalculado y primitivos de reproducción
- * (`currentTrackId`, `isPlaying`) para no recomponerse con el progreso de audio.
+ * Pantalla principal de ArixuMusic inspirada en la vista oscura de Spotify:
+ * 1. Cabecera superior con degradado ambiental suave, saludo dinámico según la hora e icono de ajustes/info.
+ * 2. Grid rápido de 2 columnas (6 tarjetas compactas: Favoritos, playlist destacada, colecciones y reciente).
+ * 3. Carrusel horizontal "Mixes de la Comunidad" estilo Daily Mixes.
+ * 4. Sección "Más de la Comunidad" con avatar circular y carrusel circular de autores.
+ * 5. Selección compacta de temazos recientes listos para reproducir en un toque.
  */
 @Composable
 fun HomeScreen(
@@ -47,185 +54,142 @@ fun HomeScreen(
     listState: LazyListState,
     onPlayTrackInContext: (tracks: List<Track>, startIndex: Int) -> Unit,
     onOpenPlaylist: (Playlist) -> Unit,
-    onPlayPlaylist: (Playlist) -> Unit,
+    onOpenFavorites: () -> Unit,
+    onSelectArtist: (String) -> Unit,
+    onOpenExplore: () -> Unit,
+    onOpenSettings: () -> Unit,
     onToggleFavoriteTrack: (String) -> Unit,
-    onToggleSavedPlaylist: (String) -> Unit,
+    greeting: String = remember { dynamicGreetingForHour() },
     modifier: Modifier = Modifier,
 ) {
-    val featuredPlaylist = catalogUi.featuredPlaylist
-    val latestTracks = catalogUi.latestTracks
-    val playlistsByEra = catalogUi.playlistsByEra
+    val featuredAccent = catalogUi.accentForEra(catalogUi.featuredEra?.id)
+    val ambientTopBrush = remember(featuredAccent) {
+        Brush.verticalGradient(
+            colors = listOf(
+                featuredAccent.copy(alpha = 0.24f),
+                featuredAccent.copy(alpha = 0.08f),
+                ArixuColors.Background,
+            ),
+        )
+    }
+    val recentPreviewTracks = remember(catalogUi) { catalogUi.latestTracks.take(6) }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(ArixuColors.Background),
     ) {
-        item(key = "home-header", contentType = "screen_header") {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "ArixuMusic",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = ArixuColors.TextPrimary,
-                )
-                Text(
-                    text = "Temazos de la comunidad de ImArixu",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ArixuColors.TextSecondary,
-                )
-            }
-        }
+        // Degradado ambiental suave en la zona superior
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(230.dp)
+                .background(brush = ambientTopBrush),
+        )
 
-        if (featuredPlaylist != null) {
-            item(key = "featured-playlist", contentType = "featured_playlist") {
-                val era = catalogUi.erasById[featuredPlaylist.eraId]
-                val accent = catalogUi.accentForEra(featuredPlaylist.eraId)
-                val trackCount = catalogUi.tracksForPlaylist(featuredPlaylist.id).size
-                FeaturedPlaylistCard(
-                    playlist = featuredPlaylist,
-                    eraName = era?.name,
-                    accentColor = accent,
-                    trackCount = trackCount,
-                    isSaved = featuredPlaylist.id in libraryState.savedPlaylistIds,
-                    onOpenPlaylist = { onOpenPlaylist(featuredPlaylist) },
-                    onPlayPlaylist = { onPlayPlaylist(featuredPlaylist) },
-                    onToggleSave = { onToggleSavedPlaylist(featuredPlaylist.id) },
-                )
-            }
-        }
-
-        item(key = "latest-header", contentType = "section_title") {
-            SectionTitle(
-                title = "Novedades destacadas",
-                subtitle = "Los temazos más recientes y destacados del directo",
-            )
-        }
-
-        itemsIndexed(
-            items = latestTracks,
-            key = { _, track -> "latest-${track.id}" },
-            contentType = { _, _ -> "track_row" },
-        ) { index, track ->
-            val era = catalogUi.erasById[track.eraId]
-            val accent = catalogUi.accentForEra(track.eraId)
-            TrackRowCard(
-                track = track,
-                accentColor = accent,
-                isCurrentTrack = currentTrackId == track.id,
-                isPlaying = isPlaying,
-                isFavorite = track.id in libraryState.favoriteTrackIds,
-                eraLabel = era?.name,
-                onClick = { onPlayTrackInContext(latestTracks, index) },
-                onToggleFavorite = { onToggleFavoriteTrack(track.id) },
-            )
-        }
-
-        if (playlistsByEra.isNotEmpty()) {
-            item(key = "eras-section-header", contentType = "section_title") {
-                SectionTitle(
-                    title = "Playlists por Era",
-                    subtitle = "Recorre las distintas etapas de la comunidad",
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            item(key = "home-top-header", contentType = "home_header") {
+                HomeTopHeader(
+                    greeting = greeting,
+                    onOpenSettings = onOpenSettings,
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
 
-            items(
-                items = playlistsByEra,
-                key = { group -> "era-group-${group.era.id}" },
-                contentType = { "era_playlists_section" },
-            ) { group ->
-                EraPlaylistsSection(
-                    group = group,
+            item(key = "home-quick-grid", contentType = "quick_access_grid") {
+                HomeQuickAccessGrid(
                     catalogUi = catalogUi,
-                    savedPlaylistIds = libraryState.savedPlaylistIds,
+                    favoriteCount = libraryState.favoriteTrackIds.size,
+                    onOpenFavorites = onOpenFavorites,
                     onOpenPlaylist = onOpenPlaylist,
-                    onPlayPlaylist = onPlayPlaylist,
-                    onToggleSavedPlaylist = onToggleSavedPlaylist,
+                    onPlayTrack = { track ->
+                        val allTracks = catalogUi.latestTracks
+                        val idx = allTracks.indexOfFirst { it.id == track.id }.coerceAtLeast(0)
+                        onPlayTrackInContext(allTracks, idx)
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
-        }
 
-        item(key = "home-bottom-spacer", contentType = "spacer") {
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(
-    title: String,
-    subtitle: String,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = ArixuColors.TextPrimary,
-        )
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = ArixuColors.TextMuted,
-        )
-    }
-}
-
-@Composable
-private fun EraPlaylistsSection(
-    group: EraPlaylistGroup,
-    catalogUi: CatalogUiModel,
-    savedPlaylistIds: Set<String>,
-    onOpenPlaylist: (Playlist) -> Unit,
-    onPlayPlaylist: (Playlist) -> Unit,
-    onToggleSavedPlaylist: (String) -> Unit,
-) {
-    val era = group.era
-    val accent = group.accentColor
-
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(accent),
-            )
-            Text(
-                text = era.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = ArixuColors.TextPrimary,
-            )
-        }
-
-        Text(
-            text = era.description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = ArixuColors.TextSecondary,
-        )
-
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(vertical = 2.dp),
-        ) {
-            items(
-                items = group.playlists,
-                key = { it.id },
-                contentType = { "playlist_card" },
-            ) { playlist ->
-                val count = catalogUi.tracksForPlaylist(playlist.id).size
-                PlaylistCard(
-                    playlist = playlist,
-                    accentColor = accent,
-                    trackCount = count,
-                    isSaved = playlist.id in savedPlaylistIds,
-                    onOpenPlaylist = { onOpenPlaylist(playlist) },
-                    onPlayPlaylist = { onPlayPlaylist(playlist) },
-                    onToggleSave = { onToggleSavedPlaylist(playlist.id) },
+            item(key = "home-community-mixes", contentType = "community_mixes") {
+                CommunityMixesCarousel(
+                    mixes = catalogUi.communityMixes,
+                    onOpenPlaylist = onOpenPlaylist,
                 )
+            }
+
+            item(key = "home-more-from-community", contentType = "more_from_community") {
+                val leadEra = catalogUi.featuredEra
+                MoreFromCommunitySection(
+                    headerTitle = leadEra?.name ?: "Artistas del Chat",
+                    headerCoverUrl = catalogUi.featuredPlaylist?.coverUrl
+                        ?: catalogUi.communityArtists.firstOrNull()?.coverUrl,
+                    headerAccentColor = featuredAccent,
+                    artists = catalogUi.communityArtists,
+                    onSelectArtist = onSelectArtist,
+                )
+            }
+
+            if (recentPreviewTracks.isNotEmpty()) {
+                item(key = "home-recent-tracks-header", contentType = "section_header") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Destacados del directo",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = ArixuColors.TextPrimary,
+                            )
+                            Text(
+                                text = "Pulsa cualquiera para escuchar al instante",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ArixuColors.TextSecondary,
+                            )
+                        }
+
+                        Text(
+                            text = "Ver todo",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = ArixuColors.AccentDefault,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(onClick = onOpenExplore)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+
+                itemsIndexed(
+                    items = recentPreviewTracks,
+                    key = { _, track -> "home-trk-${track.id}" },
+                    contentType = { _, _ -> "track_row" },
+                ) { index, track ->
+                    val accent = catalogUi.accentForEra(track.eraId)
+                    TrackRowCard(
+                        track = track,
+                        accentColor = accent,
+                        isCurrentTrack = currentTrackId == track.id,
+                        isPlaying = isPlaying,
+                        isFavorite = track.id in libraryState.favoriteTrackIds,
+                        onClick = { onPlayTrackInContext(recentPreviewTracks, index) },
+                        onToggleFavorite = { onToggleFavoriteTrack(track.id) },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+
+            item(key = "home-bottom-spacer", contentType = "spacer") {
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
     }

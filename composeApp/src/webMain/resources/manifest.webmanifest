@@ -8,8 +8,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0A0A0F",
-  "theme_color": "#0A0A0F",
+  "background_color": "#121212",
+  "theme_color": "#121212",
   "categories": ["music", "entertainment"],
   "icons": [
     {

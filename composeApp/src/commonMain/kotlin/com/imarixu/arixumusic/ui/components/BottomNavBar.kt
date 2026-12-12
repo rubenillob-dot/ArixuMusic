@@ -1,6 +1,5 @@
 package com.imarixu.arixumusic.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,15 +21,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
-private val NavItemShape = RoundedCornerShape(12.dp)
-private val NavIndicatorShape = RoundedCornerShape(999.dp)
+private val NavItemShape = RoundedCornerShape(10.dp)
 
 /**
- * Barra de navegación inferior minimalista con las 3 pestañas principales.
+ * Barra de navegación inferior oscura estilo Spotify con 3 pestañas (`Inicio`, `Explorar`, `Biblioteca`).
  */
 @Composable
 fun BottomNavBar(
@@ -41,14 +40,14 @@ fun BottomNavBar(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = ArixuColors.Surface,
+        color = ArixuColors.Background.copy(alpha = 0.96f),
     ) {
         Column(modifier = Modifier.navigationBarsPadding()) {
-            HorizontalDivider(color = ArixuColors.BorderSubtle.copy(alpha = 0.6f))
+            HorizontalDivider(color = ArixuColors.BorderSubtle.copy(alpha = 0.55f))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(62.dp)
+                    .height(60.dp)
                     .padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically,
@@ -60,7 +59,7 @@ fun BottomNavBar(
                         MainTab.EXPLORE -> ArixuIcons.Search
                         MainTab.LIBRARY -> ArixuIcons.Library
                     }
-                    val contentColor = if (isSelected) accentColor else ArixuColors.TextMuted
+                    val contentColor = if (isSelected) ArixuColors.TextPrimary else ArixuColors.TextMuted
 
                     Box(
                         modifier = Modifier
@@ -74,24 +73,16 @@ fun BottomNavBar(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(NavIndicatorShape)
-                                    .background(
-                                        if (isSelected) accentColor.copy(alpha = 0.16f) else Color.Transparent,
-                                    )
-                                    .padding(horizontal = 14.dp, vertical = 3.dp),
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = tab.label,
-                                    tint = contentColor,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = tab.label,
+                                tint = if (isSelected) accentColor else contentColor,
+                                modifier = Modifier.size(22.dp),
+                            )
                             Text(
                                 text = tab.label,
                                 style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = contentColor,
                             )
                         }

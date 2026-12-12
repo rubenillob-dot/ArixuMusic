@@ -1,6 +1,5 @@
 package com.imarixu.arixumusic.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -30,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
@@ -37,14 +37,12 @@ import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import kotlinx.coroutines.flow.StateFlow
 
-private val MiniPlayerShape = RoundedCornerShape(16.dp)
+private val MiniPlayerShape = RoundedCornerShape(10.dp)
 
 /**
- * Barra persistente del reproductor situada justo encima de la navegación inferior.
- *
- * Optimizada para aislar las actualizaciones frecuentes de progreso únicamente en
- * [MiniPlayerSubtitle] y [MiniPlayerProgressLine] (esta última dibujada en fase Draw),
- * evitando recomponer portada, título ni controles en cada tick de audio.
+ * Barra flotante del reproductor estilo Spotify situada justo encima de la barra de navegación inferior:
+ * fondo tintado oscuro derivado del color de la Era, miniatura de portada a la izquierda,
+ * título + autores en el centro, botón play/pause a la derecha y línea fina de progreso en el borde inferior.
  */
 @Composable
 fun MiniPlayerBar(
@@ -59,23 +57,25 @@ fun MiniPlayerBar(
     val briefCredits = remember(track.credits.lyricists) {
         track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
     }
+    val tintedContainerColor = remember(accentColor) {
+        lerp(ArixuColors.SurfaceElevated, accentColor, 0.24f)
+    }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
             .clip(MiniPlayerShape)
             .clickable(onClick = onOpenNowPlaying),
         shape = MiniPlayerShape,
-        color = ArixuColors.SurfaceElevated,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.40f)),
-        shadowElevation = 6.dp,
+        color = tintedContainerColor,
+        shadowElevation = 8.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                    .padding(start = 8.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CoverArtwork(
@@ -83,7 +83,7 @@ fun MiniPlayerBar(
                     coverUrl = track.coverUrl,
                     accentColor = accentColor,
                     size = 42.dp,
-                    cornerRadius = 10.dp,
+                    cornerRadius = 6.dp,
                     isPlayingIndicator = playbackMeta.isPlaying,
                 )
 
@@ -95,86 +95,67 @@ fun MiniPlayerBar(
                 ) {
                     Text(
                         text = track.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                         color = ArixuColors.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    MiniPlayerSubtitle(
-                        briefCredits = briefCredits,
-                        progressStateFlow = progressStateFlow,
+                    Text(
+                        text = briefCredits,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ArixuColors.TextPrimary.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
 
-                Surface(
-                    shape = CircleShape,
-                    color = accentColor,
-                    modifier = Modifier.size(38.dp),
+                IconButton(
+                    onClick = onTogglePlayPause,
+                    modifier = Modifier.size(40.dp),
                 ) {
-                    IconButton(onClick = onTogglePlayPause) {
-                        if (playbackMeta.isBuffering) {
-                            CircularProgressIndicator(
-                                color = ArixuColors.Background,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = if (playbackMeta.isPlaying) ArixuIcons.Pause else ArixuIcons.Play,
-                                contentDescription = if (playbackMeta.isPlaying) "Pausar" else "Reproducir",
-                                tint = ArixuColors.Background,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
+                    if (playbackMeta.isBuffering) {
+                        CircularProgressIndicator(
+                            color = ArixuColors.TextPrimary,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (playbackMeta.isPlaying) ArixuIcons.Pause else ArixuIcons.Play,
+                            contentDescription = if (playbackMeta.isPlaying) "Pausar" else "Reproducir",
+                            tint = ArixuColors.TextPrimary,
+                            modifier = Modifier.size(24.dp),
+                        )
                     }
                 }
             }
 
             MiniPlayerProgressLine(
                 progressStateFlow = progressStateFlow,
-                accentColor = accentColor,
+                accentColor = Color.White,
+                modifier = Modifier.padding(horizontal = 8.dp),
             )
         }
     }
 }
 
 @Composable
-private fun MiniPlayerSubtitle(
-    briefCredits: String,
-    progressStateFlow: StateFlow<PlaybackProgressState>,
-) {
-    val progress by progressStateFlow.collectAsState()
-    val elapsedSeconds = (progress.progressMs / 1_000L).toInt()
-    val totalSeconds = (progress.durationMs / 1_000L).toInt()
-    val label = remember(briefCredits, elapsedSeconds, totalSeconds) {
-        "$briefCredits · ${formatTimeSeconds(elapsedSeconds)} / ${formatTimeSeconds(totalSeconds)}"
-    }
-
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelMedium,
-        color = ArixuColors.TextSecondary,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
-
-@Composable
 private fun MiniPlayerProgressLine(
     progressStateFlow: StateFlow<PlaybackProgressState>,
     accentColor: Color,
+    modifier: Modifier = Modifier,
 ) {
     val progressState = progressStateFlow.collectAsState()
 
-    // Lectura diferida dentro de drawBehind: actualiza la barra en fase Draw sin relayout.
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .height(3.dp)
+            .height(2.5.dp)
             .drawBehind {
-                drawRect(color = ArixuColors.SurfaceHighlight)
+                drawRect(color = Color.White.copy(alpha = 0.22f))
                 val fraction = progressState.value.progressFraction.coerceIn(0f, 1f)
                 if (fraction > 0f) {
                     drawRect(

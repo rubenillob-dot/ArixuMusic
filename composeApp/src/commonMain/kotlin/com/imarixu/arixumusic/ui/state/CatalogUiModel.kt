@@ -18,6 +18,31 @@ data class EraPlaylistGroup(
 )
 
 /**
+ * Modelo precalculado para las tarjetas cuadradas estilo "Daily Mix" de la comunidad.
+ */
+@Immutable
+data class CommunityMixUi(
+    val playlist: Playlist,
+    val eraName: String,
+    val accentColor: Color,
+    val trackCount: Int,
+    val collageCoverUrls: List<String>,
+    val authorsSummary: String,
+)
+
+/**
+ * Modelo precalculado para el carrusel circular de autores destacados de la comunidad.
+ */
+@Immutable
+data class CommunityArtistUi(
+    val name: String,
+    val trackCount: Int,
+    val coverUrl: String?,
+    val accentColor: Color,
+    val primaryEraName: String,
+)
+
+/**
  * Proyección inmutable precalculada del [Catalog] para evitar ordenaciones, búsquedas O(N),
  * parseo de colores hexadecimales y resolución de playlists repetidos dentro de los composables.
  */
@@ -32,6 +57,9 @@ data class CatalogUiModel(
     val availableStyles: List<String>,
     val playlistsByEra: List<EraPlaylistGroup>,
     val playlistTracksById: Map<String, List<Track>>,
+    val communityMixes: List<CommunityMixUi>,
+    val communityArtists: List<CommunityArtistUi>,
+    val featuredEra: Era?,
 ) {
     fun accentForEra(eraId: String?): Color =
         eraId?.let { eraAccentColors[it] } ?: ArixuColors.AccentDefault
@@ -62,16 +90,86 @@ data class CatalogUiModel(
                 }
             }
 
+            val communityMixes = catalog.playlists.map { playlist ->
+                val tracks = playlistTracksById[playlist.id].orEmpty()
+                val accent = playlist.eraId?.let { eraAccentColors[it] } ?: ArixuColors.AccentCommunity
+                val eraName = playlist.eraId?.let { erasById[it]?.name } ?: "Comunidad"
+                val collageCovers = buildList {
+                    tracks.mapNotNull { it.coverUrl?.takeIf(String::isNotBlank) }
+                        .distinct()
+                        .take(3)
+                        .forEach(::add)
+                    if (isEmpty()) {
+                        playlist.coverUrl?.takeIf(String::isNotBlank)?.let(::add)
+                    }
+                }
+                val topAuthors = tracks
+                    .flatMap { it.credits.lyricists }
+                    .map { it.trim() }
+                    .filter { it.isNotBlank() && !it.equals("Comunidad ImArixu", ignoreCase = true) }
+                    .distinct()
+                val authorsSummary = when {
+                    topAuthors.size > 3 -> "${topAuthors.take(3).joinToString(", ")} y más"
+                    topAuthors.isNotEmpty() -> topAuthors.joinToString(", ")
+                    else -> playlist.subtitle
+                }
+                CommunityMixUi(
+                    playlist = playlist,
+                    eraName = eraName,
+                    accentColor = accent,
+                    trackCount = tracks.size,
+                    collageCoverUrls = collageCovers,
+                    authorsSummary = authorsSummary,
+                )
+            }
+
+            // Agrupa autores reales por su nombre normalizado para el carrusel circular
+            val groupedByAuthor = linkedMapOf<String, MutableList<Track>>()
+            val displayNames = linkedMapOf<String, String>()
+            for (track in catalog.tracks) {
+                for (rawAuthor in track.credits.lyricists) {
+                    val cleaned = rawAuthor.trim()
+                    if (cleaned.isBlank() || cleaned.equals("Comunidad ImArixu", ignoreCase = true)) continue
+                    val key = cleaned.lowercase()
+                    if (key !in displayNames) {
+                        displayNames[key] = cleaned
+                    }
+                    groupedByAuthor.getOrPut(key) { mutableListOf() }.add(track)
+                }
+            }
+
+            val communityArtists = groupedByAuthor.entries
+                .sortedWith(compareByDescending<Map.Entry<String, MutableList<Track>>> { it.value.size }.thenBy { it.key })
+                .take(12)
+                .map { (key, authorTracks) ->
+                    val leadTrack = authorTracks.first()
+                    val accent = eraAccentColors[leadTrack.eraId] ?: ArixuColors.AccentCommunity
+                    val eraName = erasById[leadTrack.eraId]?.name ?: "Comunidad ImArixu"
+                    CommunityArtistUi(
+                        name = displayNames[key] ?: key,
+                        trackCount = authorTracks.size,
+                        coverUrl = authorTracks.firstNotNullOfOrNull { it.coverUrl?.takeIf(String::isNotBlank) },
+                        accentColor = accent,
+                        primaryEraName = eraName,
+                    )
+                }
+
+            val featuredPlaylist = CatalogSearchFilter.featuredPlaylist(catalog)
+            val featuredEra = featuredPlaylist?.eraId?.let { erasById[it] } ?: catalog.eras.firstOrNull()
+
             return CatalogUiModel(
                 catalog = catalog,
                 erasById = erasById,
                 eraAccentColors = eraAccentColors,
                 tracksById = tracksById,
-                featuredPlaylist = CatalogSearchFilter.featuredPlaylist(catalog),
+                featuredPlaylist = featuredPlaylist,
                 latestTracks = CatalogSearchFilter.latestReleases(catalog.tracks),
                 availableStyles = CatalogSearchFilter.availableStyles(catalog.tracks),
                 playlistsByEra = playlistsByEra,
                 playlistTracksById = playlistTracksById,
+                communityMixes = communityMixes,
+                communityArtists = communityArtists,
+                featuredEra = featuredEra,
             )
         }
     }

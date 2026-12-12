@@ -23,10 +23,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.domain.library.LibraryState
 import com.imarixu.arixumusic.domain.model.Playlist
@@ -37,9 +42,17 @@ import com.imarixu.arixumusic.ui.components.TrackRowCard
 import com.imarixu.arixumusic.ui.state.CatalogUiModel
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
+enum class LibraryFilterTab(val label: String) {
+    ALL("Todo"),
+    FAVORITES("Favoritos"),
+    PLAYLISTS("Listas"),
+    RECENT("Recientes"),
+}
+
+private val PillShape = RoundedCornerShape(999.dp)
+
 /**
- * Pestaña Biblioteca optimizada: favoritos, listas guardadas e historial reciente,
- * sin recomposiciones por progreso de reproducción ni resoluciones redundantes de catálogo.
+ * Pestaña Biblioteca ordenada estilo Spotify Dark con pestañas de filtro (`Todo`, `Favoritos`, `Listas`, `Recientes`).
  */
 @Composable
 fun LibraryScreen(
@@ -53,8 +66,11 @@ fun LibraryScreen(
     onPlayPlaylist: (Playlist) -> Unit,
     onToggleFavoriteTrack: (String) -> Unit,
     onToggleSavedPlaylist: (String) -> Unit,
+    initialFilter: LibraryFilterTab = LibraryFilterTab.ALL,
     modifier: Modifier = Modifier,
 ) {
+    var selectedFilter by remember(initialFilter) { mutableStateOf(initialFilter) }
+
     val favoriteTracks = remember(catalogUi, libraryState.favoriteTrackIds) {
         catalogUi.catalog.tracks.filter { it.id in libraryState.favoriteTrackIds }
     }
@@ -65,100 +81,47 @@ fun LibraryScreen(
         libraryState.recentTrackIds.mapNotNull { catalogUi.tracksById[it] }
     }
 
+    val showPlaylists = selectedFilter == LibraryFilterTab.ALL || selectedFilter == LibraryFilterTab.PLAYLISTS
+    val showFavorites = selectedFilter == LibraryFilterTab.ALL || selectedFilter == LibraryFilterTab.FAVORITES
+    val showRecent = selectedFilter == LibraryFilterTab.ALL || selectedFilter == LibraryFilterTab.RECENT
+
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "library-header", contentType = "screen_header") {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Biblioteca",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = ArixuColors.TextPrimary,
-                )
-                Text(
-                    text = "${favoriteTracks.size} favoritos · ${savedPlaylists.size} listas · ${recentTracks.size} recientes",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ArixuColors.TextSecondary,
-                )
-            }
-        }
-
-        item(key = "library-playlists-header", contentType = "section_title") {
-            Text(
-                text = "Listas guardadas",
-                style = MaterialTheme.typography.titleLarge,
-                color = ArixuColors.TextPrimary,
-            )
-        }
-
-        if (savedPlaylists.isEmpty()) {
-            item(key = "library-playlists-empty", contentType = "empty_state") {
-                EmptyLibraryCard(
-                    title = "Aún no guardaste ninguna lista",
-                    description = "Pulsa el marcador en cualquier playlist de Inicio para tenerla siempre a mano.",
-                )
-            }
-        } else {
-            item(key = "library-playlists-row", contentType = "playlist_carousel") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(
-                        items = savedPlaylists,
-                        key = { it.id },
-                        contentType = { "playlist_card" },
-                    ) { playlist ->
-                        val accent = catalogUi.accentForEra(playlist.eraId)
-                        val count = catalogUi.tracksForPlaylist(playlist.id).size
-                        PlaylistCard(
-                            playlist = playlist,
-                            accentColor = accent,
-                            trackCount = count,
-                            isSaved = true,
-                            onOpenPlaylist = { onOpenPlaylist(playlist) },
-                            onPlayPlaylist = { onPlayPlaylist(playlist) },
-                            onToggleSave = { onToggleSavedPlaylist(playlist.id) },
-                        )
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Tu Biblioteca",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = ArixuColors.TextPrimary,
+                    )
+                    Text(
+                        text = "${favoriteTracks.size} favoritos · ${savedPlaylists.size} listas · ${recentTracks.size} recientes",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ArixuColors.TextSecondary,
+                    )
                 }
-            }
-        }
 
-        item(key = "library-favorites-header", contentType = "section_title") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Temazos favoritos",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = ArixuColors.TextPrimary,
-                )
-                if (favoriteTracks.isNotEmpty()) {
-                    Surface(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .clickable { onPlayTrackInContext(favoriteTracks, 0) },
-                        shape = RoundedCornerShape(999.dp),
-                        color = ArixuColors.AccentDefault,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(LibraryFilterTab.entries, key = { it.name }) { tab ->
+                        val active = tab == selectedFilter
+                        Surface(
+                            modifier = Modifier
+                                .clip(PillShape)
+                                .clickable { selectedFilter = tab },
+                            shape = PillShape,
+                            color = if (active) ArixuColors.AccentDefault else ArixuColors.SurfaceElevated,
                         ) {
-                            Icon(
-                                imageVector = ArixuIcons.Play,
-                                contentDescription = "Reproducir favoritos",
-                                tint = ArixuColors.Background,
-                                modifier = Modifier.size(14.dp),
-                            )
                             Text(
-                                text = "Reproducir",
+                                text = tab.label,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = ArixuColors.Background,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = if (active) Color(0xFF07170C) else ArixuColors.TextPrimary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                             )
                         }
                     }
@@ -166,35 +129,120 @@ fun LibraryScreen(
             }
         }
 
-        if (favoriteTracks.isEmpty()) {
-            item(key = "library-favorites-empty", contentType = "empty_state") {
-                EmptyLibraryCard(
-                    title = "Todavía no tienes favoritos",
-                    description = "Marca el corazón en cualquier temazo para añadirlo a tu colección.",
+        if (showPlaylists) {
+            item(key = "library-playlists-header", contentType = "section_title") {
+                Text(
+                    text = "Listas guardadas",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = ArixuColors.TextPrimary,
                 )
             }
-        } else {
-            itemsIndexed(
-                items = favoriteTracks,
-                key = { _, track -> "fav-${track.id}" },
-                contentType = { _, _ -> "track_row" },
-            ) { index, track ->
-                val era = catalogUi.erasById[track.eraId]
-                val accent = catalogUi.accentForEra(track.eraId)
-                TrackRowCard(
-                    track = track,
-                    accentColor = accent,
-                    isCurrentTrack = currentTrackId == track.id,
-                    isPlaying = isPlaying,
-                    isFavorite = true,
-                    eraLabel = era?.name,
-                    onClick = { onPlayTrackInContext(favoriteTracks, index) },
-                    onToggleFavorite = { onToggleFavoriteTrack(track.id) },
-                )
+
+            if (savedPlaylists.isEmpty()) {
+                item(key = "library-playlists-empty", contentType = "empty_state") {
+                    EmptyLibraryCard(
+                        title = "Aún no guardaste ninguna lista",
+                        description = "Abre cualquier playlist de Inicio y pulsa el marcador para guardarla aquí.",
+                    )
+                }
+            } else {
+                item(key = "library-playlists-row", contentType = "playlist_carousel") {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(
+                            items = savedPlaylists,
+                            key = { it.id },
+                            contentType = { "playlist_card" },
+                        ) { playlist ->
+                            val accent = catalogUi.accentForEra(playlist.eraId)
+                            val count = catalogUi.tracksForPlaylist(playlist.id).size
+                            PlaylistCard(
+                                playlist = playlist,
+                                accentColor = accent,
+                                trackCount = count,
+                                isSaved = true,
+                                onOpenPlaylist = { onOpenPlaylist(playlist) },
+                                onPlayPlaylist = { onPlayPlaylist(playlist) },
+                                onToggleSave = { onToggleSavedPlaylist(playlist.id) },
+                            )
+                        }
+                    }
+                }
             }
         }
 
-        if (recentTracks.isNotEmpty()) {
+        if (showFavorites) {
+            item(key = "library-favorites-header", contentType = "section_title") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Tus Favoritos",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = ArixuColors.TextPrimary,
+                    )
+                    if (favoriteTracks.isNotEmpty()) {
+                        Surface(
+                            modifier = Modifier
+                                .clip(PillShape)
+                                .clickable { onPlayTrackInContext(favoriteTracks, 0) },
+                            shape = PillShape,
+                            color = ArixuColors.AccentDefault,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Icon(
+                                    imageVector = ArixuIcons.Play,
+                                    contentDescription = "Reproducir favoritos",
+                                    tint = Color(0xFF07170C),
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = "Reproducir",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF07170C),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (favoriteTracks.isEmpty()) {
+                item(key = "library-favorites-empty", contentType = "empty_state") {
+                    EmptyLibraryCard(
+                        title = "Todavía no tienes favoritos",
+                        description = "Pulsa el corazón en cualquier temazo para añadirlo a tu colección.",
+                    )
+                }
+            } else {
+                itemsIndexed(
+                    items = favoriteTracks,
+                    key = { _, track -> "fav-${track.id}" },
+                    contentType = { _, _ -> "track_row" },
+                ) { index, track ->
+                    val era = catalogUi.erasById[track.eraId]
+                    val accent = catalogUi.accentForEra(track.eraId)
+                    TrackRowCard(
+                        track = track,
+                        accentColor = accent,
+                        isCurrentTrack = currentTrackId == track.id,
+                        isPlaying = isPlaying,
+                        isFavorite = true,
+                        eraLabel = era?.name,
+                        onClick = { onPlayTrackInContext(favoriteTracks, index) },
+                        onToggleFavorite = { onToggleFavoriteTrack(track.id) },
+                    )
+                }
+            }
+        }
+
+        if (showRecent) {
             item(key = "library-recent-header", contentType = "section_title") {
                 Text(
                     text = "Escuchado recientemente",
@@ -203,23 +251,32 @@ fun LibraryScreen(
                 )
             }
 
-            itemsIndexed(
-                items = recentTracks,
-                key = { _, track -> "recent-${track.id}" },
-                contentType = { _, _ -> "track_row" },
-            ) { index, track ->
-                val era = catalogUi.erasById[track.eraId]
-                val accent = catalogUi.accentForEra(track.eraId)
-                TrackRowCard(
-                    track = track,
-                    accentColor = accent,
-                    isCurrentTrack = currentTrackId == track.id,
-                    isPlaying = isPlaying,
-                    isFavorite = track.id in libraryState.favoriteTrackIds,
-                    eraLabel = era?.name,
-                    onClick = { onPlayTrackInContext(recentTracks, index) },
-                    onToggleFavorite = { onToggleFavoriteTrack(track.id) },
-                )
+            if (recentTracks.isEmpty()) {
+                item(key = "library-recent-empty", contentType = "empty_state") {
+                    EmptyLibraryCard(
+                        title = "Sin reproducciones recientes",
+                        description = "Los últimos temazos que escuches aparecerán ordenados aquí.",
+                    )
+                }
+            } else {
+                itemsIndexed(
+                    items = recentTracks,
+                    key = { _, track -> "recent-${track.id}" },
+                    contentType = { _, _ -> "track_row" },
+                ) { index, track ->
+                    val era = catalogUi.erasById[track.eraId]
+                    val accent = catalogUi.accentForEra(track.eraId)
+                    TrackRowCard(
+                        track = track,
+                        accentColor = accent,
+                        isCurrentTrack = currentTrackId == track.id,
+                        isPlaying = isPlaying,
+                        isFavorite = track.id in libraryState.favoriteTrackIds,
+                        eraLabel = era?.name,
+                        onClick = { onPlayTrackInContext(recentTracks, index) },
+                        onToggleFavorite = { onToggleFavoriteTrack(track.id) },
+                    )
+                }
             }
         }
 
@@ -236,8 +293,8 @@ private fun EmptyLibraryCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = ArixuColors.Surface,
+        shape = RoundedCornerShape(12.dp),
+        color = ArixuColors.SurfaceElevated,
         border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
     ) {
         Column(

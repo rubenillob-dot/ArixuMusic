@@ -13,20 +13,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Paleta oscura de alto contraste para ArixuMusic.
+ * Sistema de diseño oscuro de ArixuMusic inspirado en el dark mode de Spotify:
+ * - Fondo principal negro carbón (`#121212`)
+ * - Tarjetas y controles elevados (`#181818`, `#242424`, `#2A2A2A`)
+ * - Verde vibrante (`#1ED760`) para acciones y estados activos + acentos dinámicos por `Era.accentHex`
  */
 object ArixuColors {
-    val Background = Color(0xFF0A0A0F)
-    val Surface = Color(0xFF12121A)
-    val SurfaceElevated = Color(0xFF1A1A26)
-    val SurfaceHighlight = Color(0xFF242436)
-    val BorderSubtle = Color(0xFF2B2B40)
+    val Background = Color(0xFF121212)
+    val Surface = Color(0xFF181818)
+    val SurfaceElevated = Color(0xFF242424)
+    val SurfaceHighlight = Color(0xFF2A2A2A)
+    val SurfacePressed = Color(0xFF343434)
+    val BorderSubtle = Color(0xFF2E2E2E)
 
-    val TextPrimary = Color(0xFFF6F6FB)
-    val TextSecondary = Color(0xFFA7A7C0)
-    val TextMuted = Color(0xFF6E6E88)
+    val TextPrimary = Color(0xFFFFFFFF)
+    val TextSecondary = Color(0xFFB3B3B3)
+    val TextMuted = Color(0xFF7A7A7A)
 
-    val AccentDefault = Color(0xFFFF4D8D)
+    val AccentDefault = Color(0xFF1ED760)
+    val AccentCommunity = Color(0xFFFF4D8D)
     val AccentSecondary = Color(0xFF7C4DFF)
     val AccentCyan = Color(0xFF00E5FF)
     val Error = Color(0xFFFF5C77)
@@ -51,7 +56,7 @@ fun parseAccentHex(
 
 private val ArixuDarkColorScheme = darkColorScheme(
     primary = ArixuColors.AccentDefault,
-    onPrimary = Color(0xFF14050B),
+    onPrimary = Color(0xFF07170C),
     secondary = ArixuColors.AccentSecondary,
     onSecondary = ArixuColors.TextPrimary,
     tertiary = ArixuColors.AccentCyan,
@@ -70,20 +75,21 @@ private val ArixuDarkColorScheme = darkColorScheme(
 private val ArixuTypography = Typography(
     headlineLarge = TextStyle(
         fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
+        fontSize = 26.sp,
+        lineHeight = 32.sp,
         letterSpacing = (-0.5).sp,
     ),
     headlineMedium = TextStyle(
         fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
+        fontSize = 21.sp,
+        lineHeight = 26.sp,
         letterSpacing = (-0.3).sp,
     ),
     titleLarge = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 18.sp,
+        fontWeight = FontWeight.Bold,
+        fontSize = 19.sp,
         lineHeight = 24.sp,
+        letterSpacing = (-0.2).sp,
     ),
     titleMedium = TextStyle(
         fontWeight = FontWeight.SemiBold,
@@ -91,7 +97,7 @@ private val ArixuTypography = Typography(
         lineHeight = 20.sp,
     ),
     titleSmall = TextStyle(
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 13.sp,
         lineHeight = 18.sp,
     ),
@@ -103,7 +109,7 @@ private val ArixuTypography = Typography(
     bodyMedium = TextStyle(
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
-        lineHeight = 19.sp,
+        lineHeight = 18.sp,
     ),
     labelLarge = TextStyle(
         fontWeight = FontWeight.SemiBold,
@@ -114,20 +120,20 @@ private val ArixuTypography = Typography(
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 15.sp,
-        letterSpacing = 0.4.sp,
+        letterSpacing = 0.2.sp,
     ),
     labelSmall = TextStyle(
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 10.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.5.sp,
+        letterSpacing = 0.8.sp,
     ),
 )
 
 private val ArixuShapes = Shapes(
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(20.dp),
 )
 
 @Composable

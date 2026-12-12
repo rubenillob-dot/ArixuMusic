@@ -50,9 +50,11 @@ import com.imarixu.arixumusic.domain.repository.CatalogLoadState
 import com.imarixu.arixumusic.ui.components.BottomNavBar
 import com.imarixu.arixumusic.ui.components.MiniPlayerBar
 import com.imarixu.arixumusic.ui.components.createArixuImageLoader
+import com.imarixu.arixumusic.ui.components.home.AppInfoDialog
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
 import com.imarixu.arixumusic.ui.screens.HomeScreen
+import com.imarixu.arixumusic.ui.screens.LibraryFilterTab
 import com.imarixu.arixumusic.ui.screens.LibraryScreen
 import com.imarixu.arixumusic.ui.screens.NowPlayingScreen
 import com.imarixu.arixumusic.ui.screens.PlaylistDetailScreen
@@ -90,8 +92,10 @@ fun ArixuMusicApp(
     val coroutineScope = rememberCoroutineScope()
 
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
+    var libraryInitialFilter by remember { mutableStateOf(LibraryFilterTab.ALL) }
     var openedPlaylist by remember { mutableStateOf<Playlist?>(null) }
     var isNowPlayingOpen by remember { mutableStateOf(false) }
+    var isInfoDialogOpen by remember { mutableStateOf(false) }
 
     // Estados de scroll y filtros retenidos al cambiar de pestaña sin recomponer la raíz
     val exploreFilterState = remember { ExploreFilterState() }
@@ -147,9 +151,36 @@ fun ArixuMusicApp(
     }
     val onSelectTab = remember<(MainTab) -> Unit> {
         { tab ->
+            if (tab == MainTab.LIBRARY && selectedTab != MainTab.LIBRARY) {
+                libraryInitialFilter = LibraryFilterTab.ALL
+            }
             selectedTab = tab
             openedPlaylist = null
         }
+    }
+    val onOpenFavoritesFromHome = remember<() -> Unit> {
+        {
+            libraryInitialFilter = LibraryFilterTab.FAVORITES
+            selectedTab = MainTab.LIBRARY
+            openedPlaylist = null
+        }
+    }
+    val onSelectArtistFromHome = remember<(String) -> Unit>(exploreFilterState) {
+        { artistName ->
+            exploreFilterState.clear()
+            exploreFilterState.query = artistName
+            selectedTab = MainTab.EXPLORE
+            openedPlaylist = null
+        }
+    }
+    val onOpenExploreFromHome = remember<() -> Unit> {
+        {
+            selectedTab = MainTab.EXPLORE
+            openedPlaylist = null
+        }
+    }
+    val onOpenSettings = remember<() -> Unit> {
+        { isInfoDialogOpen = true }
     }
     val onTogglePlayPause = remember<() -> Unit>(playerManager) {
         playerManager::togglePlayPause
@@ -272,9 +303,11 @@ fun ArixuMusicApp(
                                         listState = homeListState,
                                         onPlayTrackInContext = onPlayTrackInContext,
                                         onOpenPlaylist = onOpenPlaylist,
-                                        onPlayPlaylist = onPlayPlaylist,
+                                        onOpenFavorites = onOpenFavoritesFromHome,
+                                        onSelectArtist = onSelectArtistFromHome,
+                                        onOpenExplore = onOpenExploreFromHome,
+                                        onOpenSettings = onOpenSettings,
                                         onToggleFavoriteTrack = onToggleFavoriteTrack,
-                                        onToggleSavedPlaylist = onToggleSavedPlaylist,
                                         modifier = Modifier.weight(1f),
                                     )
 
@@ -301,6 +334,7 @@ fun ArixuMusicApp(
                                         onPlayPlaylist = onPlayPlaylist,
                                         onToggleFavoriteTrack = onToggleFavoriteTrack,
                                         onToggleSavedPlaylist = onToggleSavedPlaylist,
+                                        initialFilter = libraryInitialFilter,
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
@@ -336,6 +370,14 @@ fun ArixuMusicApp(
                         onDismissError = onDismissError,
                     )
                 }
+            }
+
+            if (isInfoDialogOpen && catalogUi != null) {
+                AppInfoDialog(
+                    catalogUi = catalogUi,
+                    onRefreshCatalog = onRetryCatalog,
+                    onDismiss = { isInfoDialogOpen = false },
+                )
             }
         }
     }

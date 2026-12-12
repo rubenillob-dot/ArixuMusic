@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.domain.catalog.CatalogSearchFilter
 import com.imarixu.arixumusic.domain.library.LibraryState
@@ -44,12 +45,11 @@ import com.imarixu.arixumusic.ui.state.ExploreFilterState
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
 private val FilterChipShape = RoundedCornerShape(999.dp)
-private val SearchFieldShape = RoundedCornerShape(14.dp)
+private val SearchFieldShape = RoundedCornerShape(10.dp)
 
 /**
- * Pestaña Explorar optimizada: lee [filterState] localmente mediante `derivedStateOf`
- * para que escribir en el buscador no dispare recomposiciones en `ArixuMusicApp`,
- * `MiniPlayerBar` ni `BottomNavBar`.
+ * Pestaña Explorar en estética Spotify Dark: buscador limpio, chips ordenados por Era y estilo,
+ * botón rápido para reproducir los resultados filtrados y lista limpia de pistas.
  */
 @Composable
 fun ExploreScreen(
@@ -80,21 +80,14 @@ fun ExploreScreen(
         state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "explore-header", contentType = "screen_header") {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "Explorar",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = ArixuColors.TextPrimary,
-                )
-                Text(
-                    text = "Busca por título, letra o letristas de la comunidad",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ArixuColors.TextSecondary,
-                )
-            }
+            Text(
+                text = "Explorar",
+                style = MaterialTheme.typography.headlineLarge,
+                color = ArixuColors.TextPrimary,
+            )
         }
 
         item(key = "explore-search-bar", contentType = "search_bar") {
@@ -106,15 +99,15 @@ fun ExploreScreen(
                 shape = SearchFieldShape,
                 placeholder = {
                     Text(
-                        text = "Buscar temazos, versos o créditos...",
-                        color = ArixuColors.TextMuted,
+                        text = "¿Qué temazo o autor buscas?",
+                        color = ArixuColors.TextSecondary,
                     )
                 },
                 leadingIcon = {
                     Icon(
                         imageVector = ArixuIcons.Search,
                         contentDescription = "Buscar",
-                        tint = ArixuColors.TextSecondary,
+                        tint = ArixuColors.TextPrimary,
                         modifier = Modifier.size(20.dp),
                     )
                 },
@@ -131,10 +124,10 @@ fun ExploreScreen(
                     }
                 },
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = ArixuColors.SurfaceElevated,
-                    unfocusedContainerColor = ArixuColors.Surface,
+                    focusedContainerColor = ArixuColors.SurfaceHighlight,
+                    unfocusedContainerColor = ArixuColors.SurfaceElevated,
                     focusedBorderColor = ArixuColors.AccentDefault,
-                    unfocusedBorderColor = ArixuColors.BorderSubtle,
+                    unfocusedBorderColor = Color.Transparent,
                     focusedTextColor = ArixuColors.TextPrimary,
                     unfocusedTextColor = ArixuColors.TextPrimary,
                     cursorColor = ArixuColors.AccentDefault,
@@ -143,63 +136,43 @@ fun ExploreScreen(
         }
 
         item(key = "explore-era-filters", contentType = "filter_row") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Filtrar por Era",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = ArixuColors.TextSecondary,
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item(key = "era-all", contentType = "filter_chip") {
-                        ArixuFilterChip(
-                            label = "Todas",
-                            selected = filterState.selectedEraId == null,
-                            accentColor = ArixuColors.AccentDefault,
-                            onClick = { filterState.selectedEraId = null },
-                        )
-                    }
-                    items(
-                        items = catalogUi.catalog.eras,
-                        key = { it.id },
-                        contentType = { "filter_chip" },
-                    ) { era ->
-                        val eraColor = catalogUi.accentForEra(era.id)
-                        ArixuFilterChip(
-                            label = era.name,
-                            selected = filterState.selectedEraId == era.id,
-                            accentColor = eraColor,
-                            onClick = { filterState.toggleEra(era.id) },
-                        )
-                    }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item(key = "era-all", contentType = "filter_chip") {
+                    ArixuFilterChip(
+                        label = "Todas las Eras",
+                        selected = filterState.selectedEraId == null,
+                        accentColor = ArixuColors.AccentDefault,
+                        onClick = { filterState.selectedEraId = null },
+                    )
+                }
+                items(
+                    items = catalogUi.catalog.eras,
+                    key = { it.id },
+                    contentType = { "filter_chip" },
+                ) { era ->
+                    val eraColor = catalogUi.accentForEra(era.id)
+                    ArixuFilterChip(
+                        label = era.name,
+                        selected = filterState.selectedEraId == era.id,
+                        accentColor = eraColor,
+                        onClick = { filterState.toggleEra(era.id) },
+                    )
                 }
             }
         }
 
-        item(key = "explore-style-filters", contentType = "filter_row") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Filtrar por estilo",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = ArixuColors.TextSecondary,
-                )
+        if (styles.size > 1) {
+            item(key = "explore-style-filters", contentType = "filter_row") {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    item(key = "style-all", contentType = "filter_chip") {
-                        ArixuFilterChip(
-                            label = "Todos",
-                            selected = filterState.selectedStyle == null,
-                            accentColor = ArixuColors.AccentCyan,
-                            onClick = { filterState.selectedStyle = null },
-                        )
-                    }
                     items(
                         items = styles,
-                        key = { it },
+                        key = { "style-$it" },
                         contentType = { "filter_chip" },
                     ) { style ->
                         ArixuFilterChip(
                             label = style,
                             selected = filterState.selectedStyle == style,
-                            accentColor = ArixuColors.AccentCyan,
+                            accentColor = ArixuColors.AccentDefault,
                             onClick = { filterState.toggleStyle(style) },
                         )
                     }
@@ -209,25 +182,61 @@ fun ExploreScreen(
 
         item(key = "explore-results-count", contentType = "results_header") {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "${filteredTracks.size} resultado${if (filteredTracks.size == 1) "" else "s"}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = ArixuColors.TextMuted,
-                )
-                if (filterState.hasActiveFilters) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = "Limpiar filtros",
+                        text = "${filteredTracks.size} temazo${if (filteredTracks.size == 1) "" else "s"}",
                         style = MaterialTheme.typography.labelLarge,
-                        color = ArixuColors.AccentDefault,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = filterState::clear)
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        color = ArixuColors.TextSecondary,
                     )
+                    if (filterState.hasActiveFilters) {
+                        Text(
+                            text = "Limpiar",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = ArixuColors.AccentDefault,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable(onClick = filterState::clear)
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+
+                if (filteredTracks.isNotEmpty()) {
+                    Surface(
+                        modifier = Modifier
+                            .clip(FilterChipShape)
+                            .clickable { onPlayTrackInContext(filteredTracks, 0) },
+                        shape = FilterChipShape,
+                        color = ArixuColors.AccentDefault,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                imageVector = ArixuIcons.Play,
+                                contentDescription = "Reproducir resultados",
+                                tint = Color(0xFF07170C),
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = "Reproducir",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF07170C),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -236,8 +245,8 @@ fun ExploreScreen(
             item(key = "explore-empty", contentType = "empty_state") {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    color = ArixuColors.Surface,
+                    shape = RoundedCornerShape(14.dp),
+                    color = ArixuColors.SurfaceElevated,
                     border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
                 ) {
                     Column(
@@ -251,7 +260,7 @@ fun ExploreScreen(
                             color = ArixuColors.TextPrimary,
                         )
                         Text(
-                            text = "Prueba con otra palabra clave, letra o cambia la Era seleccionada.",
+                            text = "Prueba otra palabra clave o limpia los filtros activos.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = ArixuColors.TextSecondary,
                         )
@@ -297,16 +306,13 @@ private fun ArixuFilterChip(
             .clip(FilterChipShape)
             .clickable(onClick = onClick),
         shape = FilterChipShape,
-        color = if (selected) accentColor.copy(alpha = 0.22f) else ArixuColors.Surface,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (selected) accentColor else ArixuColors.BorderSubtle,
-        ),
+        color = if (selected) accentColor else ArixuColors.SurfaceElevated,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) accentColor else ArixuColors.TextSecondary,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) Color(0xFF0A0A0F) else ArixuColors.TextPrimary,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }

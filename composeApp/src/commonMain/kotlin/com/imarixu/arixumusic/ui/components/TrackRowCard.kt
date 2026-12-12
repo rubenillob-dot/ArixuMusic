@@ -1,8 +1,8 @@
 package com.imarixu.arixumusic.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,17 +23,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
-private val TrackCardShape = RoundedCornerShape(16.dp)
-private val EraBadgeShape = RoundedCornerShape(6.dp)
+private val TrackCardShape = RoundedCornerShape(10.dp)
 
 /**
- * Tarjeta horizontal reutilizable para listar temazos de la comunidad.
- * Recibe primitivos y objetos `@Immutable` y memoriza textos derivados para maximizar skips.
+ * Fila limpia estilo Spotify Dark para listar canciones comunitarias:
+ * - Número opcional a la izquierda (para listas numeradas en `PlaylistDetailScreen`)
+ * - Portada cuadrada nítida sin bordes pesados
+ * - Título (en verde/acento cuando suena) + subtítulo limpio de autores
+ * - Duración y corazón de favoritos a la derecha
  */
 @Composable
 fun TrackRowCard(
@@ -45,22 +48,18 @@ fun TrackRowCard(
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     eraLabel: String? = null,
+    trackNumber: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     val containerColor = if (isCurrentTrack) {
-        accentColor.copy(alpha = 0.14f)
+        ArixuColors.SurfaceElevated
     } else {
-        ArixuColors.Surface
-    }
-    val borderColor = if (isCurrentTrack) {
-        accentColor.copy(alpha = 0.55f)
-    } else {
-        ArixuColors.BorderSubtle.copy(alpha = 0.65f)
+        Color.Transparent
     }
 
-    val subtitleText = remember(track.credits.lyricists, track.style) {
+    val subtitleText = remember(track.credits.lyricists, eraLabel) {
         val briefCredits = track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
-        "$briefCredits · ${track.style}"
+        if (!eraLabel.isNullOrBlank()) "$briefCredits · $eraLabel" else briefCredits
     }
     val formattedDuration = remember(track.durationSec) {
         formatTimeSeconds(track.durationSec)
@@ -73,20 +72,35 @@ fun TrackRowCard(
             .clickable(onClick = onClick),
         shape = TrackCardShape,
         color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (trackNumber != null) {
+                Box(
+                    modifier = Modifier.width(26.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = trackNumber.toString(),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (isCurrentTrack) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isCurrentTrack) ArixuColors.AccentDefault else ArixuColors.TextMuted,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+            }
+
             CoverArtwork(
                 title = track.title,
                 coverUrl = track.coverUrl,
                 accentColor = accentColor,
-                size = 50.dp,
-                cornerRadius = 12.dp,
+                size = 48.dp,
+                cornerRadius = 6.dp,
                 isPlayingIndicator = isCurrentTrack && isPlaying,
             )
 
@@ -94,13 +108,13 @@ fun TrackRowCard(
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = track.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (isCurrentTrack) FontWeight.Bold else FontWeight.SemiBold,
-                    color = if (isCurrentTrack) accentColor else ArixuColors.TextPrimary,
+                    fontWeight = if (isCurrentTrack) FontWeight.Bold else FontWeight.Medium,
+                    color = if (isCurrentTrack) ArixuColors.AccentDefault else ArixuColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -112,52 +126,25 @@ fun TrackRowCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-
-                if (eraLabel != null || track.isFeatured) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (eraLabel != null) {
-                            Surface(
-                                shape = EraBadgeShape,
-                                color = accentColor.copy(alpha = 0.16f),
-                            ) {
-                                Text(
-                                    text = eraLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = accentColor,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                )
-                            }
-                        }
-                        Text(
-                            text = formattedDuration,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ArixuColors.TextMuted,
-                        )
-                    }
-                }
             }
 
-            if (eraLabel == null && !track.isFeatured) {
-                Text(
-                    text = formattedDuration,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ArixuColors.TextMuted,
-                    modifier = Modifier.padding(end = 4.dp),
-                )
-            }
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Text(
+                text = formattedDuration,
+                style = MaterialTheme.typography.labelMedium,
+                color = ArixuColors.TextMuted,
+            )
 
             IconButton(
                 onClick = onToggleFavorite,
-                modifier = Modifier.size(38.dp),
+                modifier = Modifier.size(36.dp),
             ) {
                 Icon(
                     imageVector = if (isFavorite) ArixuIcons.HeartFilled else ArixuIcons.HeartOutline,
                     contentDescription = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                    tint = if (isFavorite) accentColor else ArixuColors.TextMuted,
-                    modifier = Modifier.size(20.dp),
+                    tint = if (isFavorite) ArixuColors.AccentDefault else ArixuColors.TextMuted,
+                    modifier = Modifier.size(19.dp),
                 )
             }
         }
