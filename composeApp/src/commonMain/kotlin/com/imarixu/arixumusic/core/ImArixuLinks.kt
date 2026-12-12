@@ -3,6 +3,20 @@ package com.imarixu.arixumusic.core
 import androidx.compose.runtime.Immutable
 
 /**
+ * Plataforma social o hub oficial soportado en la sección de comunidad de ImArixu.
+ */
+enum class SocialPlatform {
+    TWITCH,
+    KICK,
+    YOUTUBE,
+    INSTAGRAM,
+    TIKTOK,
+    DISCORD,
+    WHATSAPP,
+    SOLOTO,
+}
+
+/**
  * Elemento de red social o enlace oficial de ImArixu.
  */
 @Immutable
@@ -12,7 +26,7 @@ data class SocialLinkItem(
     val subtitle: String,
     val url: String,
     val accentHex: String,
-    val badgeText: String,
+    val platformType: SocialPlatform,
 )
 
 /**
@@ -44,7 +58,7 @@ object ImArixuLinks {
             subtitle = "Directos · /imarixu",
             url = TWITCH_URL,
             accentHex = "#9146FF",
-            badgeText = "TV",
+            platformType = SocialPlatform.TWITCH,
         ),
         SocialLinkItem(
             id = "kick",
@@ -52,15 +66,15 @@ object ImArixuLinks {
             subtitle = "Streams · /imarixu",
             url = KICK_URL,
             accentHex = "#53FC18",
-            badgeText = "K",
+            platformType = SocialPlatform.KICK,
         ),
         SocialLinkItem(
             id = "youtube",
             platform = "YouTube",
             subtitle = "@imarixu",
             url = YOUTUBE_URL,
-            accentHex = "#FF2D55",
-            badgeText = "YT",
+            accentHex = "#FF0033",
+            platformType = SocialPlatform.YOUTUBE,
         ),
         SocialLinkItem(
             id = "instagram",
@@ -68,7 +82,7 @@ object ImArixuLinks {
             subtitle = "@imarixu_",
             url = INSTAGRAM_URL,
             accentHex = "#E1306C",
-            badgeText = "IG",
+            platformType = SocialPlatform.INSTAGRAM,
         ),
         SocialLinkItem(
             id = "tiktok",
@@ -76,7 +90,7 @@ object ImArixuLinks {
             subtitle = "@imarixu_",
             url = TIKTOK_URL,
             accentHex = "#00D4E5",
-            badgeText = "TT",
+            platformType = SocialPlatform.TIKTOK,
         ),
         SocialLinkItem(
             id = "discord",
@@ -84,7 +98,7 @@ object ImArixuLinks {
             subtitle = "Comunidad Arixulitos",
             url = DISCORD_URL,
             accentHex = "#5865F2",
-            badgeText = "DC",
+            platformType = SocialPlatform.DISCORD,
         ),
         SocialLinkItem(
             id = "whatsapp",
@@ -92,7 +106,7 @@ object ImArixuLinks {
             subtitle = "Canal oficial",
             url = WHATSAPP_CHANNEL_URL,
             accentHex = "#25D366",
-            badgeText = "WA",
+            platformType = SocialPlatform.WHATSAPP,
         ),
         SocialLinkItem(
             id = "soloto",
@@ -100,7 +114,7 @@ object ImArixuLinks {
             subtitle = "Hub de enlaces",
             url = SOLOTO_URL,
             accentHex = "#7C4DFF",
-            badgeText = "HUB",
+            platformType = SocialPlatform.SOLOTO,
         ),
     )
 }

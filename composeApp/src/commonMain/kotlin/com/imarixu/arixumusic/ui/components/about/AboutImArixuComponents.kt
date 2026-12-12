@@ -35,7 +35,6 @@ import com.imarixu.arixumusic.core.ImArixuLinks
 import com.imarixu.arixumusic.core.SocialLinkItem
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.theme.ArixuColors
-import com.imarixu.arixumusic.ui.theme.parseAccentHex
 
 val TwitchPurple = Color(0xFF9146FF)
 private val TwitchDeep = Color(0xFF6441A5)
@@ -495,8 +494,6 @@ private fun SocialLinkTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accent = remember(item.accentHex) { parseAccentHex(item.accentHex, TwitchPurple) }
-
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
@@ -512,20 +509,12 @@ private fun SocialLinkTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(accent.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = item.badgeText,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = accent,
-                )
-            }
+            SocialPlatformLogoBadge(
+                platform = item.platformType,
+                contentLabel = "Logo de ${item.platform}",
+                badgeSize = 38.dp,
+                iconSize = 22.dp,
+            )
 
             Column(
                 modifier = Modifier.weight(1f),

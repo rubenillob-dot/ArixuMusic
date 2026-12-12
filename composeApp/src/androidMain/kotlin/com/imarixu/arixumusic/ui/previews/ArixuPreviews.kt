@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.imarixu.arixumusic.core.ImArixuLinks
 import com.imarixu.arixumusic.data.repository.GeneratedCommunityCatalog
 import com.imarixu.arixumusic.domain.library.LibraryState
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
@@ -19,6 +22,7 @@ import com.imarixu.arixumusic.domain.settings.AppSettingsState
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 import com.imarixu.arixumusic.ui.components.BottomNavBar
 import com.imarixu.arixumusic.ui.components.MiniPlayerBar
+import com.imarixu.arixumusic.ui.components.about.SocialLinksGrid
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.screens.AboutImArixuScreen
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
@@ -676,5 +680,51 @@ fun AboutImArixuScreenLightPreview() {
             onBack = {},
             onOpenLegalInfo = {},
         )
+    }
+}
+
+@Preview(
+    name = "Redes sociales y comunidad — Oscuro",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+)
+@Composable
+fun SocialLinksGridDarkPreview() {
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ArixuColors.Background)
+                .padding(16.dp),
+        ) {
+            SocialLinksGrid(
+                links = ImArixuLinks.OFFICIAL_SOCIAL_LINKS,
+                onOpenUrl = {},
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "Redes sociales y comunidad — Claro",
+    showBackground = true,
+    backgroundColor = 0xFFF4F5F9,
+    widthDp = 390,
+)
+@Composable
+fun SocialLinksGridLightPreview() {
+    ArixuTheme(themeMode = ThemeModeOption.LIGHT) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ArixuColors.Background)
+                .padding(16.dp),
+        ) {
+            SocialLinksGrid(
+                links = ImArixuLinks.OFFICIAL_SOCIAL_LINKS,
+                onOpenUrl = {},
+            )
+        }
     }
 }
