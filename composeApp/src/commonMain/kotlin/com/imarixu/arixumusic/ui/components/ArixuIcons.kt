@@ -624,6 +624,113 @@ object ArixuIcons {
         }
     }
 
+    val Info: ImageVector by lazy {
+        icon("Info") {
+            moveTo(12f, 2f)
+            curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
+            curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
+            curveTo(17.52f, 22f, 22f, 17.52f, 22f, 12f)
+            curveTo(22f, 6.48f, 17.52f, 2f, 12f, 2f)
+            close()
+            moveTo(12f, 20f)
+            curveTo(7.59f, 20f, 4f, 16.41f, 4f, 12f)
+            curveTo(4f, 7.59f, 7.59f, 4f, 12f, 4f)
+            curveTo(16.41f, 4f, 20f, 7.59f, 20f, 12f)
+            curveTo(20f, 16.41f, 16.41f, 20f, 12f, 20f)
+            close()
+            moveTo(11f, 10f)
+            horizontalLineTo(13f)
+            verticalLineTo(17f)
+            horizontalLineTo(11f)
+            close()
+            moveTo(11f, 7f)
+            horizontalLineTo(13f)
+            verticalLineTo(9f)
+            horizontalLineTo(11f)
+            close()
+        }
+    }
+
+    val OpenInNew: ImageVector by lazy {
+        icon("OpenInNew") {
+            moveTo(19f, 19f)
+            horizontalLineTo(5f)
+            verticalLineTo(5f)
+            horizontalLineTo(12f)
+            verticalLineTo(3f)
+            horizontalLineTo(5f)
+            curveTo(3.89f, 3f, 3f, 3.9f, 3f, 5f)
+            verticalLineTo(19f)
+            curveTo(3f, 20.1f, 3.89f, 21f, 5f, 21f)
+            horizontalLineTo(19f)
+            curveTo(20.1f, 21f, 21f, 20.1f, 21f, 19f)
+            verticalLineTo(12f)
+            horizontalLineTo(19f)
+            verticalLineTo(19f)
+            close()
+            moveTo(14f, 3f)
+            verticalLineTo(5f)
+            horizontalLineTo(17.59f)
+            lineTo(7.76f, 14.83f)
+            lineTo(9.17f, 16.24f)
+            lineTo(19f, 6.41f)
+            verticalLineTo(10f)
+            horizontalLineTo(21f)
+            verticalLineTo(3f)
+            horizontalLineTo(14f)
+            close()
+        }
+    }
+
+    val Copy: ImageVector by lazy {
+        icon("Copy") {
+            moveTo(16f, 1f)
+            horizontalLineTo(4f)
+            curveTo(2.9f, 1f, 2f, 1.9f, 2f, 3f)
+            verticalLineTo(17f)
+            horizontalLineTo(4f)
+            verticalLineTo(3f)
+            horizontalLineTo(16f)
+            verticalLineTo(1f)
+            close()
+            moveTo(19f, 5f)
+            horizontalLineTo(8f)
+            curveTo(6.9f, 5f, 6f, 5.9f, 6f, 7f)
+            verticalLineTo(21f)
+            curveTo(6f, 22.1f, 6.9f, 23f, 8f, 23f)
+            horizontalLineTo(19f)
+            curveTo(20.1f, 23f, 21f, 22.1f, 21f, 21f)
+            verticalLineTo(7f)
+            curveTo(21f, 5.9f, 20.1f, 5f, 19f, 5f)
+            close()
+            moveTo(19f, 21f)
+            horizontalLineTo(8f)
+            verticalLineTo(7f)
+            horizontalLineTo(19f)
+            verticalLineTo(21f)
+            close()
+        }
+    }
+
+    val Code: ImageVector by lazy {
+        icon("Code") {
+            moveTo(9.4f, 16.6f)
+            lineTo(4.8f, 12f)
+            lineTo(9.4f, 7.4f)
+            lineTo(8f, 6f)
+            lineTo(2f, 12f)
+            lineTo(8f, 18f)
+            close()
+            moveTo(14.6f, 16.6f)
+            lineTo(19.2f, 12f)
+            lineTo(14.6f, 7.4f)
+            lineTo(16f, 6f)
+            lineTo(22f, 12f)
+            lineTo(16f, 18f)
+            close()
+        }
+    }
+
     private fun icon(
         name: String,
         block: PathBuilder.() -> Unit,

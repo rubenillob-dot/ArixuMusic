@@ -42,6 +42,7 @@ fun HomeTopHeader(
     onToggleTheme: () -> Unit,
     onOpenRecents: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenInfo: () -> Unit,
     onRefreshCatalog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -171,6 +172,28 @@ fun HomeTopHeader(
                         onClick = {
                             menuExpanded = false
                             onOpenSettings()
+                        },
+                    )
+
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "Información y legal",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = ArixuColors.TextPrimary,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = ArixuIcons.Info,
+                                contentDescription = null,
+                                tint = ArixuColors.TextSecondary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenInfo()
                         },
                     )
 

@@ -54,6 +54,7 @@ import com.imarixu.arixumusic.ui.components.createArixuImageLoader
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
 import com.imarixu.arixumusic.ui.screens.HomeScreen
+import com.imarixu.arixumusic.ui.screens.InfoScreen
 import com.imarixu.arixumusic.ui.screens.LibraryFilterTab
 import com.imarixu.arixumusic.ui.screens.LibraryScreen
 import com.imarixu.arixumusic.ui.screens.NowPlayingScreen
@@ -102,6 +103,8 @@ fun ArixuMusicApp(
     var isNowPlayingOpen by remember { mutableStateOf(false) }
     var isSettingsOpen by remember { mutableStateOf(false) }
     var isRecentsOpen by remember { mutableStateOf(false) }
+    var isInfoOpen by remember { mutableStateOf(false) }
+    var returnToSettingsAfterInfo by remember { mutableStateOf(false) }
 
     // Estados de scroll y filtros retenidos al cambiar de pestaña sin recomponer la raíz
     val exploreFilterState = remember { ExploreFilterState() }
@@ -170,6 +173,7 @@ fun ArixuMusicApp(
             libraryManager.recordVisitedPlaylist(playlist.id)
             isSettingsOpen = false
             isRecentsOpen = false
+            isInfoOpen = false
             openedPlaylist = playlist
         }
     }
@@ -185,6 +189,7 @@ fun ArixuMusicApp(
             openedPlaylist = null
             isSettingsOpen = false
             isRecentsOpen = false
+            isInfoOpen = false
         }
     }
     val onOpenFavoritesFromHome = remember<() -> Unit> {
@@ -194,6 +199,7 @@ fun ArixuMusicApp(
             openedPlaylist = null
             isSettingsOpen = false
             isRecentsOpen = false
+            isInfoOpen = false
         }
     }
     val onSelectArtistFromHome = remember<(String) -> Unit>(exploreFilterState) {
@@ -204,6 +210,7 @@ fun ArixuMusicApp(
             openedPlaylist = null
             isSettingsOpen = false
             isRecentsOpen = false
+            isInfoOpen = false
         }
     }
     val onOpenExploreFromHome = remember<() -> Unit> {
@@ -212,12 +219,14 @@ fun ArixuMusicApp(
             openedPlaylist = null
             isSettingsOpen = false
             isRecentsOpen = false
+            isInfoOpen = false
         }
     }
     val onOpenSettings = remember<() -> Unit> {
         {
             openedPlaylist = null
             isRecentsOpen = false
+            isInfoOpen = false
             isSettingsOpen = true
         }
     }
@@ -225,7 +234,35 @@ fun ArixuMusicApp(
         {
             openedPlaylist = null
             isSettingsOpen = false
+            isInfoOpen = false
             isRecentsOpen = true
+        }
+    }
+    val onOpenInfoFromHome = remember<() -> Unit> {
+        {
+            openedPlaylist = null
+            isRecentsOpen = false
+            isSettingsOpen = false
+            returnToSettingsAfterInfo = false
+            isInfoOpen = true
+        }
+    }
+    val onOpenInfoFromSettings = remember<() -> Unit> {
+        {
+            openedPlaylist = null
+            isRecentsOpen = false
+            isSettingsOpen = false
+            returnToSettingsAfterInfo = true
+            isInfoOpen = true
+        }
+    }
+    val onCloseInfo = remember<() -> Unit> {
+        {
+            isInfoOpen = false
+            if (returnToSettingsAfterInfo) {
+                returnToSettingsAfterInfo = false
+                isSettingsOpen = true
+            }
         }
     }
     val onToggleTheme = remember<() -> Unit>(settingsManager, isDarkTheme) {
@@ -353,6 +390,16 @@ fun ArixuMusicApp(
 
                             val activePlaylistDetail = openedPlaylist
                             when {
+                                isInfoOpen -> {
+                                    InfoScreen(
+                                        catalogVersion = readyCatalogUi.catalog.version,
+                                        totalTracksCount = readyCatalogUi.catalog.tracks.size,
+                                        totalPlaylistsCount = readyCatalogUi.catalog.playlists.size,
+                                        onBack = onCloseInfo,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+
                                 isSettingsOpen -> {
                                     SettingsScreen(
                                         settings = settingsState,
@@ -375,6 +422,7 @@ fun ArixuMusicApp(
                                         onClearCatalogCacheAndRefresh = onClearCatalogCacheAndRefresh,
                                         onClearAllLocalData = onClearAllLocalData,
                                         onResetDefaults = settingsManager::resetToDefaults,
+                                        onOpenInfo = onOpenInfoFromSettings,
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
@@ -429,6 +477,7 @@ fun ArixuMusicApp(
                                             onToggleTheme = onToggleTheme,
                                             onOpenRecents = onOpenRecents,
                                             onOpenSettings = onOpenSettings,
+                                            onOpenInfo = onOpenInfoFromHome,
                                             onRefreshCatalog = onRetryCatalog,
                                             onToggleFavoriteTrack = onToggleFavoriteTrack,
                                             modifier = Modifier.weight(1f),

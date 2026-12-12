@@ -78,6 +78,7 @@ fun SettingsScreen(
     onClearCatalogCacheAndRefresh: () -> Unit,
     onClearAllLocalData: () -> Unit,
     onResetDefaults: () -> Unit,
+    onOpenInfo: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var pendingConfirm by remember { mutableStateOf<PendingConfirmation?>(null) }
@@ -331,6 +332,21 @@ fun SettingsScreen(
                             feedbackBanner = "Datos locales eliminados."
                         }
                     },
+                )
+            }
+        }
+
+        // 5. INFORMACIÓN Y LEGAL
+        item(key = "section-about") {
+            SettingsSectionCard(
+                title = "Acerca de",
+                icon = ArixuIcons.Info,
+            ) {
+                SettingsActionRow(
+                    title = "Información, autoría y aviso legal",
+                    subtitle = "Créditos de desarrollo, política frente al plagio y reporte de bugs por GitHub.",
+                    actionLabel = "Abrir",
+                    onClick = onOpenInfo,
                 )
             }
         }

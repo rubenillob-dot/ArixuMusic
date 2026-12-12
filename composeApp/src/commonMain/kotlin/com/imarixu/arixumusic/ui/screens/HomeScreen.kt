@@ -60,6 +60,7 @@ fun HomeScreen(
     onToggleTheme: () -> Unit,
     onOpenRecents: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenInfo: () -> Unit,
     onRefreshCatalog: () -> Unit,
     onToggleFavoriteTrack: (String) -> Unit,
     greeting: String = remember { dynamicGreetingForHour() },
@@ -107,6 +108,7 @@ fun HomeScreen(
                     onToggleTheme = onToggleTheme,
                     onOpenRecents = onOpenRecents,
                     onOpenSettings = onOpenSettings,
+                    onOpenInfo = onOpenInfo,
                     onRefreshCatalog = onRefreshCatalog,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )

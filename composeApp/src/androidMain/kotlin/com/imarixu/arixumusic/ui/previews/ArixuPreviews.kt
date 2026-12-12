@@ -22,6 +22,7 @@ import com.imarixu.arixumusic.ui.components.MiniPlayerBar
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
 import com.imarixu.arixumusic.ui.screens.HomeScreen
+import com.imarixu.arixumusic.ui.screens.InfoScreen
 import com.imarixu.arixumusic.ui.screens.LibraryScreen
 import com.imarixu.arixumusic.ui.screens.NowPlayingScreen
 import com.imarixu.arixumusic.ui.screens.PlaylistDetailScreen
@@ -80,6 +81,7 @@ fun HomeScreenPreview() {
                 onToggleTheme = {},
                 onOpenRecents = {},
                 onOpenSettings = {},
+                onOpenInfo = {},
                 onRefreshCatalog = {},
                 onToggleFavoriteTrack = {},
                 greeting = "Buenas tardes",
@@ -141,6 +143,7 @@ fun HomeScreenLightPreview() {
                 onToggleTheme = {},
                 onOpenRecents = {},
                 onOpenSettings = {},
+                onOpenInfo = {},
                 onRefreshCatalog = {},
                 onToggleFavoriteTrack = {},
                 greeting = "Buenos días",
@@ -411,6 +414,7 @@ fun SettingsScreenDarkPreview() {
             onClearCatalogCacheAndRefresh = {},
             onClearAllLocalData = {},
             onResetDefaults = {},
+            onOpenInfo = {},
         )
     }
 }
@@ -446,6 +450,7 @@ fun SettingsScreenLightPreview() {
             onClearCatalogCacheAndRefresh = {},
             onClearAllLocalData = {},
             onResetDefaults = {},
+            onOpenInfo = {},
         )
     }
 }
@@ -518,5 +523,43 @@ fun MiniPlayerAndBottomNavPreview() {
                 onSelectTab = {},
             )
         }
+    }
+}
+
+@Preview(
+    name = "InfoScreen — Oscuro",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun InfoScreenDarkPreview() {
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
+        InfoScreen(
+            catalogVersion = 3,
+            totalTracksCount = 30,
+            totalPlaylistsCount = 4,
+            onBack = {},
+        )
+    }
+}
+
+@Preview(
+    name = "InfoScreen — Claro",
+    showBackground = true,
+    backgroundColor = 0xFFF4F5F9,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun InfoScreenLightPreview() {
+    ArixuTheme(themeMode = ThemeModeOption.LIGHT) {
+        InfoScreen(
+            catalogVersion = 3,
+            totalTracksCount = 30,
+            totalPlaylistsCount = 4,
+            onBack = {},
+        )
     }
 }
