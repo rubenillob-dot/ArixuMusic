@@ -293,4 +293,43 @@ class RemoteCatalogAndPersistenceTest {
         assertEquals(setOf("trk-ot-codigo-arixu"), deferredManager.state.value.favoriteTrackIds)
         assertEquals(listOf("trk-ca-aqui-seguimos-ari-rubenillo"), deferredManager.state.value.recentTrackIds)
     }
+
+    @Test
+    fun fallsBackToMirrorUrlWhenPrimaryResponseIsTruncated() = runTest {
+        val sampleCatalog = MockCatalogRepository().getCatalog()
+        val sampleJson = json.encodeToString(Catalog.serializer(), sampleCatalog)
+        val truncatedJson = sampleJson.take(256)
+        val requestedUrls = mutableListOf<String>()
+
+        val client = HttpClient(
+            MockEngine { request ->
+                val url = request.url.toString()
+                requestedUrls += url
+                if (url == "https://primary.test/catalogo.json") {
+                    respond(
+                        content = truncatedJson,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                    )
+                } else {
+                    respond(
+                        content = sampleJson,
+                        status = HttpStatusCode.OK,
+                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                    )
+                }
+            },
+        )
+
+        val dataSource = RemoteCatalogDataSource(
+            catalogUrl = "https://primary.test/catalogo.json",
+            fallbackCatalogUrls = listOf("https://mirror.test/catalogo.json"),
+            httpClient = client,
+        )
+
+        val result = dataSource.fetchCatalog()
+        val updated = assertIs<com.imarixu.arixumusic.data.remote.RemoteCatalogResult.Updated>(result)
+        assertEquals(listOf("https://primary.test/catalogo.json", "https://mirror.test/catalogo.json"), requestedUrls)
+        assertEquals(sampleCatalog.tracks.size, updated.catalog.tracks.size)
+    }
 }

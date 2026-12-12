@@ -9,4 +9,10 @@ package com.imarixu.arixumusic.data.remote
 object CatalogConfig {
     const val DEFAULT_CATALOG_URL: String =
         "https://raw.githubusercontent.com/rubenillob-dot/ArixuMusic/main/catalog-template/catalogo.json"
+
+    /**
+     * Espejo de respaldo en Supabase Storage por si GitHub Raw falla o corta la conexión.
+     */
+    const val FALLBACK_CATALOG_URL: String =
+        "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/catalogo.json"
 }
