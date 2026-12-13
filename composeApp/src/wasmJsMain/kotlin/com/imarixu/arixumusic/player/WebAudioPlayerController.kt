@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic.player
 
+import com.imarixu.arixumusic.core.security.UrlSecurityValidator
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.domain.player.AudioPlayerController
 import kotlinx.browser.document
@@ -175,19 +176,25 @@ class WebAudioPlayerController : AudioPlayerController {
 
     override fun play(track: Track) {
         if (isDisposed) return
+        val safeAudioUrl = UrlSecurityValidator.sanitizeMediaUrl(track.audioUrl)
+        if (safeAudioUrl == null) {
+            _errorMessage.value = "La dirección de audio de esta pista no es segura y fue bloqueada."
+            return
+        }
+        val safeTrack = if (safeAudioUrl == track.audioUrl) track else track.copy(audioUrl = safeAudioUrl)
         val requestId = ++playbackRequestId
-        val isDifferentSource = loadedAudioUrl != track.audioUrl || _currentTrack.value?.id != track.id
-        _currentTrack.value = track
+        val isDifferentSource = loadedAudioUrl != safeTrack.audioUrl || _currentTrack.value?.id != safeTrack.id
+        _currentTrack.value = safeTrack
         _errorMessage.value = null
         pendingSeekMs = null
 
         if (isDifferentSource) {
             audio.pause()
-            loadedAudioUrl = track.audioUrl
+            loadedAudioUrl = safeTrack.audioUrl
             _progress.value = 0L
-            _duration.value = track.durationSec * 1_000L
+            _duration.value = safeTrack.durationSec * 1_000L
             _isBuffering.value = true
-            audio.src = track.audioUrl
+            audio.src = safeTrack.audioUrl
             audio.load()
         } else {
             if (audio.readyState.toInt() >= READY_STATE_HAVE_METADATA) {
@@ -255,15 +262,17 @@ class WebAudioPlayerController : AudioPlayerController {
 
         val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
         val selected = tracks[safeIndex]
-        if (_currentTrack.value?.id != selected.id || loadedAudioUrl != selected.audioUrl) {
+        val safeAudioUrl = UrlSecurityValidator.sanitizeMediaUrl(selected.audioUrl) ?: return
+        val safeSelected = if (safeAudioUrl == selected.audioUrl) selected else selected.copy(audioUrl = safeAudioUrl)
+        if (_currentTrack.value?.id != safeSelected.id || loadedAudioUrl != safeSelected.audioUrl) {
             playbackRequestId++
             pendingSeekMs = null
             audio.pause()
-            loadedAudioUrl = selected.audioUrl
-            _currentTrack.value = selected
+            loadedAudioUrl = safeSelected.audioUrl
+            _currentTrack.value = safeSelected
             _progress.value = 0L
-            _duration.value = selected.durationSec * 1_000L
-            audio.src = selected.audioUrl
+            _duration.value = safeSelected.durationSec * 1_000L
+            audio.src = safeSelected.audioUrl
             audio.load()
         }
     }

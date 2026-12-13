@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic.domain.catalog
 
+import com.imarixu.arixumusic.core.security.InputSanitizer
 import com.imarixu.arixumusic.domain.model.Catalog
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
@@ -20,10 +21,12 @@ object CatalogSearchFilter {
         selectedEraId: String? = null,
         selectedStyle: String? = null,
     ): List<Track> {
-        val normalizedQuery = query.trim().lowercase()
+        val normalizedQuery = InputSanitizer.sanitizeSearchQuery(query).trim().lowercase()
+        val safeEraId = selectedEraId?.let(InputSanitizer::sanitizeIdentifier)
+        val safeStyle = selectedStyle?.let { InputSanitizer.sanitizeText(it, maxLength = 80) }?.ifBlank { null }
         return tracks.filter { track ->
-            val matchesEra = selectedEraId == null || track.eraId == selectedEraId
-            val matchesStyle = selectedStyle == null || track.style.equals(selectedStyle, ignoreCase = true)
+            val matchesEra = safeEraId == null || track.eraId == safeEraId
+            val matchesStyle = safeStyle == null || track.style.equals(safeStyle, ignoreCase = true)
             val matchesQuery = normalizedQuery.isEmpty() ||
                 track.title.lowercase().contains(normalizedQuery) ||
                 (track.lyrics?.lowercase()?.contains(normalizedQuery) == true) ||

@@ -24,10 +24,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.core.AppLinks
 import com.imarixu.arixumusic.ui.components.ArixuIcons
+import com.imarixu.arixumusic.ui.components.copySafeTextToClipboard
+import com.imarixu.arixumusic.ui.components.openSafeExternalUrl
 import com.imarixu.arixumusic.ui.components.info.GithubContactCard
 import com.imarixu.arixumusic.ui.components.info.InfoBlockCard
 import com.imarixu.arixumusic.ui.components.info.InfoBulletPoint
@@ -195,11 +196,10 @@ fun InfoScreen(
                 githubUrl = AppLinks.DEVELOPER_GITHUB_URL,
                 copiedFeedbackVisible = copiedGithubUrl,
                 onOpenGithub = {
-                    runCatching { uriHandler.openUri(AppLinks.DEVELOPER_GITHUB_URL) }
+                    openSafeExternalUrl(uriHandler, AppLinks.DEVELOPER_GITHUB_URL)
                 },
                 onCopyGithubUrl = {
-                    runCatching {
-                        clipboardManager.setText(AnnotatedString(AppLinks.DEVELOPER_GITHUB_URL))
+                    if (copySafeTextToClipboard(clipboardManager, AppLinks.DEVELOPER_GITHUB_URL)) {
                         copiedGithubUrl = true
                     }
                 },

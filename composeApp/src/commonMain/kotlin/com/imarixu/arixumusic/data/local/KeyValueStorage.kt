@@ -2,12 +2,14 @@ package com.imarixu.arixumusic.data.local
 
 /**
  * Abstracción ligera de almacenamiento clave-valor persistente por plataforma
- * (`SharedPreferences` en Android, `localStorage` en Web y en memoria para tests).
+ * (cifrado con Android Keystore AES-256-GCM en Android, `localStorage` protegido por integridad
+ * y minimización en Web, y en memoria para tests).
  */
 interface KeyValueStorage {
     fun getString(key: String): String?
     fun putString(key: String, value: String)
     fun remove(key: String)
+    fun clearAll() {}
 }
 
 /**
@@ -24,5 +26,9 @@ class InMemoryKeyValueStorage : KeyValueStorage {
 
     override fun remove(key: String) {
         map.remove(key)
+    }
+
+    override fun clearAll() {
+        map.clear()
     }
 }

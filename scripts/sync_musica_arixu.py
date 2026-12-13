@@ -37,6 +37,7 @@ import socketserver
 import struct
 import sys
 import unicodedata
+import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -1246,26 +1247,43 @@ class CorsRangeRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Range, If-None-Match, If-Modified-Since")
         self.send_header("Accept-Ranges", "bytes")
+        self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
 
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         self.end_headers()
 
+    def _resolve_safe_path(self) -> Path | None:
+        raw_path = urllib.parse.unquote(self.path.split("?", 1)[0].split("#", 1)[0])
+        if "\x00" in raw_path or "\\" in raw_path or ".." in raw_path.split("/"):
+            return None
+        base_dir = Path(self.directory).resolve()
+        translated = Path(self.translate_path(self.path)).resolve()
+        try:
+            translated.relative_to(base_dir)
+        except ValueError:
+            return None
+        return translated
+
     def send_head(self):  # type: ignore[override]
+        safe_path = self._resolve_safe_path()
+        if safe_path is None:
+            self.send_error(403, "Forbidden")
+            return None
+
         range_header = self.headers.get("Range")
         if not range_header:
             return super().send_head()
 
-        path = self.translate_path(self.path)
-        if not os.path.isfile(path):
+        if not safe_path.is_file():
             return super().send_head()
 
         match = re.match(r"bytes=(\d*)-(\d*)", range_header)
         if not match:
             return super().send_head()
 
-        file_size = os.path.getsize(path)
+        file_size = safe_path.stat().st_size
         start = int(match.group(1)) if match.group(1) else 0
         end = int(match.group(2)) if match.group(2) else file_size - 1
         if start >= file_size or end < start:
@@ -1273,10 +1291,14 @@ class CorsRangeRequestHandler(http.server.SimpleHTTPRequestHandler):
             return None
         end = min(end, file_size - 1)
         content_length = end - start + 1
-        ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
+        ctype = mimetypes.guess_type(str(safe_path))[0] or "application/octet-stream"
 
-        f = open(path, "rb")
-        f.seek(start)
+        try:
+            f = safe_path.open("rb")
+            f.seek(start)
+        except OSError:
+            self.send_error(404, "File not found")
+            return None
         self.send_response(206)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")

@@ -32,10 +32,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.core.ImArixuLinks
 import com.imarixu.arixumusic.ui.components.ArixuIcons
+import com.imarixu.arixumusic.ui.components.copySafeTextToClipboard
+import com.imarixu.arixumusic.ui.components.openSafeExternalUrl
 import com.imarixu.arixumusic.ui.components.about.AboutStreamerBioCard
 import com.imarixu.arixumusic.ui.components.about.CreatorCodePromoCard
 import com.imarixu.arixumusic.ui.components.about.ImArixuTwitchHeroCard
@@ -74,7 +75,7 @@ fun AboutImArixuScreen(
     }
 
     val openUrlSafely: (String) -> Unit = remember(uriHandler) {
-        { url -> runCatching { uriHandler.openUri(url) } }
+        { url -> openSafeExternalUrl(uriHandler, url) }
     }
 
     Box(
@@ -132,8 +133,7 @@ fun AboutImArixuScreen(
                 CreatorCodePromoCard(
                     codeCopiedFeedback = codeCopied,
                     onCopyCode = {
-                        runCatching {
-                            clipboardManager.setText(AnnotatedString(ImArixuLinks.CREATOR_CODE))
+                        if (copySafeTextToClipboard(clipboardManager, ImArixuLinks.CREATOR_CODE)) {
                             codeCopied = true
                         }
                     },

@@ -15,6 +15,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.imarixu.arixumusic.core.security.UrlSecurityValidator
 import com.imarixu.arixumusic.ui.theme.LocalDataSaverMode
 
 /**
@@ -35,7 +36,7 @@ fun PlayerBackdrop(
     val platformContext = LocalPlatformContext.current
     val dataSaverMode = LocalDataSaverMode.current
     val validUrl = remember(coverUrl) {
-        coverUrl?.trim()?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+        UrlSecurityValidator.sanitizeMediaUrl(coverUrl)
     }
     val imageRequest = remember(validUrl, platformContext, dataSaverMode) {
         validUrl?.let { url ->

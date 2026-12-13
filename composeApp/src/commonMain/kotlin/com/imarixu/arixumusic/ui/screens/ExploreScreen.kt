@@ -94,7 +94,7 @@ fun ExploreScreen(
         item(key = "explore-search-bar", contentType = "search_bar") {
             OutlinedTextField(
                 value = filterState.query,
-                onValueChange = { filterState.query = it },
+                onValueChange = { filterState.updateQuery(it) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 shape = SearchFieldShape,

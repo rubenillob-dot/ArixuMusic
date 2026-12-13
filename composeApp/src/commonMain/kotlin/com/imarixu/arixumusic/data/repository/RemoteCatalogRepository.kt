@@ -1,6 +1,7 @@
 package com.imarixu.arixumusic.data.repository
 
 import com.imarixu.arixumusic.core.AppIoDispatcher
+import com.imarixu.arixumusic.core.security.InputSanitizer
 import com.imarixu.arixumusic.data.local.CachedCatalogEnvelope
 import com.imarixu.arixumusic.data.local.LocalCatalogCache
 import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
@@ -164,8 +165,10 @@ class RemoteCatalogRepository(
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (error: Throwable) {
-            val readableMessage = error.message?.takeIf { it.isNotBlank() }
-                ?: "No se pudo descargar el catálogo remoto. Comprueba tu conexión a internet."
+            val readableMessage = InputSanitizer.sanitizeUserErrorMessage(
+                error = error,
+                fallback = "No se pudo descargar el catálogo remoto. Comprueba tu conexión a internet.",
+            )
             if (cachedEnvelope != null) {
                 _state.value = CatalogLoadState.Success(
                     catalog = cachedEnvelope.catalog,

@@ -1,21 +1,26 @@
 package com.imarixu.arixumusic.data.local
 
+import com.imarixu.arixumusic.core.security.CatalogValidator
 import com.imarixu.arixumusic.domain.settings.AppSettingsState
 import kotlinx.serialization.json.Json
 
 /**
- * Persistencia local multiplataforma de [AppSettingsState] (`SharedPreferences` en Android
- * y `localStorage` en Web/PWA).
+ * Persistencia local multiplataforma de [AppSettingsState] (cifrada con Android Keystore en Android
+ * y protegida por integridad en Web/PWA).
  */
 class LocalAppSettings(
     private val storage: KeyValueStorage,
-    private val json: Json = LocalCatalogCache.DefaultJson,
+    private val json: Json = CatalogValidator.SafeLocalJson,
 ) {
     fun load(): AppSettingsState? {
         val raw = storage.getString(KEY_APP_SETTINGS) ?: return null
-        return runCatching {
+        val decoded = runCatching {
             json.decodeFromString(AppSettingsState.serializer(), raw)
         }.getOrNull()
+        if (decoded == null) {
+            storage.remove(KEY_APP_SETTINGS)
+        }
+        return decoded
     }
 
     fun save(settings: AppSettingsState) {

@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none';">
+    <meta name="referrer" content="no-referrer">
     <title>ArixuMusic — Comunidad ImArixu</title>
     <meta name="description" content="Temazos, batallas y dedicatorias musicales creadas por la comunidad de ImArixu.">
     <meta name="theme-color" content="#121212">
@@ -121,35 +123,7 @@
         <div class="loader-track"><div class="loader-bar"></div></div>
     </div>
 
-    <script>
-        (function () {
-            function hideSplash() {
-                var splash = document.getElementById("arixu-splash");
-                if (splash) {
-                    splash.classList.add("hidden");
-                    setTimeout(function () {
-                        if (splash.parentNode) splash.parentNode.removeChild(splash);
-                    }, 400);
-                }
-            }
-
-            // Oculta el splash en cuanto Compose monta su canvas
-            var observer = new MutationObserver(function () {
-                if (document.querySelector("canvas")) {
-                    observer.disconnect();
-                    setTimeout(hideSplash, 120);
-                }
-            });
-            observer.observe(document.body, { childList: true, subtree: true });
-            setTimeout(hideSplash, 8000);
-
-            if ("serviceWorker" in navigator) {
-                window.addEventListener("load", function () {
-                    navigator.serviceWorker.register("./sw.js").catch(function () {});
-                });
-            }
-        })();
-    </script>
+    <script src="./splash.js" defer></script>
     <script type="application/javascript" src="arixumusicApp.js"></script>
 </body>
 </html>

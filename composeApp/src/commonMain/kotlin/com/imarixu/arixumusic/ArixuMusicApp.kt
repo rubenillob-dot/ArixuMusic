@@ -225,7 +225,7 @@ fun ArixuMusicApp(
     val onSelectArtistFromHome = remember<(String) -> Unit>(exploreFilterState) {
         { artistName ->
             exploreFilterState.clear()
-            exploreFilterState.query = artistName
+            exploreFilterState.updateQuery(artistName)
             selectedTab = MainTab.EXPLORE
             openedPlaylist = null
             isSettingsOpen = false

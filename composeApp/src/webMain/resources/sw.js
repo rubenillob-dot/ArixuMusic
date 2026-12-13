@@ -1,7 +1,8 @@
-const CACHE_VERSION = "arixumusic-shell-v1";
+const CACHE_VERSION = "arixumusic-shell-v2";
 const APP_SHELL_ASSETS = [
   "./",
   "./index.html",
+  "./splash.js",
   "./manifest.webmanifest",
   "./favicon.ico",
   "./icons/icon-192.png",
@@ -9,6 +10,11 @@ const APP_SHELL_ASSETS = [
   "./icons/apple-touch-icon.png",
   "./icons/logo-claro.webp"
 ];
+
+function isSafeSameOriginPath(pathname) {
+  const lower = pathname.toLowerCase();
+  return !lower.includes("..") && !lower.includes("%2e") && !lower.includes("\\");
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -43,7 +49,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) {
+  if (url.origin !== self.location.origin || !isSafeSameOriginPath(url.pathname)) {
     return;
   }
 
@@ -51,7 +57,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request)
       .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === "basic") {
           const clone = networkResponse.clone();
           caches.open(CACHE_VERSION).then((cache) => cache.put(request, clone));
         }

@@ -1,5 +1,7 @@
 package com.imarixu.arixumusic.data.local
 
+import com.imarixu.arixumusic.core.security.CatalogValidator
+import com.imarixu.arixumusic.core.security.InputSanitizer
 import com.imarixu.arixumusic.domain.model.Catalog
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -14,6 +16,9 @@ data class CachedCatalogEnvelope(
 /**
  * Caché local del último [Catalog] válido descargado junto a sus metadatos HTTP
  * (`ETag` y `Last-Modified`) para revalidación ligera `304 Not Modified`.
+ *
+ * Revalida el esquema y las URLs al leer desde disco/localStorage para neutralizar
+ * cualquier manipulación local o corrupción de la caché.
  */
 class LocalCatalogCache(
     private val storage: KeyValueStorage,
@@ -23,17 +28,29 @@ class LocalCatalogCache(
         val rawEnvelope = storage.getString(KEY_CACHED_ENVELOPE)
         if (rawEnvelope != null) {
             val decoded = runCatching {
-                json.decodeFromString(CachedCatalogEnvelope.serializer(), rawEnvelope)
+                val parsed = json.decodeFromString(CachedCatalogEnvelope.serializer(), rawEnvelope)
+                val safeCatalog = CatalogValidator.validateAndSanitize(parsed.catalog)
+                CachedCatalogEnvelope(
+                    catalog = safeCatalog,
+                    etag = InputSanitizer.sanitizeHttpValidator(parsed.etag),
+                    lastModified = InputSanitizer.sanitizeHttpValidator(parsed.lastModified),
+                )
             }.getOrNull()
             if (decoded != null) return decoded
+            // Si el registro guardado está manipulado o corrupto, se limpia de forma segura
+            storage.remove(KEY_CACHED_ENVELOPE)
         }
 
         // Compatibilidad hacia atrás si ya existía un catálogo guardado sin sobre de metadatos
         val legacyRaw = storage.getString(KEY_CACHED_CATALOG_LEGACY) ?: return null
-        return runCatching {
+        val legacyEnvelope = runCatching {
             val legacyCatalog = json.decodeFromString(Catalog.serializer(), legacyRaw)
-            CachedCatalogEnvelope(catalog = legacyCatalog)
+            CachedCatalogEnvelope(catalog = CatalogValidator.validateAndSanitize(legacyCatalog))
         }.getOrNull()
+        if (legacyEnvelope == null) {
+            storage.remove(KEY_CACHED_CATALOG_LEGACY)
+        }
+        return legacyEnvelope
     }
 
     fun loadCatalog(): Catalog? = loadEnvelope()?.catalog
@@ -43,23 +60,27 @@ class LocalCatalogCache(
         etag: String? = null,
         lastModified: String? = null,
     ) {
+        val safeCatalog = runCatching { CatalogValidator.validateAndSanitize(catalog) }.getOrNull() ?: return
         val previous = loadEnvelope()
+        val safeEtag = InputSanitizer.sanitizeHttpValidator(etag) ?: previous?.etag
+        val safeLastModified = InputSanitizer.sanitizeHttpValidator(lastModified) ?: previous?.lastModified
         val envelope = CachedCatalogEnvelope(
-            catalog = catalog,
-            etag = etag ?: previous?.etag,
-            lastModified = lastModified ?: previous?.lastModified,
+            catalog = safeCatalog,
+            etag = safeEtag,
+            lastModified = safeLastModified,
         )
         runCatching {
             val encoded = json.encodeToString(CachedCatalogEnvelope.serializer(), envelope)
             storage.putString(KEY_CACHED_ENVELOPE, encoded)
+            storage.remove(KEY_CACHED_CATALOG_LEGACY)
         }
     }
 
     fun updateValidators(etag: String?, lastModified: String?) {
         val existing = loadEnvelope() ?: return
         val updated = existing.copy(
-            etag = etag ?: existing.etag,
-            lastModified = lastModified ?: existing.lastModified,
+            etag = InputSanitizer.sanitizeHttpValidator(etag) ?: existing.etag,
+            lastModified = InputSanitizer.sanitizeHttpValidator(lastModified) ?: existing.lastModified,
         )
         runCatching {
             val encoded = json.encodeToString(CachedCatalogEnvelope.serializer(), updated)
@@ -76,10 +97,6 @@ class LocalCatalogCache(
         private const val KEY_CACHED_ENVELOPE = "arixumusic.cached_catalog_envelope_v2"
         private const val KEY_CACHED_CATALOG_LEGACY = "arixumusic.cached_catalog_json"
 
-        val DefaultJson: Json = Json {
-            ignoreUnknownKeys = true
-            isLenient = true
-            coerceInputValues = true
-        }
+        val DefaultJson: Json = CatalogValidator.SafeLocalJson
     }
 }

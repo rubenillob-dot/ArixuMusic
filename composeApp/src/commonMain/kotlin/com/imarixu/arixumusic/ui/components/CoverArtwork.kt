@@ -27,6 +27,7 @@ import coil3.compose.LocalPlatformContext
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.imarixu.arixumusic.core.security.UrlSecurityValidator
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import com.imarixu.arixumusic.ui.theme.LocalDataSaverMode
 import kotlin.math.roundToInt
@@ -76,7 +77,7 @@ fun CoverArtwork(
         if (dataSaverMode) (basePx / 2).coerceAtLeast(48) else basePx
     }
     val validUrl = remember(coverUrl) {
-        coverUrl?.trim()?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
+        UrlSecurityValidator.sanitizeMediaUrl(coverUrl)
     }
     val imageRequest = remember(validUrl, targetPx, platformContext, dataSaverMode) {
         validUrl?.let { url ->

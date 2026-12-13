@@ -2,6 +2,7 @@ package com.imarixu.arixumusic.domain.library
 
 import androidx.compose.runtime.Immutable
 import com.imarixu.arixumusic.core.AppIoDispatcher
+import com.imarixu.arixumusic.core.security.InputSanitizer
 import com.imarixu.arixumusic.data.local.LocalUserPreferences
 import com.imarixu.arixumusic.data.local.PersistedLibrarySnapshot
 import kotlinx.coroutines.CoroutineDispatcher
@@ -78,22 +79,24 @@ class LibraryManager(
     }
 
     fun toggleFavoriteTrack(trackId: String) {
+        val safeId = InputSanitizer.sanitizeIdentifier(trackId) ?: return
         updateAndPersist { current ->
-            val updated = if (trackId in current.favoriteTrackIds) {
-                current.favoriteTrackIds - trackId
+            val updated = if (safeId in current.favoriteTrackIds) {
+                current.favoriteTrackIds - safeId
             } else {
-                current.favoriteTrackIds + trackId
+                current.favoriteTrackIds + safeId
             }
             current.copy(favoriteTrackIds = updated)
         }
     }
 
     fun toggleSavedPlaylist(playlistId: String) {
+        val safeId = InputSanitizer.sanitizeIdentifier(playlistId) ?: return
         updateAndPersist { current ->
-            val updated = if (playlistId in current.savedPlaylistIds) {
-                current.savedPlaylistIds - playlistId
+            val updated = if (safeId in current.savedPlaylistIds) {
+                current.savedPlaylistIds - safeId
             } else {
-                current.savedPlaylistIds + playlistId
+                current.savedPlaylistIds + safeId
             }
             current.copy(savedPlaylistIds = updated)
         }
@@ -103,8 +106,14 @@ class LibraryManager(
         saveRecentHistory: Boolean,
         persistFavoritesLocally: Boolean,
     ) {
+        val disabledRecentPersistence = saveRecentHistoryEnabled && !saveRecentHistory
+        val disabledFavoritesPersistence = persistFavoritesEnabled && !persistFavoritesLocally
         saveRecentHistoryEnabled = saveRecentHistory
         persistFavoritesEnabled = persistFavoritesLocally
+        if (disabledRecentPersistence || disabledFavoritesPersistence) {
+            // Purga inmediatamente en almacenamiento local la categoría desactivada por privacidad
+            persistCurrentState(_state.value)
+        }
     }
 
     /**
@@ -112,12 +121,13 @@ class LibraryManager(
      * Respeta el ajuste de privacidad [saveRecentHistoryEnabled] y evita escrituras redundantes.
      */
     fun recordPlayedTrack(trackId: String) {
-        if (!saveRecentHistoryEnabled || trackId.isBlank()) return
-        if (_state.value.recentTrackIds.firstOrNull() == trackId) return
+        val safeId = InputSanitizer.sanitizeIdentifier(trackId) ?: return
+        if (!saveRecentHistoryEnabled) return
+        if (_state.value.recentTrackIds.firstOrNull() == safeId) return
         updateAndPersist { current ->
             val updatedRecent = buildList {
-                add(trackId)
-                addAll(current.recentTrackIds.filter { it != trackId })
+                add(safeId)
+                addAll(current.recentTrackIds.filter { it != safeId })
             }.take(MAX_RECENT_TRACKS)
             current.copy(recentTrackIds = updatedRecent)
         }
@@ -127,12 +137,13 @@ class LibraryManager(
      * Registra una playlist visitada/reproducida recientemente (más reciente primero, sin duplicados).
      */
     fun recordVisitedPlaylist(playlistId: String) {
-        if (!saveRecentHistoryEnabled || playlistId.isBlank()) return
-        if (_state.value.recentPlaylistIds.firstOrNull() == playlistId) return
+        val safeId = InputSanitizer.sanitizeIdentifier(playlistId) ?: return
+        if (!saveRecentHistoryEnabled) return
+        if (_state.value.recentPlaylistIds.firstOrNull() == safeId) return
         updateAndPersist { current ->
             val updatedPlaylists = buildList {
-                add(playlistId)
-                addAll(current.recentPlaylistIds.filter { it != playlistId })
+                add(safeId)
+                addAll(current.recentPlaylistIds.filter { it != safeId })
             }.take(MAX_RECENT_PLAYLISTS)
             current.copy(recentPlaylistIds = updatedPlaylists)
         }
@@ -140,9 +151,14 @@ class LibraryManager(
 
     /** Limpia el historial reciente de pistas y playlists manteniendo favoritos y listas guardadas. */
     fun clearRecentHistory() {
-        if (_state.value.recentTrackIds.isEmpty() && _state.value.recentPlaylistIds.isEmpty()) return
-        updateAndPersist { current ->
-            current.copy(
+        val current = _state.value
+        if (current.recentTrackIds.isEmpty() && current.recentPlaylistIds.isEmpty()) {
+            // Aun estando vacío en memoria, asegura sincronización con disco para no dejar residuos
+            persistCurrentState(current)
+            return
+        }
+        updateAndPersist { state ->
+            state.copy(
                 recentTrackIds = emptyList(),
                 recentPlaylistIds = emptyList(),
             )
@@ -173,6 +189,10 @@ class LibraryManager(
             transform(current).also { nextState = it }
         }
         val snapshotToSave = nextState ?: return
+        persistCurrentState(snapshotToSave)
+    }
+
+    private fun persistCurrentState(snapshotToSave: LibraryState) {
         val prefs = localPreferences ?: return
         val payload = PersistedLibrarySnapshot(
             favoriteTrackIds = if (persistFavoritesEnabled) snapshotToSave.favoriteTrackIds.toList() else emptyList(),

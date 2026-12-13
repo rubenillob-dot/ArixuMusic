@@ -1,5 +1,7 @@
 package com.imarixu.arixumusic.data.local
 
+import com.imarixu.arixumusic.core.security.CatalogValidator
+import com.imarixu.arixumusic.core.security.InputSanitizer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -13,21 +15,34 @@ data class PersistedLibrarySnapshot(
 
 /**
  * Persistencia local de favoritos (`trackIds`), listas guardadas e historial reciente.
+ *
+ * Valida y sanea todos los identificadores al leer y guardar, y elimina la entrada
+ * si el registro almacenado estuviera corrupto o vacío tras una limpieza de privacidad.
  */
 class LocalUserPreferences(
     private val storage: KeyValueStorage,
-    private val json: Json = LocalCatalogCache.DefaultJson,
+    private val json: Json = CatalogValidator.SafeLocalJson,
 ) {
     fun loadSnapshot(): PersistedLibrarySnapshot? {
         val raw = storage.getString(KEY_USER_LIBRARY) ?: return null
-        return runCatching {
+        val decoded = runCatching {
             json.decodeFromString(PersistedLibrarySnapshot.serializer(), raw)
         }.getOrNull()
+        if (decoded == null) {
+            storage.remove(KEY_USER_LIBRARY)
+            return null
+        }
+        return sanitizeSnapshot(decoded)
     }
 
     fun saveSnapshot(snapshot: PersistedLibrarySnapshot) {
+        val safe = sanitizeSnapshot(snapshot)
+        if (safe.isEmpty()) {
+            storage.remove(KEY_USER_LIBRARY)
+            return
+        }
         runCatching {
-            val encoded = json.encodeToString(PersistedLibrarySnapshot.serializer(), snapshot)
+            val encoded = json.encodeToString(PersistedLibrarySnapshot.serializer(), safe)
             storage.putString(KEY_USER_LIBRARY, encoded)
         }
     }
@@ -36,7 +51,45 @@ class LocalUserPreferences(
         storage.remove(KEY_USER_LIBRARY)
     }
 
+    private fun sanitizeSnapshot(snapshot: PersistedLibrarySnapshot): PersistedLibrarySnapshot =
+        PersistedLibrarySnapshot(
+            favoriteTrackIds = snapshot.favoriteTrackIds
+                .asSequence()
+                .mapNotNull(InputSanitizer::sanitizeIdentifier)
+                .distinct()
+                .take(MAX_PERSISTED_FAVORITES)
+                .toList(),
+            savedPlaylistIds = snapshot.savedPlaylistIds
+                .asSequence()
+                .mapNotNull(InputSanitizer::sanitizeIdentifier)
+                .distinct()
+                .take(MAX_PERSISTED_PLAYLISTS)
+                .toList(),
+            recentTrackIds = snapshot.recentTrackIds
+                .asSequence()
+                .mapNotNull(InputSanitizer::sanitizeIdentifier)
+                .distinct()
+                .take(MAX_PERSISTED_RECENT_TRACKS)
+                .toList(),
+            recentPlaylistIds = snapshot.recentPlaylistIds
+                .asSequence()
+                .mapNotNull(InputSanitizer::sanitizeIdentifier)
+                .distinct()
+                .take(MAX_PERSISTED_RECENT_PLAYLISTS)
+                .toList(),
+        )
+
+    private fun PersistedLibrarySnapshot.isEmpty(): Boolean =
+        favoriteTrackIds.isEmpty() &&
+            savedPlaylistIds.isEmpty() &&
+            recentTrackIds.isEmpty() &&
+            recentPlaylistIds.isEmpty()
+
     companion object {
         private const val KEY_USER_LIBRARY = "arixumusic.user_library_snapshot"
+        private const val MAX_PERSISTED_FAVORITES = 500
+        private const val MAX_PERSISTED_PLAYLISTS = 100
+        private const val MAX_PERSISTED_RECENT_TRACKS = 20
+        private const val MAX_PERSISTED_RECENT_PLAYLISTS = 10
     }
 }

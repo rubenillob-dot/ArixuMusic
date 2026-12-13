@@ -99,6 +99,8 @@ def resolve_config(args: argparse.Namespace, project_root: Path) -> tuple[str, s
             "Error: falta SUPABASE_SECRET_KEY (o SUPABASE_SERVICE_ROLE_KEY). "
             "Defínelo en .env.local, variable de entorno o con --key."
         )
+    if not url.lower().startswith("https://"):
+        raise ValueError("SUPABASE_URL debe utilizar exclusivamente el protocolo HTTPS.")
     return url, key, bucket
 
 
@@ -108,6 +110,15 @@ def guess_content_type(path: Path) -> str:
         return MIME_OVERRIDES[ext]
     guessed, _ = mimetypes.guess_type(str(path))
     return guessed or "application/octet-stream"
+
+
+def _ensure_safe_object_path(base_dir: Path, path: Path) -> str:
+    resolved_base = base_dir.resolve()
+    resolved_path = path.resolve()
+    rel = resolved_path.relative_to(resolved_base).as_posix()
+    if rel.startswith("/") or "\\" in rel or ".." in rel.split("/"):
+        raise ValueError(f"Ruta de objeto insegura bloqueada: {rel}")
+    return rel
 
 
 def collect_items(
@@ -123,8 +134,8 @@ def collect_items(
         audio_dir = local_media_dir / "audio"
         if audio_dir.is_dir():
             for path in sorted(audio_dir.rglob("*")):
-                if path.is_file():
-                    rel = path.relative_to(local_media_dir).as_posix()
+                if path.is_file() and not path.is_symlink():
+                    rel = _ensure_safe_object_path(local_media_dir, path)
                     items.append(
                         UploadItem(
                             local_path=path,
@@ -139,8 +150,8 @@ def collect_items(
         covers_dir = local_media_dir / "covers"
         if covers_dir.is_dir():
             for path in sorted(covers_dir.rglob("*")):
-                if path.is_file():
-                    rel = path.relative_to(local_media_dir).as_posix()
+                if path.is_file() and not path.is_symlink():
+                    rel = _ensure_safe_object_path(local_media_dir, path)
                     items.append(
                         UploadItem(
                             local_path=path,

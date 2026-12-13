@@ -12,6 +12,7 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import com.imarixu.arixumusic.core.security.UrlSecurityValidator
 import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.domain.player.AudioPlayerController
@@ -146,8 +147,7 @@ class AndroidAudioPlayerController(
             _isPlaying.value = false
             _isBuffering.value = false
             stopProgressUpdates()
-            _errorMessage.value = error.localizedMessage
-                ?: "Error al reproducir el audio (${error.errorCodeName})"
+            _errorMessage.value = mapSafePlaybackError(error)
         }
     }
 
@@ -182,9 +182,9 @@ class AndroidAudioPlayerController(
                         applyPendingCommands(controller)
                         syncFullStateFromController(controller)
                     }
-                    .onFailure { throwable ->
-                        _errorMessage.value = throwable.localizedMessage
-                            ?: "No se pudo conectar con el servicio de reproducción de Android"
+                    .onFailure {
+                        _errorMessage.value =
+                            "No se pudo conectar con el servicio de reproducción de Android."
                     }
             },
             ContextCompat.getMainExecutor(appContext),
@@ -219,17 +219,23 @@ class AndroidAudioPlayerController(
 
     override fun play(track: Track) {
         if (isDisposed) return
-        tracksById[track.id] = track
-        _currentTrack.value = track
-        _duration.value = track.durationSec * 1_000L
+        val safeAudioUrl = UrlSecurityValidator.sanitizeMediaUrl(track.audioUrl)
+        if (safeAudioUrl == null) {
+            _errorMessage.value = "La dirección de audio de esta pista no es segura y fue bloqueada."
+            return
+        }
+        val safeTrack = if (safeAudioUrl == track.audioUrl) track else track.copy(audioUrl = safeAudioUrl)
+        tracksById[safeTrack.id] = safeTrack
+        _currentTrack.value = safeTrack
+        _duration.value = safeTrack.durationSec * 1_000L
         _progress.value = 0L
         _errorMessage.value = null
 
         val controller = mediaController
         if (controller != null) {
-            applyPlay(controller, track)
+            applyPlay(controller, safeTrack)
         } else {
-            pendingState.playTrack = track
+            pendingState.playTrack = safeTrack
             pendingState.seekMs = null
             pendingState.playWhenReady = true
             ensureConnected()
@@ -282,10 +288,14 @@ class AndroidAudioPlayerController(
 
     override fun setQueue(tracks: List<Track>, startIndex: Int) {
         if (isDisposed) return
+        val safeTracks = tracks.mapNotNull { track ->
+            val safeAudio = UrlSecurityValidator.sanitizeMediaUrl(track.audioUrl) ?: return@mapNotNull null
+            if (safeAudio == track.audioUrl) track else track.copy(audioUrl = safeAudio)
+        }
         tracksById.clear()
-        tracks.forEach { tracksById[it.id] = it }
+        safeTracks.forEach { tracksById[it.id] = it }
 
-        if (tracks.isEmpty()) {
+        if (safeTracks.isEmpty()) {
             _currentTrack.value = null
             _progress.value = 0L
             _duration.value = 0L
@@ -301,16 +311,16 @@ class AndroidAudioPlayerController(
             return
         }
 
-        val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
-        val selectedTrack = tracks[safeIndex]
+        val safeIndex = startIndex.coerceIn(0, safeTracks.lastIndex)
+        val selectedTrack = safeTracks[safeIndex]
         _currentTrack.value = selectedTrack
         _duration.value = selectedTrack.durationSec * 1_000L
 
         val controller = mediaController
         if (controller != null) {
-            applyQueue(controller, tracks, safeIndex)
+            applyQueue(controller, safeTracks, safeIndex)
         } else {
-            pendingState.queue = tracks
+            pendingState.queue = safeTracks
             pendingState.queueStartIndex = safeIndex
             ensureConnected()
         }
@@ -464,19 +474,40 @@ class AndroidAudioPlayerController(
         return -1
     }
 
+    private fun mapSafePlaybackError(error: PlaybackException): String = when (error.errorCode) {
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+        -> "No hay conexión estable para reproducir el audio. Comprueba tu red e inténtalo de nuevo."
+
+        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+        -> "El archivo de audio no está disponible temporalmente."
+
+        PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+        PlaybackException.ERROR_CODE_DECODING_FAILED,
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+        -> "No se pudo decodificar el formato de audio de esta pista."
+
+        else -> "No se pudo reproducir el audio. Inténtalo de nuevo."
+    }
+
     private fun Track.toMediaItem(): MediaItem {
         val artistText = credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
-        val metadata = MediaMetadata.Builder()
+        val safeCover = UrlSecurityValidator.sanitizeMediaUrl(coverUrl)
+        val safeAudio = UrlSecurityValidator.sanitizeMediaUrl(audioUrl).orEmpty()
+        val metadataBuilder = MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(artistText)
             .setAlbumTitle(credits.featuredIn ?: style)
-            .setArtworkUri(Uri.parse(coverUrl))
-            .build()
+        if (safeCover != null) {
+            metadataBuilder.setArtworkUri(Uri.parse(safeCover))
+        }
 
         return MediaItem.Builder()
             .setMediaId(id)
-            .setUri(audioUrl)
-            .setMediaMetadata(metadata)
+            .setUri(safeAudio)
+            .setMediaMetadata(metadataBuilder.build())
             .build()
     }
 

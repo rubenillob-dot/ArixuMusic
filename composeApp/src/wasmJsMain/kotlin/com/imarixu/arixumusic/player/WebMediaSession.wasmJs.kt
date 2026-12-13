@@ -2,6 +2,7 @@
 
 package com.imarixu.arixumusic.player
 
+import com.imarixu.arixumusic.core.security.UrlSecurityValidator
 import com.imarixu.arixumusic.domain.player.PlayerManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -111,7 +112,7 @@ internal actual fun bindWebMediaSession(
                         .takeIf { it.isNotEmpty() }
                         ?.joinToString(", ")
                         ?: "Comunidad ImArixu"
-                    val artwork = track.coverUrl.orEmpty().ifBlank { "./icons/icon-512.png" }
+                    val artwork = UrlSecurityValidator.sanitizeMediaUrl(track.coverUrl) ?: "./icons/icon-512.png"
                     updateWasmMediaSessionMetadata(
                         title = track.title,
                         artist = artist,
