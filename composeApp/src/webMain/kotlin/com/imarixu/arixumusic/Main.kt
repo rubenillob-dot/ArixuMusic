@@ -9,6 +9,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.window.ComposeViewport
+import com.imarixu.arixumusic.core.observeWebLocationRoute
 import com.imarixu.arixumusic.core.openSafeWebExternalUrl
 import com.imarixu.arixumusic.core.syncWebDocumentTheme
 import com.imarixu.arixumusic.data.local.LocalAppSettings
@@ -60,6 +61,7 @@ fun main() {
         scope = appScope,
     )
     bindWebMediaSession(playerManager = playerManager, scope = appScope)
+    val webRouteFlow = observeWebLocationRoute(appScope)
 
     ComposeViewport {
         val settings by settingsManager.state.collectAsState()
@@ -82,6 +84,7 @@ fun main() {
                 libraryManager = libraryManager,
                 settingsManager = settingsManager,
                 httpClientProvider = httpClientProvider,
+                externalRouteFlow = webRouteFlow,
             )
         }
     }

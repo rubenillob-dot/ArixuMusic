@@ -1,6 +1,7 @@
 package com.imarixu.arixumusic
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
@@ -17,9 +18,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import com.imarixu.arixumusic.ui.navigation.ArixuRouter
 import com.imarixu.arixumusic.ui.theme.resolveIsDarkTheme
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
+
+    private val externalRouteFlow = MutableStateFlow<String?>(null)
 
     private val requestNotificationsPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -34,6 +39,7 @@ class MainActivity : ComponentActivity() {
 
         AndroidAppContainer.ensureInitialized(applicationContext)
         requestNotificationPermissionIfNeeded()
+        updateExternalRouteFromIntent(intent)
 
         setContent {
             val settings by AndroidAppContainer.settingsManager.state.collectAsState()
@@ -60,8 +66,23 @@ class MainActivity : ComponentActivity() {
                 libraryManager = AndroidAppContainer.libraryManager,
                 settingsManager = AndroidAppContainer.settingsManager,
                 httpClientProvider = AndroidAppContainer.httpClientProvider,
+                externalRouteFlow = externalRouteFlow,
                 onNowPlayingVisibleChange = { visible -> isNowPlayingOpen = visible },
             )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        updateExternalRouteFromIntent(intent)
+    }
+
+    private fun updateExternalRouteFromIntent(intent: Intent?) {
+        val rawRoute = intent?.getStringExtra(ArixuRouter.EXTRA_ANDROID_ROUTE)
+            ?: intent?.data?.path
+        if (!rawRoute.isNullOrBlank()) {
+            externalRouteFlow.value = rawRoute
         }
     }
 

@@ -7,27 +7,20 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,10 +33,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.setSingletonImageLoaderFactory
 import com.imarixu.arixumusic.core.PlatformBackHandler
@@ -56,35 +47,36 @@ import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.domain.repository.CatalogLoadState
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.ui.components.BottomNavBar
+import com.imarixu.arixumusic.ui.components.CompactConnectionErrorBanner
 import com.imarixu.arixumusic.ui.components.MiniPlayerBar
 import com.imarixu.arixumusic.ui.components.createArixuImageLoader
+import com.imarixu.arixumusic.ui.navigation.ArixuNavigationTarget
+import com.imarixu.arixumusic.ui.navigation.ArixuOverlayRoute
+import com.imarixu.arixumusic.ui.navigation.ArixuRouter
 import com.imarixu.arixumusic.ui.navigation.MainTab
+import com.imarixu.arixumusic.ui.navigation.NotFoundReason
 import com.imarixu.arixumusic.ui.screens.AboutImArixuScreen
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
 import com.imarixu.arixumusic.ui.screens.HomeScreen
 import com.imarixu.arixumusic.ui.screens.InfoScreen
 import com.imarixu.arixumusic.ui.screens.LibraryFilterTab
 import com.imarixu.arixumusic.ui.screens.LibraryScreen
+import com.imarixu.arixumusic.ui.screens.LoadErrorScreen
+import com.imarixu.arixumusic.ui.screens.NotFound404Screen
 import com.imarixu.arixumusic.ui.screens.NowPlayingScreen
 import com.imarixu.arixumusic.ui.screens.PlaylistDetailScreen
 import com.imarixu.arixumusic.ui.screens.RecentsScreen
 import com.imarixu.arixumusic.ui.screens.SettingsScreen
 import com.imarixu.arixumusic.ui.state.CatalogUiModel
+import com.imarixu.arixumusic.ui.state.ConnectionErrorState
 import com.imarixu.arixumusic.ui.state.ExploreFilterState
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import com.imarixu.arixumusic.ui.theme.ArixuTheme
 import com.imarixu.arixumusic.ui.theme.resolveIsDarkTheme
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlin.random.Random
-
-private sealed interface OverlayRoute {
-    data class PlaylistDetail(val playlistId: String) : OverlayRoute
-    data object Settings : OverlayRoute
-    data object Recents : OverlayRoute
-    data object AboutImArixu : OverlayRoute
-    data object Info : OverlayRoute
-}
 
 /**
  * Raíz compartida de ArixuMusic optimizada para evitar recomposiciones globales:
@@ -92,6 +84,8 @@ private sealed interface OverlayRoute {
  *   exclusivamente a los composables hoja de progreso en `MiniPlayerBar` y `NowPlayingScreen`.
  * - Precalcula [CatalogUiModel] una sola vez por catálogo descargado.
  * - Preserva [ExploreFilterState], el filtro de Biblioteca y el `LazyListState` de cada pestaña.
+ * - Gestiona rutas seguras (`ArixuRouter` -> `NotFound404Screen`) y errores de red (`LoadErrorScreen`)
+ *   sin interrumpir nunca la reproducción en curso.
  */
 @Composable
 fun ArixuMusicApp(
@@ -100,6 +94,8 @@ fun ArixuMusicApp(
     libraryManager: LibraryManager,
     settingsManager: AppSettingsManager = remember { AppSettingsManager() },
     httpClientProvider: () -> HttpClient = RemoteCatalogDataSource::createDefaultHttpClient,
+    initialRoute: String? = null,
+    externalRouteFlow: StateFlow<String?>? = null,
     onNowPlayingVisibleChange: (Boolean) -> Unit = {},
 ) {
     setSingletonImageLoaderFactory { context ->
@@ -113,13 +109,16 @@ fun ArixuMusicApp(
     val libraryState by libraryManager.state.collectAsState()
     val settingsState by settingsManager.state.collectAsState()
     val catalogLoadState by catalogRepository.state.collectAsState()
+    val externalRoute = externalRouteFlow?.collectAsState()?.value
     val coroutineScope = rememberCoroutineScope()
 
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
     var librarySelectedFilter by remember { mutableStateOf(LibraryFilterTab.ALL) }
-    val overlayBackStack = remember { mutableStateListOf<OverlayRoute>() }
+    val overlayBackStack = remember { mutableStateListOf<ArixuOverlayRoute>() }
     var isNowPlayingOpen by remember { mutableStateOf(false) }
     var areManagersHydrated by remember { mutableStateOf(false) }
+    var isRetryingCatalog by remember { mutableStateOf(false) }
+    var pendingTrackRouteId by remember { mutableStateOf<String?>(null) }
 
     // Estados de scroll y filtros retenidos al cambiar de pestaña sin recomponer la raíz
     val exploreFilterState = remember { ExploreFilterState() }
@@ -183,7 +182,7 @@ fun ArixuMusicApp(
     val activeTrackEra = playbackMeta.currentTrack?.let { catalogUi?.erasById?.get(it.eraId) }
     val isDarkTheme = resolveIsDarkTheme(settingsState.themeMode)
 
-    val pushOverlay = remember<(OverlayRoute) -> Unit> {
+    val pushOverlay = remember<(ArixuOverlayRoute) -> Unit> {
         { route ->
             if (overlayBackStack.lastOrNull() != route) {
                 overlayBackStack.add(route)
@@ -195,6 +194,56 @@ fun ArixuMusicApp(
             if (overlayBackStack.isNotEmpty()) {
                 overlayBackStack.removeAt(overlayBackStack.lastIndex)
             }
+        }
+    }
+    val onNavigateToRoute = remember<(String?) -> Unit>(pushOverlay) {
+        { rawRoute ->
+            when (val target = ArixuRouter.resolveRoute(rawRoute)) {
+                null -> Unit
+                is ArixuNavigationTarget.Tab -> {
+                    selectedTab = target.tab
+                    overlayBackStack.clear()
+                }
+                is ArixuNavigationTarget.Overlay -> {
+                    pushOverlay(target.route)
+                }
+                is ArixuNavigationTarget.PlayTrack -> {
+                    pendingTrackRouteId = target.trackId
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(initialRoute) {
+        if (!initialRoute.isNullOrBlank()) {
+            onNavigateToRoute(initialRoute)
+        }
+    }
+
+    LaunchedEffect(externalRoute) {
+        if (!externalRoute.isNullOrBlank()) {
+            onNavigateToRoute(externalRoute)
+        }
+    }
+
+    // Resuelve enlaces directos a una canción en cuanto el catálogo esté listo (o cae a 404 si no existe)
+    LaunchedEffect(pendingTrackRouteId, catalogUi) {
+        val targetId = pendingTrackRouteId ?: return@LaunchedEffect
+        val readyUi = catalogUi ?: return@LaunchedEffect
+        pendingTrackRouteId = null
+        val track = readyUi.tracksById[targetId]
+        if (track != null) {
+            val allTracks = readyUi.latestTracks
+            val idx = allTracks.indexOfFirst { it.id == track.id }.coerceAtLeast(0)
+            playerManager.playQueue(allTracks, startIndex = idx)
+            isNowPlayingOpen = true
+        } else {
+            pushOverlay(
+                ArixuOverlayRoute.NotFound(
+                    requestedContext = targetId,
+                    reason = NotFoundReason.TRACK_NOT_FOUND,
+                ),
+            )
         }
     }
 
@@ -244,7 +293,7 @@ fun ArixuMusicApp(
     val onOpenPlaylist = remember<(Playlist) -> Unit>(libraryManager, pushOverlay) {
         { playlist ->
             libraryManager.recordVisitedPlaylist(playlist.id)
-            pushOverlay(OverlayRoute.PlaylistDetail(playlist.id))
+            pushOverlay(ArixuOverlayRoute.PlaylistDetail(playlist.id))
         }
     }
     val onSelectTab = remember<(MainTab) -> Unit> {
@@ -253,6 +302,12 @@ fun ArixuMusicApp(
                 librarySelectedFilter = LibraryFilterTab.ALL
             }
             selectedTab = tab
+            overlayBackStack.clear()
+        }
+    }
+    val onGoHome = remember<() -> Unit> {
+        {
+            selectedTab = MainTab.HOME
             overlayBackStack.clear()
         }
     }
@@ -278,16 +333,16 @@ fun ArixuMusicApp(
         }
     }
     val onOpenSettings = remember<() -> Unit>(pushOverlay) {
-        { pushOverlay(OverlayRoute.Settings) }
+        { pushOverlay(ArixuOverlayRoute.Settings) }
     }
     val onOpenRecents = remember<() -> Unit>(pushOverlay) {
-        { pushOverlay(OverlayRoute.Recents) }
+        { pushOverlay(ArixuOverlayRoute.Recents) }
     }
     val onOpenAboutImArixu = remember<() -> Unit>(pushOverlay) {
-        { pushOverlay(OverlayRoute.AboutImArixu) }
+        { pushOverlay(ArixuOverlayRoute.AboutImArixu) }
     }
     val onOpenInfo = remember<() -> Unit>(pushOverlay) {
-        { pushOverlay(OverlayRoute.Info) }
+        { pushOverlay(ArixuOverlayRoute.Info) }
     }
     val onToggleTheme = remember<() -> Unit>(settingsManager, isDarkTheme) {
         { settingsManager.toggleDarkLight(currentlyDark = isDarkTheme) }
@@ -337,10 +392,25 @@ fun ArixuMusicApp(
         { isNowPlayingOpen = false }
     }
     val onRetryCatalog = remember<() -> Unit>(catalogRepository, coroutineScope) {
-        { coroutineScope.launch { catalogRepository.retry() } }
+        {
+            if (!isRetryingCatalog) {
+                coroutineScope.launch {
+                    isRetryingCatalog = true
+                    try {
+                        catalogRepository.retry()
+                    } finally {
+                        isRetryingCatalog = false
+                    }
+                }
+            }
+        }
     }
     val onLoadDemoCatalog = remember<() -> Unit>(catalogRepository, coroutineScope) {
-        { coroutineScope.launch { catalogRepository.loadDemoCatalog() } }
+        {
+            coroutineScope.launch {
+                catalogRepository.loadDemoCatalog()
+            }
+        }
     }
 
     // Botón/gesto "Atrás" del sistema: cierra capas internas sin salir de la app ni cortar el audio
@@ -418,29 +488,83 @@ fun ArixuMusicApp(
                     .statusBarsPadding()
                     .padding(innerPadding)
 
-                when (val state = catalogLoadState) {
-                    CatalogLoadState.Loading -> {
-                        CatalogLoadingView(modifier = contentModifier)
-                    }
+                val topOverlay = overlayBackStack.lastOrNull()
+                val hasLocalLibraryItems = libraryState.favoriteTrackIds.isNotEmpty() ||
+                    libraryState.recentTrackIds.isNotEmpty()
 
-                    is CatalogLoadState.Error -> {
-                        CatalogErrorView(
-                            message = state.message,
-                            onRetry = onRetryCatalog,
-                            onLoadDemo = onLoadDemoCatalog,
+                when {
+                    // Error 404 dedicado: disponible incluso si el catálogo remoto falló, sin cortar el audio
+                    topOverlay is ArixuOverlayRoute.NotFound -> {
+                        NotFound404Screen(
+                            reason = topOverlay.reason,
+                            requestedContext = topOverlay.requestedContext,
+                            canGoBack = overlayBackStack.size > 1 || catalogUi != null,
+                            hasActivePlayback = playbackMeta.hasActiveTrack,
+                            onGoHome = onGoHome,
+                            onGoBack = popOverlay,
+                            onGoExplore = onOpenExploreFromHome,
+                            onGoAbout = onOpenAboutImArixu,
                             modifier = contentModifier,
                         )
                     }
 
-                    is CatalogLoadState.Success -> {
+                    // Pantalla dedicada de error de conexión/carga invocada desde el enrutador o una acción
+                    topOverlay is ArixuOverlayRoute.ConnectionError -> {
+                        LoadErrorScreen(
+                            errorState = topOverlay.errorState.copy(
+                                isRetrying = isRetryingCatalog,
+                                hasLocalLibraryContent = hasLocalLibraryItems,
+                            ),
+                            hasActivePlayback = playbackMeta.hasActiveTrack,
+                            onRetry = {
+                                onRetryCatalog()
+                                popOverlay()
+                            },
+                            onOpenOfflineCatalog = if (catalogUi == null) onLoadDemoCatalog else null,
+                            onGoHome = onGoHome,
+                            onGoBack = popOverlay,
+                            onOpenLibrary = if (catalogUi != null) onOpenFavoritesFromHome else null,
+                            modifier = contentModifier,
+                        )
+                    }
+
+                    catalogLoadState is CatalogLoadState.Loading -> {
+                        CatalogLoadingView(modifier = contentModifier)
+                    }
+
+                    catalogLoadState is CatalogLoadState.Error -> {
+                        val errorState = catalogLoadState as CatalogLoadState.Error
+                        val uiError = remember(errorState.message, isRetryingCatalog, hasLocalLibraryItems) {
+                            ConnectionErrorState.fromSafeMessage(
+                                rawMessage = errorState.message,
+                                isRetrying = isRetryingCatalog,
+                                hasOfflineCatalogOption = true,
+                                hasLocalLibraryContent = hasLocalLibraryItems,
+                            )
+                        }
+                        LoadErrorScreen(
+                            errorState = uiError,
+                            hasActivePlayback = playbackMeta.hasActiveTrack,
+                            onRetry = onRetryCatalog,
+                            onOpenOfflineCatalog = onLoadDemoCatalog,
+                            onGoHome = null,
+                            onGoBack = null,
+                            onOpenLibrary = null,
+                            modifier = contentModifier,
+                        )
+                    }
+
+                    catalogLoadState is CatalogLoadState.Success -> {
+                        val state = catalogLoadState as CatalogLoadState.Success
                         val readyCatalogUi = catalogUi ?: return@Scaffold
                         val activeTrackId = playbackMeta.currentTrack?.id
                         val isPlaying = playbackMeta.isPlaying
 
                         Column(modifier = contentModifier) {
                             state.syncWarning?.let { warning ->
-                                OfflineSyncBanner(
+                                CompactConnectionErrorBanner(
                                     message = warning,
+                                    isRetrying = isRetryingCatalog,
                                     onRetry = onRetryCatalog,
                                 )
                             }
@@ -458,7 +582,7 @@ fun ArixuMusicApp(
                             }
 
                             when (val activeOverlay = overlayBackStack.lastOrNull()) {
-                                OverlayRoute.Info -> {
+                                ArixuOverlayRoute.Info -> {
                                     InfoScreen(
                                         catalogVersion = readyCatalogUi.catalog.version,
                                         totalTracksCount = readyCatalogUi.catalog.tracks.size,
@@ -468,7 +592,7 @@ fun ArixuMusicApp(
                                     )
                                 }
 
-                                OverlayRoute.AboutImArixu -> {
+                                ArixuOverlayRoute.AboutImArixu -> {
                                     AboutImArixuScreen(
                                         onBack = popOverlay,
                                         onOpenLegalInfo = onOpenInfo,
@@ -476,7 +600,7 @@ fun ArixuMusicApp(
                                     )
                                 }
 
-                                OverlayRoute.Settings -> {
+                                ArixuOverlayRoute.Settings -> {
                                     SettingsScreen(
                                         settings = settingsState,
                                         isDarkTheme = isDarkTheme,
@@ -503,7 +627,7 @@ fun ArixuMusicApp(
                                     )
                                 }
 
-                                OverlayRoute.Recents -> {
+                                ArixuOverlayRoute.Recents -> {
                                     RecentsScreen(
                                         catalogUi = readyCatalogUi,
                                         libraryState = libraryState,
@@ -522,7 +646,7 @@ fun ArixuMusicApp(
                                     )
                                 }
 
-                                is OverlayRoute.PlaylistDetail -> {
+                                is ArixuOverlayRoute.PlaylistDetail -> {
                                     val resolvedPlaylist = readyCatalogUi.playlistsById[activeOverlay.playlistId]
                                     if (resolvedPlaylist != null) {
                                         PlaylistDetailScreen(
@@ -539,9 +663,24 @@ fun ArixuMusicApp(
                                             modifier = Modifier.weight(1f),
                                         )
                                     } else {
-                                        LaunchedEffect(activeOverlay.playlistId) { popOverlay() }
+                                        // Si la playlist solicitada no existe en el catálogo -> vista 404 dedicada
+                                        NotFound404Screen(
+                                            reason = NotFoundReason.PLAYLIST_NOT_FOUND,
+                                            requestedContext = activeOverlay.playlistId,
+                                            canGoBack = true,
+                                            hasActivePlayback = playbackMeta.hasActiveTrack,
+                                            onGoHome = onGoHome,
+                                            onGoBack = popOverlay,
+                                            onGoExplore = onOpenExploreFromHome,
+                                            onGoAbout = onOpenAboutImArixu,
+                                            modifier = Modifier.weight(1f),
+                                        )
                                     }
                                 }
+
+                                is ArixuOverlayRoute.NotFound,
+                                is ArixuOverlayRoute.ConnectionError,
+                                -> Unit
 
                                 null -> {
                                     when (selectedTab) {
@@ -656,118 +795,6 @@ private fun CatalogLoadingView(modifier: Modifier = Modifier) {
                 text = "Cargando catálogo de ArixuMusic...",
                 style = MaterialTheme.typography.bodyMedium,
                 color = ArixuColors.TextSecondary,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CatalogErrorView(
-    message: String,
-    onRetry: () -> Unit,
-    onLoadDemo: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier.padding(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = ArixuColors.Surface,
-            border = BorderStroke(1.dp, ArixuColors.Error.copy(alpha = 0.45f)),
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = "No se pudo cargar el catálogo",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = ArixuColors.TextPrimary,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ArixuColors.TextSecondary,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(999.dp))
-                        .clickable(onClick = onRetry),
-                    shape = RoundedCornerShape(999.dp),
-                    color = ArixuColors.AccentActive,
-                ) {
-                    Text(
-                        text = "Reintentar descarga",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = ArixuColors.OnAccentActive,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 12.dp),
-                    )
-                }
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(999.dp))
-                        .clickable(onClick = onLoadDemo),
-                    shape = RoundedCornerShape(999.dp),
-                    color = ArixuColors.SurfaceElevated,
-                    border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
-                ) {
-                    Text(
-                        text = "Abrir catálogo local integrado",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = ArixuColors.TextPrimary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 12.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun OfflineSyncBanner(
-    message: String,
-    onRetry: () -> Unit,
-) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = ArixuColors.SurfaceElevated,
-        border = BorderStroke(1.dp, ArixuColors.AccentInfo.copy(alpha = 0.45f)),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.labelMedium,
-                color = ArixuColors.TextSecondary,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = "Reintentar",
-                style = MaterialTheme.typography.labelLarge,
-                color = ArixuColors.AccentInfo,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onRetry)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
     }

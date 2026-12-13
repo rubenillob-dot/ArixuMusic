@@ -731,6 +731,68 @@ object ArixuIcons {
         }
     }
 
+    val WifiOff: ImageVector by lazy {
+        icon("WifiOff") {
+            moveTo(22.99f, 9f)
+            curveTo(19.15f, 5.16f, 13.8f, 3.76f, 8.84f, 4.78f)
+            lineTo(10.59f, 6.53f)
+            curveTo(14.63f, 5.95f, 18.89f, 7.19f, 22f, 10.3f)
+            lineTo(22.99f, 9f)
+            close()
+            moveTo(19.06f, 13.38f)
+            lineTo(20.6f, 11.84f)
+            curveTo(18.69f, 10.02f, 16.21f, 9.01f, 13.68f, 8.95f)
+            lineTo(15.65f, 10.92f)
+            curveTo(16.92f, 11.27f, 18.12f, 12.08f, 19.06f, 13.38f)
+            close()
+            moveTo(3.41f, 1.86f)
+            lineTo(2f, 3.27f)
+            lineTo(5.05f, 6.32f)
+            curveTo(3.59f, 7.05f, 2.22f, 7.99f, 1f, 9f)
+            lineTo(12f, 20f)
+            lineTo(15.36f, 16.64f)
+            lineTo(18.73f, 20f)
+            lineTo(20.14f, 18.59f)
+            lineTo(3.41f, 1.86f)
+            close()
+            moveTo(12f, 17.17f)
+            lineTo(4.11f, 9.28f)
+            curveTo(4.92f, 8.69f, 5.81f, 8.21f, 6.74f, 7.83f)
+            lineTo(13.94f, 15.03f)
+            lineTo(12f, 17.17f)
+            close()
+        }
+    }
+
+    val Compass: ImageVector by lazy {
+        icon("Compass") {
+            moveTo(12f, 2f)
+            curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
+            curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
+            curveTo(17.52f, 22f, 22f, 17.52f, 22f, 12f)
+            curveTo(22f, 6.48f, 17.52f, 2f, 12f, 2f)
+            close()
+            moveTo(12f, 20f)
+            curveTo(7.59f, 20f, 4f, 16.41f, 4f, 12f)
+            curveTo(4f, 7.59f, 7.59f, 4f, 12f, 4f)
+            curveTo(16.41f, 4f, 20f, 7.59f, 20f, 12f)
+            curveTo(20f, 16.41f, 16.41f, 20f, 12f, 20f)
+            close()
+            moveTo(6.5f, 17.5f)
+            lineTo(14.01f, 14.01f)
+            lineTo(17.5f, 6.5f)
+            lineTo(9.99f, 9.99f)
+            lineTo(6.5f, 17.5f)
+            close()
+            moveTo(12f, 10.9f)
+            curveTo(12.61f, 10.9f, 13.1f, 11.39f, 13.1f, 12f)
+            curveTo(13.1f, 12.61f, 12.61f, 13.1f, 12f, 13.1f)
+            curveTo(11.39f, 13.1f, 10.9f, 12.61f, 10.9f, 12f)
+            curveTo(10.9f, 11.39f, 11.39f, 10.9f, 12f, 10.9f)
+            close()
+        }
+    }
+
     private fun icon(
         name: String,
         block: PathBuilder.() -> Unit,
