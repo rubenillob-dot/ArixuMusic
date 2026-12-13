@@ -1,7 +1,7 @@
 package com.imarixu.arixumusic.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.ui.navigation.MainTab
@@ -69,7 +70,11 @@ fun BottomNavBar(
                         modifier = Modifier
                             .weight(1f)
                             .clip(NavItemShape)
-                            .clickable { onSelectTab(tab) }
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.Tab,
+                                onClick = { onSelectTab(tab) },
+                            )
                             .padding(vertical = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -92,7 +97,7 @@ fun BottomNavBar(
                             ) {
                                 Icon(
                                     imageVector = icon,
-                                    contentDescription = tab.label,
+                                    contentDescription = null,
                                     tint = contentColor,
                                     modifier = Modifier.size(21.dp),
                                 )

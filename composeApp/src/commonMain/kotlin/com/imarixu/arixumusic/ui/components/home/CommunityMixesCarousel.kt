@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -90,12 +91,15 @@ private fun CommunityMixCard(
     mix: CommunityMixUi,
     onClick: () -> Unit,
 ) {
+    // Mezcla opaca sobre base oscura (#14141A) para garantizar contraste > 4.5:1 con texto blanco
+    // tanto en modo oscuro como en modo claro e incluso sobre Eras luminosas como el cian (#00E5FF)
     val cardBrush = remember(mix.accentColor) {
+        val baseDark = Color(0xFF14141A)
         Brush.verticalGradient(
             colors = listOf(
-                mix.accentColor.copy(alpha = 0.92f),
-                mix.accentColor.copy(alpha = 0.55f),
-                Color(0xFF1A1A20),
+                lerp(baseDark, mix.accentColor, 0.42f),
+                lerp(baseDark, mix.accentColor, 0.24f),
+                Color(0xFF16161D),
             ),
         )
     }

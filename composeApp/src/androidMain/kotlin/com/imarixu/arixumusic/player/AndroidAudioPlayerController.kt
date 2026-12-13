@@ -98,6 +98,7 @@ class AndroidAudioPlayerController(
 
     private val tracksById = linkedMapOf<String, Track>()
     private val pendingState = PendingCommandState()
+    private var autoplayNextEnabled: Boolean = true
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -137,8 +138,12 @@ class AndroidAudioPlayerController(
             if (mediaId != null) {
                 tracksById[mediaId]?.let { matchedTrack ->
                     _currentTrack.value = matchedTrack
-                    _duration.value = matchedTrack.durationSec * 1_000L
+                    _duration.value = matchedTrack.durationSec.coerceAtLeast(0) * 1_000L
                 }
+            }
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && !autoplayNextEnabled) {
+                mediaController?.pause()
+                _isPlaying.value = false
             }
             syncPositionAndDuration()
         }
@@ -163,7 +168,26 @@ class AndroidAudioPlayerController(
             appContext,
             ComponentName(appContext, ArixuPlaybackService::class.java),
         )
-        val future = MediaController.Builder(appContext, sessionToken).buildAsync()
+        val future = MediaController.Builder(appContext, sessionToken)
+            .setListener(
+                object : MediaController.Listener {
+                    override fun onDisconnected(controller: MediaController) {
+                        if (isListenerAttached) {
+                            runCatching { controller.removeListener(playerListener) }
+                            isListenerAttached = false
+                        }
+                        if (mediaController === controller) {
+                            mediaController = null
+                        }
+                        controllerFuture = null
+                        isConnecting = false
+                        stopProgressUpdates()
+                        _isPlaying.value = false
+                        _isBuffering.value = false
+                    }
+                },
+            )
+            .buildAsync()
         controllerFuture = future
         future.addListener(
             {
@@ -288,6 +312,7 @@ class AndroidAudioPlayerController(
 
     override fun setQueue(tracks: List<Track>, startIndex: Int) {
         if (isDisposed) return
+        val requestedTrackId = tracks.getOrNull(startIndex.coerceIn(0, tracks.lastIndex.coerceAtLeast(0)))?.id
         val safeTracks = tracks.mapNotNull { track ->
             val safeAudio = UrlSecurityValidator.sanitizeMediaUrl(track.audioUrl) ?: return@mapNotNull null
             if (safeAudio == track.audioUrl) track else track.copy(audioUrl = safeAudio)
@@ -311,10 +336,12 @@ class AndroidAudioPlayerController(
             return
         }
 
-        val safeIndex = startIndex.coerceIn(0, safeTracks.lastIndex)
+        val safeIndex = requestedTrackId
+            ?.let { id -> safeTracks.indexOfFirst { it.id == id }.takeIf { it >= 0 } }
+            ?: startIndex.coerceIn(0, safeTracks.lastIndex)
         val selectedTrack = safeTracks[safeIndex]
         _currentTrack.value = selectedTrack
-        _duration.value = selectedTrack.durationSec * 1_000L
+        _duration.value = selectedTrack.durationSec.coerceAtLeast(0) * 1_000L
 
         val controller = mediaController
         if (controller != null) {
@@ -334,6 +361,10 @@ class AndroidAudioPlayerController(
         } else {
             pendingState.repeatMode = repeatMode
         }
+    }
+
+    override fun setAutoplayNext(enabled: Boolean) {
+        autoplayNextEnabled = enabled
     }
 
     override fun clearError() {

@@ -3,6 +3,8 @@ package com.imarixu.arixumusic.ui.screens
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,6 +42,7 @@ import com.imarixu.arixumusic.domain.model.Era
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
 import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.domain.model.Track
+import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.player.LyricsView
 import com.imarixu.arixumusic.ui.components.player.PlayerBackdrop
@@ -51,8 +54,8 @@ import com.imarixu.arixumusic.ui.components.player.SwipeToDismissPlayerContainer
 import com.imarixu.arixumusic.ui.components.player.rememberSwipeToDismissPlayerState
 import com.imarixu.arixumusic.ui.components.player.verticalDismissDragGesture
 import com.imarixu.arixumusic.ui.theme.ArixuColors
-import com.imarixu.arixumusic.ui.theme.DarkArixuPalette
-import com.imarixu.arixumusic.ui.theme.LocalArixuPalette
+import com.imarixu.arixumusic.ui.theme.ArixuTheme
+import com.imarixu.arixumusic.ui.theme.LocalDataSaverMode
 import com.imarixu.arixumusic.ui.theme.parseAccentHex
 import kotlinx.coroutines.flow.StateFlow
 
@@ -101,16 +104,29 @@ fun NowPlayingScreen(
             val isShortLandscape = maxHeight < 500.dp
             val horizontalPadding = if (isWideLayout) 32.dp else 20.dp
 
-            // 1. Portada envolvente a pantalla completa con viñeta/degradado de alto contraste
-            PlayerBackdrop(
-                coverUrl = track.coverUrl,
-                accentColor = accentColor,
-                isLyricsMode = isLyricsMode,
-                appIsDarkTheme = appIsDark,
-            )
+            // 1. Portada envolvente a pantalla completa con escudo de toques para no filtrar clics al Scaffold inferior
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {},
+                    ),
+            ) {
+                PlayerBackdrop(
+                    coverUrl = track.coverUrl,
+                    accentColor = accentColor,
+                    isLyricsMode = isLyricsMode,
+                    appIsDarkTheme = appIsDark,
+                )
+            }
 
-            // 2. Contenido sobre el fondo cinematográfico (alto contraste asegurado en tema oscuro y claro)
-            CompositionLocalProvider(LocalArixuPalette provides DarkArixuPalette) {
+            // 2. Contenido sobre el fondo cinematográfico con MaterialTheme oscuro completo (ripples y alto contraste)
+            ArixuTheme(
+                themeMode = ThemeModeOption.DARK,
+                dataSaverMode = LocalDataSaverMode.current,
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -144,6 +160,7 @@ fun NowPlayingScreen(
                                     track = track,
                                     accentColor = accentColor,
                                     isPlaying = playbackMeta.isPlaying,
+                                    showLoreNote = showLoreNote,
                                     onCollapse = onCollapse,
                                     headerModifier = Modifier.verticalDismissDragGesture(
                                         state = dismissState,

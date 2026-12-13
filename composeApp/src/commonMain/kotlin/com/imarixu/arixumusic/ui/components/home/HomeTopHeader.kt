@@ -108,7 +108,7 @@ fun HomeTopHeader(
                 DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
-                    modifier = Modifier.background(ArixuColors.SurfaceElevated),
+                    containerColor = ArixuColors.SurfaceElevated,
                 ) {
                     DropdownMenuItem(
                         text = {

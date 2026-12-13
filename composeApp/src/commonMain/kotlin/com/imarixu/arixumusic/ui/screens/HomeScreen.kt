@@ -101,7 +101,10 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item(key = "home-top-header", contentType = "home_header") {
-                val recentsCount = libraryState.recentTrackIds.size + libraryState.recentPlaylistIds.size
+                val recentsCount = remember(catalogUi, libraryState.recentTrackIds, libraryState.recentPlaylistIds) {
+                    libraryState.recentTrackIds.count { it in catalogUi.tracksById } +
+                        libraryState.recentPlaylistIds.count { it in catalogUi.playlistsById }
+                }
                 HomeTopHeader(
                     greeting = greeting,
                     isDarkTheme = isDark,
@@ -117,9 +120,12 @@ fun HomeScreen(
             }
 
             item(key = "home-quick-grid", contentType = "quick_access_grid") {
+                val resolvedFavoriteCount = remember(catalogUi, libraryState.favoriteTrackIds) {
+                    libraryState.favoriteTrackIds.count { it in catalogUi.tracksById }
+                }
                 HomeQuickAccessGrid(
                     catalogUi = catalogUi,
-                    favoriteCount = libraryState.favoriteTrackIds.size,
+                    favoriteCount = resolvedFavoriteCount,
                     onOpenFavorites = onOpenFavorites,
                     onOpenPlaylist = onOpenPlaylist,
                     onPlayTrack = { track ->

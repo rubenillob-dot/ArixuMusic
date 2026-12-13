@@ -52,6 +52,7 @@ data class CatalogUiModel(
     val erasById: Map<String, Era>,
     val eraAccentColors: Map<String, Color>,
     val tracksById: Map<String, Track>,
+    val playlistsById: Map<String, Playlist>,
     val featuredPlaylist: Playlist?,
     val latestTracks: List<Track>,
     val availableStyles: List<String>,
@@ -74,6 +75,7 @@ data class CatalogUiModel(
                 era.id to parseAccentHex(era.accentHex)
             }
             val tracksById = catalog.tracks.associateBy { it.id }
+            val playlistsById = catalog.playlists.associateBy { it.id }
             val playlistTracksById = catalog.playlists.associate { playlist ->
                 playlist.id to playlist.trackIds.mapNotNull { tracksById[it] }
             }
@@ -162,6 +164,7 @@ data class CatalogUiModel(
                 erasById = erasById,
                 eraAccentColors = eraAccentColors,
                 tracksById = tracksById,
+                playlistsById = playlistsById,
                 featuredPlaylist = featuredPlaylist,
                 latestTracks = CatalogSearchFilter.latestReleases(catalog.tracks),
                 availableStyles = CatalogSearchFilter.availableStyles(catalog.tracks),

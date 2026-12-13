@@ -75,9 +75,16 @@ fun LibraryScreen(
     onToggleFavoriteTrack: (String) -> Unit,
     onToggleSavedPlaylist: (String) -> Unit,
     initialFilter: LibraryFilterTab = LibraryFilterTab.ALL,
+    selectedFilter: LibraryFilterTab? = null,
+    onSelectFilter: ((LibraryFilterTab) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    var selectedFilter by remember(initialFilter) { mutableStateOf(initialFilter) }
+    var localFilter by remember(initialFilter) { mutableStateOf(initialFilter) }
+    val activeFilter = selectedFilter ?: localFilter
+    val updateFilter: (LibraryFilterTab) -> Unit = { tab ->
+        localFilter = tab
+        onSelectFilter?.invoke(tab)
+    }
 
     val favoriteTracks = remember(catalogUi, libraryState.favoriteTrackIds) {
         catalogUi.catalog.tracks.filter { it.id in libraryState.favoriteTrackIds }
@@ -89,9 +96,9 @@ fun LibraryScreen(
         libraryState.recentTrackIds.mapNotNull { catalogUi.tracksById[it] }
     }
 
-    val showPlaylists = selectedFilter == LibraryFilterTab.ALL || selectedFilter == LibraryFilterTab.PLAYLISTS
-    val showFavorites = selectedFilter == LibraryFilterTab.ALL || selectedFilter == LibraryFilterTab.FAVORITES
-    val showRecent = selectedFilter == LibraryFilterTab.ALL || selectedFilter == LibraryFilterTab.RECENT
+    val showPlaylists = activeFilter == LibraryFilterTab.ALL || activeFilter == LibraryFilterTab.PLAYLISTS
+    val showFavorites = activeFilter == LibraryFilterTab.ALL || activeFilter == LibraryFilterTab.FAVORITES
+    val showRecent = activeFilter == LibraryFilterTab.ALL || activeFilter == LibraryFilterTab.RECENT
 
     LazyColumn(
         state = listState,
@@ -116,11 +123,11 @@ fun LibraryScreen(
 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(LibraryFilterTab.entries, key = { it.name }) { tab ->
-                        val active = tab == selectedFilter
+                        val active = tab == activeFilter
                         Surface(
                             modifier = Modifier
                                 .clip(PillShape)
-                                .clickable { selectedFilter = tab },
+                                .clickable { updateFilter(tab) },
                             shape = PillShape,
                             color = if (active) ArixuColors.AccentActive else ArixuColors.SurfaceElevated,
                         ) {
@@ -182,10 +189,10 @@ fun LibraryScreen(
             item(key = "library-favorites-banner", contentType = "favorites_hero_card") {
                 LibraryFavoritesHeroCard(
                     favoriteCount = favoriteTracks.size,
-                    isExpandedView = selectedFilter == LibraryFilterTab.FAVORITES,
+                    isExpandedView = activeFilter == LibraryFilterTab.FAVORITES,
                     onClickCard = {
-                        if (selectedFilter != LibraryFilterTab.FAVORITES) {
-                            selectedFilter = LibraryFilterTab.FAVORITES
+                        if (activeFilter != LibraryFilterTab.FAVORITES) {
+                            updateFilter(LibraryFilterTab.FAVORITES)
                         } else if (favoriteTracks.isNotEmpty()) {
                             onPlayTrackInContext(favoriteTracks, 0)
                         }

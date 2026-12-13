@@ -51,7 +51,10 @@ interface AudioPlayerController {
     /** Sincroniza el modo de repetición con el motor de plataforma si lo soporta. */
     fun setRepeatMode(repeatMode: RepeatMode) {}
 
-    /** Limera/limpia el estado de error actual del controlador. */
+    /** Sincroniza la reproducción continua automática al finalizar una pista (si el motor gestiona colas). */
+    fun setAutoplayNext(enabled: Boolean) {}
+
+    /** Limpia el estado de error actual del controlador. */
     fun clearError() {}
 
     /** Libera los recursos de audio subyacentes al finalizar el ciclo de vida. */

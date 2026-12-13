@@ -261,7 +261,11 @@ class WebAudioPlayerController : AudioPlayerController {
 
         val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
         val selected = tracks[safeIndex]
-        val safeAudioUrl = UrlSecurityValidator.sanitizeMediaUrl(selected.audioUrl) ?: return
+        val safeAudioUrl = UrlSecurityValidator.sanitizeMediaUrl(selected.audioUrl)
+        if (safeAudioUrl == null) {
+            _errorMessage.value = "La dirección de audio de esta pista no es segura y fue bloqueada."
+            return
+        }
         val safeSelected = if (safeAudioUrl == selected.audioUrl) selected else selected.copy(audioUrl = safeAudioUrl)
         if (_currentTrack.value?.id != safeSelected.id || loadedAudioUrl != safeSelected.audioUrl) {
             playbackRequestId++
@@ -321,8 +325,10 @@ class WebAudioPlayerController : AudioPlayerController {
             if (!isDisposed && requestId == playbackRequestId) {
                 _isPlaying.value = false
                 _isBuffering.value = false
-                _errorMessage.value =
-                    "El navegador bloqueó o interrumpió la reproducción de audio. Pulsa reproducir de nuevo."
+                if (audio.error == null && _errorMessage.value == null) {
+                    _errorMessage.value =
+                        "El navegador bloqueó o interrumpió la reproducción de audio. Pulsa reproducir de nuevo."
+                }
             }
         }
     }

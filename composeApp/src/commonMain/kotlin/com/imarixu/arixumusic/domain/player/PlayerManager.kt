@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic.domain.player
 
+import com.imarixu.arixumusic.core.security.InputSanitizer
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
 import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.domain.model.PlayerState
@@ -49,10 +50,14 @@ class PlayerManager(
     private fun updatePlayerState(transform: (PlayerState) -> PlayerState): PlayerState {
         var latest = _state.value
         _state.update { current ->
-            transform(current).also { latest = it }
+            val updated = transform(current)
+            latest = updated
+            updated
         }
-        _metaState.value = latest.toMetaState()
-        _progressState.value = latest.toProgressState()
+        // Proyecta el estado más reciente de _state para evitar desfasajes en actualizaciones concurrentes
+        val snapshot = _state.value
+        _metaState.value = snapshot.toMetaState()
+        _progressState.value = snapshot.toProgressState()
         return latest
     }
 
@@ -77,7 +82,7 @@ class PlayerManager(
                 updatePlayerState { current ->
                     val resolvedDuration = when {
                         durationMs > 0L -> durationMs
-                        current.currentTrack != null -> current.currentTrack.durationSec * 1_000L
+                        current.currentTrack != null -> current.currentTrack.durationSec.coerceAtLeast(0) * 1_000L
                         else -> 0L
                     }
                     current.copy(durationMs = resolvedDuration)
@@ -86,7 +91,10 @@ class PlayerManager(
         }
         collectorJobs += scope.launch {
             controller.errorMessage.collect { error ->
-                updatePlayerState { it.copy(errorMessage = error) }
+                val safeError = error?.let {
+                    InputSanitizer.sanitizeText(it, maxLength = InputSanitizer.MAX_MEDIUM_TEXT_LENGTH).ifBlank { null }
+                }
+                updatePlayerState { it.copy(errorMessage = safeError) }
             }
         }
         collectorJobs += scope.launch {
@@ -122,11 +130,15 @@ class PlayerManager(
             return
         }
 
-        val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
-        val selectedTrack = tracks[safeIndex]
+        val requestedIndex = startIndex.coerceIn(0, tracks.lastIndex)
+        val requestedTrackId = tracks[requestedIndex].id
+        // Deduplica por ID para garantizar consistencia en navegación, shuffle y cola nativa
+        val deduplicatedTracks = tracks.distinctBy { it.id }
+        val safeIndex = deduplicatedTracks.indexOfFirst { it.id == requestedTrackId }.coerceAtLeast(0)
+        val selectedTrack = deduplicatedTracks[safeIndex]
         val currentState = _state.value
         val updatedShuffle = if (currentState.shuffleState.isEnabled) {
-            buildShuffleState(tracks, anchorTrackId = selectedTrack.id)
+            buildShuffleState(deduplicatedTracks, anchorTrackId = selectedTrack.id)
         } else {
             ShuffleState.Disabled
         }
@@ -134,16 +146,17 @@ class PlayerManager(
         val updatedState = updatePlayerState { state ->
             state.copy(
                 currentTrack = selectedTrack,
-                queue = tracks,
+                queue = deduplicatedTracks,
                 currentIndex = safeIndex,
                 progressMs = 0L,
-                durationMs = selectedTrack.durationSec * 1_000L,
+                durationMs = selectedTrack.durationSec.coerceAtLeast(0) * 1_000L,
                 shuffleState = updatedShuffle,
                 errorMessage = null,
             )
         }
 
         controller.clearError()
+        controller.setAutoplayNext(autoplayNextEnabled)
         syncControllerQueue(updatedState)
         controller.setRepeatMode(updatedState.repeatMode)
 
@@ -320,6 +333,7 @@ class PlayerManager(
     /** Activa o desactiva la reproducción continua al terminar una pista. */
     fun setAutoplayNext(enabled: Boolean) {
         autoplayNextEnabled = enabled
+        controller.setAutoplayNext(enabled)
     }
 
     /** Alterna el modo aleatorio. */
@@ -384,7 +398,11 @@ class PlayerManager(
 
     /** Registra un error de dominio o reproducción visible en [PlayerState.errorMessage]. */
     fun reportError(message: String) {
-        updatePlayerState { it.copy(errorMessage = message, isPlaying = false, isBuffering = false) }
+        val safeMessage = InputSanitizer.sanitizeText(
+            raw = message,
+            maxLength = InputSanitizer.MAX_MEDIUM_TEXT_LENGTH,
+        ).ifBlank { "No se pudo reproducir la pista seleccionada." }
+        updatePlayerState { it.copy(errorMessage = safeMessage, isPlaying = false, isBuffering = false) }
     }
 
     /** Limpia el error actual tanto del estado como del controlador de plataforma. */
@@ -413,7 +431,7 @@ class PlayerManager(
                 currentTrack = track,
                 currentIndex = queueIndex,
                 progressMs = 0L,
-                durationMs = track.durationSec * 1_000L,
+                durationMs = track.durationSec.coerceAtLeast(0) * 1_000L,
                 errorMessage = null,
             )
         }
@@ -426,7 +444,7 @@ class PlayerManager(
             it.copy(
                 currentTrack = track,
                 progressMs = 0L,
-                durationMs = track.durationSec * 1_000L,
+                durationMs = track.durationSec.coerceAtLeast(0) * 1_000L,
                 errorMessage = null,
             )
         }
@@ -444,12 +462,14 @@ class PlayerManager(
                     currentTrack = current.queue[existingIndex],
                     currentIndex = existingIndex,
                     progressMs = 0L,
-                    durationMs = current.queue[existingIndex].durationSec * 1_000L,
+                    durationMs = current.queue[existingIndex].durationSec.coerceAtLeast(0) * 1_000L,
                 )
             } else {
                 current.copy(
                     currentTrack = track,
-                    durationMs = track.durationSec * 1_000L,
+                    currentIndex = -1,
+                    progressMs = 0L,
+                    durationMs = track.durationSec.coerceAtLeast(0) * 1_000L,
                 )
             }
         }

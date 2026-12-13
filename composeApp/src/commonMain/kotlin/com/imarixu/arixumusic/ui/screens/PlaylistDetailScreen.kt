@@ -54,6 +54,7 @@ fun PlaylistDetailScreen(
     onPlayTrackInContext: (tracks: List<Track>, startIndex: Int) -> Unit,
     onToggleFavoriteTrack: (String) -> Unit,
     onToggleSavedPlaylist: (String) -> Unit,
+    onShufflePlaylist: ((List<Track>) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val playlistEra = catalogUi.erasById[playlist.eraId]
@@ -171,7 +172,13 @@ fun PlaylistDetailScreen(
                             }
                             if (playlistTracks.size > 1) {
                                 IconButton(
-                                    onClick = { onPlayTrackInContext(playlistTracks.shuffled(), 0) },
+                                    onClick = {
+                                        if (onShufflePlaylist != null) {
+                                            onShufflePlaylist(playlistTracks)
+                                        } else {
+                                            onPlayTrackInContext(playlistTracks.shuffled(), 0)
+                                        }
+                                    },
                                 ) {
                                     Icon(
                                         imageVector = ArixuIcons.Shuffle,

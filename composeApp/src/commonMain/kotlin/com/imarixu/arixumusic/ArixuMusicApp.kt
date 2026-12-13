@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -39,6 +41,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil3.compose.setSingletonImageLoaderFactory
@@ -72,13 +76,22 @@ import com.imarixu.arixumusic.ui.theme.ArixuTheme
 import com.imarixu.arixumusic.ui.theme.resolveIsDarkTheme
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.launch
+import kotlin.random.Random
+
+private sealed interface OverlayRoute {
+    data class PlaylistDetail(val playlistId: String) : OverlayRoute
+    data object Settings : OverlayRoute
+    data object Recents : OverlayRoute
+    data object AboutImArixu : OverlayRoute
+    data object Info : OverlayRoute
+}
 
 /**
  * Raíz compartida de ArixuMusic optimizada para evitar recomposiciones globales:
  * - Solo observa [PlayerManager.metaState] (baja frecuencia) y delega [PlayerManager.progressState]
  *   exclusivamente a los composables hoja de progreso en `MiniPlayerBar` y `NowPlayingScreen`.
  * - Precalcula [CatalogUiModel] una sola vez por catálogo descargado.
- * - Preserva [ExploreFilterState] y el `LazyListState` de cada pestaña al cambiar entre vistas.
+ * - Preserva [ExploreFilterState], el filtro de Biblioteca y el `LazyListState` de cada pestaña.
  */
 @Composable
 fun ArixuMusicApp(
@@ -87,6 +100,7 @@ fun ArixuMusicApp(
     libraryManager: LibraryManager,
     settingsManager: AppSettingsManager = remember { AppSettingsManager() },
     httpClientProvider: () -> HttpClient = RemoteCatalogDataSource::createDefaultHttpClient,
+    onNowPlayingVisibleChange: (Boolean) -> Unit = {},
 ) {
     setSingletonImageLoaderFactory { context ->
         createArixuImageLoader(
@@ -102,14 +116,10 @@ fun ArixuMusicApp(
     val coroutineScope = rememberCoroutineScope()
 
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
-    var libraryInitialFilter by remember { mutableStateOf(LibraryFilterTab.ALL) }
-    var openedPlaylist by remember { mutableStateOf<Playlist?>(null) }
+    var librarySelectedFilter by remember { mutableStateOf(LibraryFilterTab.ALL) }
+    val overlayBackStack = remember { mutableStateListOf<OverlayRoute>() }
     var isNowPlayingOpen by remember { mutableStateOf(false) }
-    var isSettingsOpen by remember { mutableStateOf(false) }
-    var isRecentsOpen by remember { mutableStateOf(false) }
-    var isAboutImArixuOpen by remember { mutableStateOf(false) }
-    var isInfoOpen by remember { mutableStateOf(false) }
-    var returnToSettingsAfterInfo by remember { mutableStateOf(false) }
+    var areManagersHydrated by remember { mutableStateOf(false) }
 
     // Estados de scroll y filtros retenidos al cambiar de pestaña sin recomponer la raíz
     val exploreFilterState = remember { ExploreFilterState() }
@@ -117,9 +127,11 @@ fun ArixuMusicApp(
     val exploreListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
 
+    // Hidratar primero LibraryManager antes de aplicar políticas de privacidad de Settings
     LaunchedEffect(libraryManager, settingsManager) {
-        settingsManager.hydrate()
         libraryManager.hydrate()
+        settingsManager.hydrate()
+        areManagersHydrated = true
     }
 
     LaunchedEffect(catalogRepository) {
@@ -134,7 +146,12 @@ fun ArixuMusicApp(
         playerManager.setRepeatMode(settingsState.defaultRepeatMode)
     }
 
-    LaunchedEffect(settingsState.saveRecentHistory, settingsState.persistFavoritesLocally) {
+    LaunchedEffect(
+        areManagersHydrated,
+        settingsState.saveRecentHistory,
+        settingsState.persistFavoritesLocally,
+    ) {
+        if (!areManagersHydrated) return@LaunchedEffect
         libraryManager.configurePrivacy(
             saveRecentHistory = settingsState.saveRecentHistory,
             persistFavoritesLocally = settingsState.persistFavoritesLocally,
@@ -147,6 +164,18 @@ fun ArixuMusicApp(
         }
     }
 
+    // Si la cola queda vacía, colapsa el estado del reproductor expandido
+    LaunchedEffect(playbackMeta.hasActiveTrack) {
+        if (!playbackMeta.hasActiveTrack) {
+            isNowPlayingOpen = false
+        }
+    }
+
+    val isNowPlayingVisible = isNowPlayingOpen && playbackMeta.hasActiveTrack
+    LaunchedEffect(isNowPlayingVisible) {
+        onNowPlayingVisibleChange(isNowPlayingVisible)
+    }
+
     val loadedCatalog = (catalogLoadState as? CatalogLoadState.Success)?.catalog
     val catalogUi = remember(loadedCatalog) {
         loadedCatalog?.let(CatalogUiModel::from)
@@ -154,13 +183,30 @@ fun ArixuMusicApp(
     val activeTrackEra = playbackMeta.currentTrack?.let { catalogUi?.erasById?.get(it.eraId) }
     val isDarkTheme = resolveIsDarkTheme(settingsState.themeMode)
 
+    val pushOverlay = remember<(OverlayRoute) -> Unit> {
+        { route ->
+            if (overlayBackStack.lastOrNull() != route) {
+                overlayBackStack.add(route)
+            }
+        }
+    }
+    val popOverlay = remember<() -> Unit> {
+        {
+            if (overlayBackStack.isNotEmpty()) {
+                overlayBackStack.removeAt(overlayBackStack.lastIndex)
+            }
+        }
+    }
+
     // Callbacks estables memorizados para favorecer el skipping de hijos en recomposición
     val onPlayTrackInContext = remember<(List<Track>, Int) -> Unit>(playerManager) {
         { tracks, index ->
             val targetTrack = tracks.getOrNull(index)
             val currentState = playerManager.state.value
-            if (targetTrack != null && currentState.currentTrack?.id == targetTrack.id) {
-                // Si ya está seleccionada esta canción, abre la vista sin reiniciar ni cortar el audio
+            val sameQueue = currentState.queue.size == tracks.size &&
+                currentState.queue.indices.all { i -> currentState.queue[i].id == tracks[i].id }
+            if (targetTrack != null && currentState.currentTrack?.id == targetTrack.id && sameQueue) {
+                // Si ya suena la misma canción dentro del mismo contexto, abre la vista sin cortar el audio
                 if (!currentState.isPlaying) {
                     playerManager.play()
                 }
@@ -168,6 +214,16 @@ fun ArixuMusicApp(
                 playerManager.playQueue(tracks, startIndex = index)
             }
             isNowPlayingOpen = true
+        }
+    }
+    val onShufflePlaylist = remember<(List<Track>) -> Unit>(playerManager) {
+        { tracks ->
+            if (tracks.isNotEmpty()) {
+                val startIndex = if (tracks.size > 1) Random.nextInt(tracks.size) else 0
+                playerManager.setShuffle(true)
+                playerManager.playQueue(tracks, startIndex = startIndex)
+                isNowPlayingOpen = true
+            }
         }
     }
     val onPlayPlaylist = remember<(Playlist) -> Unit>(playerManager, libraryManager, catalogUi) {
@@ -185,41 +241,26 @@ fun ArixuMusicApp(
     val onToggleSavedPlaylist = remember<(String) -> Unit>(libraryManager) {
         libraryManager::toggleSavedPlaylist
     }
-    val onOpenPlaylist = remember<(Playlist) -> Unit>(libraryManager) {
+    val onOpenPlaylist = remember<(Playlist) -> Unit>(libraryManager, pushOverlay) {
         { playlist ->
             libraryManager.recordVisitedPlaylist(playlist.id)
-            isSettingsOpen = false
-            isRecentsOpen = false
-            isAboutImArixuOpen = false
-            isInfoOpen = false
-            openedPlaylist = playlist
+            pushOverlay(OverlayRoute.PlaylistDetail(playlist.id))
         }
-    }
-    val onClosePlaylist = remember<() -> Unit> {
-        { openedPlaylist = null }
     }
     val onSelectTab = remember<(MainTab) -> Unit> {
         { tab ->
             if (tab == MainTab.LIBRARY && selectedTab != MainTab.LIBRARY) {
-                libraryInitialFilter = LibraryFilterTab.ALL
+                librarySelectedFilter = LibraryFilterTab.ALL
             }
             selectedTab = tab
-            openedPlaylist = null
-            isSettingsOpen = false
-            isRecentsOpen = false
-            isAboutImArixuOpen = false
-            isInfoOpen = false
+            overlayBackStack.clear()
         }
     }
     val onOpenFavoritesFromHome = remember<() -> Unit> {
         {
-            libraryInitialFilter = LibraryFilterTab.FAVORITES
+            librarySelectedFilter = LibraryFilterTab.FAVORITES
             selectedTab = MainTab.LIBRARY
-            openedPlaylist = null
-            isSettingsOpen = false
-            isRecentsOpen = false
-            isAboutImArixuOpen = false
-            isInfoOpen = false
+            overlayBackStack.clear()
         }
     }
     val onSelectArtistFromHome = remember<(String) -> Unit>(exploreFilterState) {
@@ -227,78 +268,26 @@ fun ArixuMusicApp(
             exploreFilterState.clear()
             exploreFilterState.updateQuery(artistName)
             selectedTab = MainTab.EXPLORE
-            openedPlaylist = null
-            isSettingsOpen = false
-            isRecentsOpen = false
-            isAboutImArixuOpen = false
-            isInfoOpen = false
+            overlayBackStack.clear()
         }
     }
     val onOpenExploreFromHome = remember<() -> Unit> {
         {
             selectedTab = MainTab.EXPLORE
-            openedPlaylist = null
-            isSettingsOpen = false
-            isRecentsOpen = false
-            isAboutImArixuOpen = false
-            isInfoOpen = false
+            overlayBackStack.clear()
         }
     }
-    val onOpenSettings = remember<() -> Unit> {
-        {
-            openedPlaylist = null
-            isRecentsOpen = false
-            isAboutImArixuOpen = false
-            isInfoOpen = false
-            isSettingsOpen = true
-        }
+    val onOpenSettings = remember<() -> Unit>(pushOverlay) {
+        { pushOverlay(OverlayRoute.Settings) }
     }
-    val onOpenRecents = remember<() -> Unit> {
-        {
-            openedPlaylist = null
-            isSettingsOpen = false
-            isAboutImArixuOpen = false
-            isInfoOpen = false
-            isRecentsOpen = true
-        }
+    val onOpenRecents = remember<() -> Unit>(pushOverlay) {
+        { pushOverlay(OverlayRoute.Recents) }
     }
-    val onOpenAboutImArixu = remember<() -> Unit> {
-        {
-            openedPlaylist = null
-            isSettingsOpen = false
-            isRecentsOpen = false
-            isInfoOpen = false
-            isAboutImArixuOpen = true
-        }
+    val onOpenAboutImArixu = remember<() -> Unit>(pushOverlay) {
+        { pushOverlay(OverlayRoute.AboutImArixu) }
     }
-    val onOpenInfoFromHome = remember<() -> Unit> {
-        {
-            openedPlaylist = null
-            isRecentsOpen = false
-            isSettingsOpen = false
-            isAboutImArixuOpen = false
-            returnToSettingsAfterInfo = false
-            isInfoOpen = true
-        }
-    }
-    val onOpenInfoFromSettings = remember<() -> Unit> {
-        {
-            openedPlaylist = null
-            isRecentsOpen = false
-            isSettingsOpen = false
-            isAboutImArixuOpen = false
-            returnToSettingsAfterInfo = true
-            isInfoOpen = true
-        }
-    }
-    val onCloseInfo = remember<() -> Unit> {
-        {
-            isInfoOpen = false
-            if (returnToSettingsAfterInfo) {
-                returnToSettingsAfterInfo = false
-                isSettingsOpen = true
-            }
-        }
+    val onOpenInfo = remember<() -> Unit>(pushOverlay) {
+        { pushOverlay(OverlayRoute.Info) }
     }
     val onToggleTheme = remember<() -> Unit>(settingsManager, isDarkTheme) {
         { settingsManager.toggleDarkLight(currentlyDark = isDarkTheme) }
@@ -355,20 +344,11 @@ fun ArixuMusicApp(
     }
 
     // Botón/gesto "Atrás" del sistema: cierra capas internas sin salir de la app ni cortar el audio
-    val hasOverlayBackTarget = (isNowPlayingOpen && playbackMeta.hasActiveTrack) ||
-        isInfoOpen ||
-        isAboutImArixuOpen ||
-        isSettingsOpen ||
-        isRecentsOpen ||
-        openedPlaylist != null
+    val hasOverlayBackTarget = isNowPlayingVisible || overlayBackStack.isNotEmpty()
     PlatformBackHandler(enabled = hasOverlayBackTarget) {
         when {
-            isNowPlayingOpen && playbackMeta.hasActiveTrack -> isNowPlayingOpen = false
-            isInfoOpen -> onCloseInfo()
-            isAboutImArixuOpen -> isAboutImArixuOpen = false
-            isSettingsOpen -> isSettingsOpen = false
-            isRecentsOpen -> isRecentsOpen = false
-            openedPlaylist != null -> openedPlaylist = null
+            isNowPlayingVisible -> isNowPlayingOpen = false
+            overlayBackStack.isNotEmpty() -> popOverlay()
         }
     }
 
@@ -388,8 +368,19 @@ fun ArixuMusicApp(
             Scaffold(
                 modifier = Modifier
                     .widthIn(max = 920.dp)
-                    .fillMaxSize(),
+                    .fillMaxSize()
+                    .then(
+                        if (isNowPlayingVisible) {
+                            Modifier.semantics {
+                                @Suppress("DEPRECATION")
+                                invisibleToUser()
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
                 containerColor = ArixuColors.Background,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 bottomBar = {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         AnimatedVisibility(
@@ -454,35 +445,46 @@ fun ArixuMusicApp(
                                 )
                             }
 
-                            val activePlaylistDetail = openedPlaylist
-                            when {
-                                isInfoOpen -> {
+                            val resolvedFavoritesCount = remember(readyCatalogUi, libraryState.favoriteTrackIds) {
+                                libraryState.favoriteTrackIds.count { it in readyCatalogUi.tracksById }
+                            }
+                            val resolvedRecentsCount = remember(
+                                readyCatalogUi,
+                                libraryState.recentTrackIds,
+                                libraryState.recentPlaylistIds,
+                            ) {
+                                libraryState.recentTrackIds.count { it in readyCatalogUi.tracksById } +
+                                    libraryState.recentPlaylistIds.count { it in readyCatalogUi.playlistsById }
+                            }
+
+                            when (val activeOverlay = overlayBackStack.lastOrNull()) {
+                                OverlayRoute.Info -> {
                                     InfoScreen(
                                         catalogVersion = readyCatalogUi.catalog.version,
                                         totalTracksCount = readyCatalogUi.catalog.tracks.size,
                                         totalPlaylistsCount = readyCatalogUi.catalog.playlists.size,
-                                        onBack = onCloseInfo,
+                                        onBack = popOverlay,
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
 
-                                isAboutImArixuOpen -> {
+                                OverlayRoute.AboutImArixu -> {
                                     AboutImArixuScreen(
-                                        onBack = { isAboutImArixuOpen = false },
-                                        onOpenLegalInfo = onOpenInfoFromHome,
+                                        onBack = popOverlay,
+                                        onOpenLegalInfo = onOpenInfo,
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
 
-                                isSettingsOpen -> {
+                                OverlayRoute.Settings -> {
                                     SettingsScreen(
                                         settings = settingsState,
                                         isDarkTheme = isDarkTheme,
-                                        recentsCount = libraryState.recentTrackIds.size + libraryState.recentPlaylistIds.size,
-                                        favoritesCount = libraryState.favoriteTrackIds.size,
+                                        recentsCount = resolvedRecentsCount,
+                                        favoritesCount = resolvedFavoritesCount,
                                         catalogVersion = readyCatalogUi.catalog.version,
                                         totalTracksCount = readyCatalogUi.catalog.tracks.size,
-                                        onBack = { isSettingsOpen = false },
+                                        onBack = popOverlay,
                                         onSetThemeMode = settingsManager::setThemeMode,
                                         onToggleDarkLight = onToggleTheme,
                                         onSetAutoplayNext = settingsManager::setAutoplayNext,
@@ -496,19 +498,19 @@ fun ArixuMusicApp(
                                         onClearCatalogCacheAndRefresh = onClearCatalogCacheAndRefresh,
                                         onClearAllLocalData = onClearAllLocalData,
                                         onResetDefaults = settingsManager::resetToDefaults,
-                                        onOpenInfo = onOpenInfoFromSettings,
+                                        onOpenInfo = onOpenInfo,
                                         modifier = Modifier.weight(1f),
                                     )
                                 }
 
-                                isRecentsOpen -> {
+                                OverlayRoute.Recents -> {
                                     RecentsScreen(
                                         catalogUi = readyCatalogUi,
                                         libraryState = libraryState,
                                         settings = settingsState,
                                         currentTrackId = activeTrackId,
                                         isPlaying = isPlaying,
-                                        onBack = { isRecentsOpen = false },
+                                        onBack = popOverlay,
                                         onPlayTrackInContext = onPlayTrackInContext,
                                         onOpenPlaylist = onOpenPlaylist,
                                         onPlayPlaylist = onPlayPlaylist,
@@ -520,22 +522,28 @@ fun ArixuMusicApp(
                                     )
                                 }
 
-                                activePlaylistDetail != null -> {
-                                    PlaylistDetailScreen(
-                                        catalogUi = readyCatalogUi,
-                                        playlist = activePlaylistDetail,
-                                        currentTrackId = activeTrackId,
-                                        isPlaying = isPlaying,
-                                        libraryState = libraryState,
-                                        onBack = onClosePlaylist,
-                                        onPlayTrackInContext = onPlayTrackInContext,
-                                        onToggleFavoriteTrack = onToggleFavoriteTrack,
-                                        onToggleSavedPlaylist = onToggleSavedPlaylist,
-                                        modifier = Modifier.weight(1f),
-                                    )
+                                is OverlayRoute.PlaylistDetail -> {
+                                    val resolvedPlaylist = readyCatalogUi.playlistsById[activeOverlay.playlistId]
+                                    if (resolvedPlaylist != null) {
+                                        PlaylistDetailScreen(
+                                            catalogUi = readyCatalogUi,
+                                            playlist = resolvedPlaylist,
+                                            currentTrackId = activeTrackId,
+                                            isPlaying = isPlaying,
+                                            libraryState = libraryState,
+                                            onBack = popOverlay,
+                                            onPlayTrackInContext = onPlayTrackInContext,
+                                            onShufflePlaylist = onShufflePlaylist,
+                                            onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                            onToggleSavedPlaylist = onToggleSavedPlaylist,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    } else {
+                                        LaunchedEffect(activeOverlay.playlistId) { popOverlay() }
+                                    }
                                 }
 
-                                else -> {
+                                null -> {
                                     when (selectedTab) {
                                         MainTab.HOME -> HomeScreen(
                                             catalogUi = readyCatalogUi,
@@ -552,7 +560,7 @@ fun ArixuMusicApp(
                                             onOpenRecents = onOpenRecents,
                                             onOpenAboutImArixu = onOpenAboutImArixu,
                                             onOpenSettings = onOpenSettings,
-                                            onOpenInfo = onOpenInfoFromHome,
+                                            onOpenInfo = onOpenInfo,
                                             onRefreshCatalog = onRetryCatalog,
                                             onToggleFavoriteTrack = onToggleFavoriteTrack,
                                             modifier = Modifier.weight(1f),
@@ -581,7 +589,9 @@ fun ArixuMusicApp(
                                             onPlayPlaylist = onPlayPlaylist,
                                             onToggleFavoriteTrack = onToggleFavoriteTrack,
                                             onToggleSavedPlaylist = onToggleSavedPlaylist,
-                                            initialFilter = libraryInitialFilter,
+                                            initialFilter = librarySelectedFilter,
+                                            selectedFilter = librarySelectedFilter,
+                                            onSelectFilter = { librarySelectedFilter = it },
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
@@ -593,7 +603,7 @@ fun ArixuMusicApp(
             }
 
             AnimatedVisibility(
-                visible = isNowPlayingOpen && playbackMeta.hasActiveTrack,
+                visible = isNowPlayingVisible,
                 enter = slideInVertically(
                     animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
                     initialOffsetY = { it },
@@ -622,6 +632,7 @@ fun ArixuMusicApp(
                         onCycleRepeatMode = onCycleRepeatMode,
                         onSeekTo = onSeekTo,
                         onDismissError = onDismissError,
+                        initialLyricsMode = settingsState.showLyricsAndLoreByDefault,
                         showLoreNote = settingsState.showLyricsAndLoreByDefault,
                     )
                 }

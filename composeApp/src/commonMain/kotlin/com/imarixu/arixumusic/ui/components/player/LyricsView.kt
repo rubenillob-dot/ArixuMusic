@@ -93,6 +93,7 @@ fun LyricsView(
     accentColor: Color,
     isPlaying: Boolean,
     onCollapse: () -> Unit,
+    showLoreNote: Boolean = true,
     headerModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
@@ -167,7 +168,7 @@ fun LyricsView(
         // Cuerpo central con la letra desplazable o estado vacío limpio
         if (parsedItems.isEmpty()) {
             EmptyLyricsState(
-                loreNote = track.loreNote,
+                loreNote = if (showLoreNote) track.loreNote else null,
                 featuredIn = track.credits.featuredIn,
                 accentColor = accentColor,
                 modifier = Modifier
@@ -219,14 +220,16 @@ fun LyricsView(
                     }
                 }
 
-                track.loreNote?.takeIf { it.isNotBlank() }?.let { lore ->
-                    item(key = "${track.id}-lyrics-lore-footer") {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        DiscreetLoreNote(
-                            loreNote = lore,
-                            featuredIn = track.credits.featuredIn,
-                            accentColor = accentColor,
-                        )
+                if (showLoreNote) {
+                    track.loreNote?.takeIf { it.isNotBlank() }?.let { lore ->
+                        item(key = "${track.id}-lyrics-lore-footer") {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            DiscreetLoreNote(
+                                loreNote = lore,
+                                featuredIn = track.credits.featuredIn,
+                                accentColor = accentColor,
+                            )
+                        }
                     }
                 }
             }
@@ -305,13 +308,13 @@ private fun DiscreetLoreNote(
                 Icon(
                     imageVector = ArixuIcons.Sparkles,
                     contentDescription = null,
-                    tint = accentColor,
+                    tint = ArixuColors.AccentActive,
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
                     text = "LORE DEL DIRECTO",
                     style = MaterialTheme.typography.labelSmall,
-                    color = accentColor,
+                    color = ArixuColors.AccentActive,
                 )
             }
             Text(
