@@ -62,6 +62,7 @@ fun HomeScreen(
     onOpenAboutImArixu: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenInfo: () -> Unit,
+    onOpenDeveloper: () -> Unit,
     onRefreshCatalog: () -> Unit,
     onToggleFavoriteTrack: (String) -> Unit,
     greeting: String = remember { dynamicGreetingForHour() },
@@ -114,6 +115,7 @@ fun HomeScreen(
                     onOpenAboutImArixu = onOpenAboutImArixu,
                     onOpenSettings = onOpenSettings,
                     onOpenInfo = onOpenInfo,
+                    onOpenDeveloper = onOpenDeveloper,
                     onRefreshCatalog = onRefreshCatalog,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )

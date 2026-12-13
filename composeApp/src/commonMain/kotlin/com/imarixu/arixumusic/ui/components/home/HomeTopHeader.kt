@@ -45,6 +45,7 @@ fun HomeTopHeader(
     onOpenAboutImArixu: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenInfo: () -> Unit,
+    onOpenDeveloper: () -> Unit,
     onRefreshCatalog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -218,6 +219,28 @@ fun HomeTopHeader(
                         onClick = {
                             menuExpanded = false
                             onOpenInfo()
+                        },
+                    )
+
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "Desarrollador",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = ArixuColors.TextPrimary,
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = ArixuIcons.Code,
+                                contentDescription = null,
+                                tint = ArixuColors.TextSecondary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        onClick = {
+                            menuExpanded = false
+                            onOpenDeveloper()
                         },
                     )
 

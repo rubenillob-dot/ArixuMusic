@@ -90,6 +90,12 @@ object ArixuRouter {
                 notFoundRoute(normalized)
             }
 
+            "desarrollador", "developer", "dev" -> if (segments.size == 1) {
+                ArixuNavigationTarget.Overlay(ArixuOverlayRoute.Developer)
+            } else {
+                notFoundRoute(normalized)
+            }
+
             "playlist", "lista" -> {
                 val rawId = segments.getOrNull(1)
                 val safeId = InputSanitizer.sanitizeIdentifier(rawId)

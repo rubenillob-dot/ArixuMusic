@@ -25,6 +25,7 @@ import com.imarixu.arixumusic.ui.components.MiniPlayerBar
 import com.imarixu.arixumusic.ui.components.about.SocialLinksGrid
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.screens.AboutImArixuScreen
+import com.imarixu.arixumusic.ui.screens.DeveloperScreen
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
 import com.imarixu.arixumusic.ui.screens.HomeScreen
 import com.imarixu.arixumusic.ui.screens.InfoScreen
@@ -88,6 +89,7 @@ fun HomeScreenPreview() {
                 onOpenAboutImArixu = {},
                 onOpenSettings = {},
                 onOpenInfo = {},
+                onOpenDeveloper = {},
                 onRefreshCatalog = {},
                 onToggleFavoriteTrack = {},
                 greeting = "Buenas tardes",
@@ -153,6 +155,7 @@ fun HomeScreenLightPreview() {
                 onOpenAboutImArixu = {},
                 onOpenSettings = {},
                 onOpenInfo = {},
+                onOpenDeveloper = {},
                 onRefreshCatalog = {},
                 onToggleFavoriteTrack = {},
                 greeting = "Buenos días",
@@ -726,5 +729,39 @@ fun SocialLinksGridLightPreview() {
                 onOpenUrl = {},
             )
         }
+    }
+}
+
+@Preview(
+    name = "DeveloperScreen — Oscuro",
+    showBackground = true,
+    backgroundColor = 0xFF121212,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun DeveloperScreenDarkPreview() {
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
+        DeveloperScreen(
+            onBack = {},
+            onOpenLegalInfo = {},
+        )
+    }
+}
+
+@Preview(
+    name = "DeveloperScreen — Modo Claro",
+    showBackground = true,
+    backgroundColor = 0xFFF4F5F9,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun DeveloperScreenLightPreview() {
+    ArixuTheme(themeMode = ThemeModeOption.LIGHT) {
+        DeveloperScreen(
+            onBack = {},
+            onOpenLegalInfo = {},
+        )
     }
 }

@@ -34,6 +34,7 @@ sealed interface ArixuOverlayRoute {
     data object Recents : ArixuOverlayRoute
     data object AboutImArixu : ArixuOverlayRoute
     data object Info : ArixuOverlayRoute
+    data object Developer : ArixuOverlayRoute
     data class NotFound(
         val requestedContext: String? = null,
         val reason: NotFoundReason = NotFoundReason.ROUTE_NOT_FOUND,

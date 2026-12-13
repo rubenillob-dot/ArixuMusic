@@ -56,6 +56,7 @@ import com.imarixu.arixumusic.ui.navigation.ArixuRouter
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.navigation.NotFoundReason
 import com.imarixu.arixumusic.ui.screens.AboutImArixuScreen
+import com.imarixu.arixumusic.ui.screens.DeveloperScreen
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
 import com.imarixu.arixumusic.ui.screens.HomeScreen
 import com.imarixu.arixumusic.ui.screens.InfoScreen
@@ -344,6 +345,9 @@ fun ArixuMusicApp(
     val onOpenInfo = remember<() -> Unit>(pushOverlay) {
         { pushOverlay(ArixuOverlayRoute.Info) }
     }
+    val onOpenDeveloper = remember<() -> Unit>(pushOverlay) {
+        { pushOverlay(ArixuOverlayRoute.Developer) }
+    }
     val onToggleTheme = remember<() -> Unit>(settingsManager, isDarkTheme) {
         { settingsManager.toggleDarkLight(currentlyDark = isDarkTheme) }
     }
@@ -592,6 +596,14 @@ fun ArixuMusicApp(
                                     )
                                 }
 
+                                ArixuOverlayRoute.Developer -> {
+                                    DeveloperScreen(
+                                        onBack = popOverlay,
+                                        onOpenLegalInfo = onOpenInfo,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+
                                 ArixuOverlayRoute.AboutImArixu -> {
                                     AboutImArixuScreen(
                                         onBack = popOverlay,
@@ -700,6 +712,7 @@ fun ArixuMusicApp(
                                             onOpenAboutImArixu = onOpenAboutImArixu,
                                             onOpenSettings = onOpenSettings,
                                             onOpenInfo = onOpenInfo,
+                                            onOpenDeveloper = onOpenDeveloper,
                                             onRefreshCatalog = onRetryCatalog,
                                             onToggleFavoriteTrack = onToggleFavoriteTrack,
                                             modifier = Modifier.weight(1f),

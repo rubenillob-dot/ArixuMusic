@@ -41,6 +41,8 @@ private val TikTokCyan = Color(0xFF25F4EE)
 private val TikTokMagenta = Color(0xFFFE2C55)
 private val DiscordBrandBlurple = Color(0xFF5865F2)
 private val WhatsAppBrandGreen = Color(0xFF25D366)
+private val GitHubBrandBgTop = Color(0xFF1F2630)
+private val GitHubBrandBgBottom = Color(0xFF0D1117)
 
 /**
  * Contenedor cuadrado redondeado con el fondo/degradado característico de cada plataforma
@@ -90,6 +92,9 @@ fun SocialPlatformLogoBadge(
             SocialPlatform.SOLOTO -> Brush.linearGradient(
                 listOf(Color(0xFF5B47FF), Color(0xFF8B5CF6)),
             )
+            SocialPlatform.GITHUB -> Brush.linearGradient(
+                listOf(GitHubBrandBgTop, GitHubBrandBgBottom),
+            )
         }
     }
 
@@ -99,9 +104,11 @@ fun SocialPlatformLogoBadge(
                 width = 1.dp,
                 color = KickBrandGreen.copy(alpha = if (isDark) 0.48f else 0.35f),
             )
-            SocialPlatform.TIKTOK -> BorderStroke(
+            SocialPlatform.TIKTOK,
+            SocialPlatform.GITHUB,
+            -> BorderStroke(
                 width = 1.dp,
-                color = if (isDark) Color.White.copy(alpha = 0.20f) else Color.Black.copy(alpha = 0.12f),
+                color = if (isDark) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.14f),
             )
             else -> null
         }
@@ -132,6 +139,7 @@ fun SocialPlatformLogoBadge(
                 SocialPlatform.DISCORD -> drawDiscordLogo()
                 SocialPlatform.WHATSAPP -> drawWhatsAppLogo()
                 SocialPlatform.SOLOTO -> drawSoloToLogo()
+                SocialPlatform.GITHUB -> drawGitHubLogo()
             }
         }
     }
@@ -524,4 +532,43 @@ private fun DrawScope.drawSoloToLogo() {
         radius = 1.35f * sx,
         center = Offset(5.6f * sx, 5.6f * sy),
     )
+}
+
+/**
+ * GitHub: silueta vectorial nítida del emblema Invertocat en blanco de alto contraste.
+ */
+private fun DrawScope.drawGitHubLogo() {
+    val sx = size.width / 24f
+    val sy = size.height / 24f
+
+    val octocatPath = Path().apply {
+        moveTo(12.0f * sx, 2.2f * sy)
+        cubicTo(6.48f * sx, 2.2f * sy, 2.0f * sx, 6.68f * sy, 2.0f * sx, 12.2f * sy)
+        cubicTo(2.0f * sx, 16.62f * sy, 4.86f * sx, 20.36f * sy, 8.84f * sx, 21.68f * sy)
+        cubicTo(9.34f * sx, 21.77f * sy, 9.52f * sx, 21.46f * sy, 9.52f * sx, 21.2f * sy)
+        cubicTo(9.52f * sx, 20.96f * sy, 9.51f * sx, 20.16f * sy, 9.51f * sx, 19.32f * sy)
+        cubicTo(6.73f * sx, 19.92f * sy, 6.14f * sx, 18.14f * sy, 6.14f * sx, 18.14f * sy)
+        cubicTo(5.68f * sx, 16.99f * sy, 5.03f * sx, 16.68f * sy, 5.03f * sx, 16.68f * sy)
+        cubicTo(4.12f * sx, 16.06f * sy, 5.10f * sx, 16.07f * sy, 5.10f * sx, 16.07f * sy)
+        cubicTo(6.10f * sx, 16.14f * sy, 6.63f * sx, 17.10f * sy, 6.63f * sx, 17.10f * sy)
+        cubicTo(7.52f * sx, 18.63f * sy, 8.97f * sx, 18.19f * sy, 9.54f * sx, 17.93f * sy)
+        cubicTo(9.63f * sx, 17.28f * sy, 9.89f * sx, 16.84f * sy, 10.18f * sx, 16.59f * sy)
+        cubicTo(7.96f * sx, 16.34f * sy, 5.62f * sx, 15.48f * sy, 5.62f * sx, 11.64f * sy)
+        cubicTo(5.62f * sx, 10.55f * sy, 6.01f * sx, 9.66f * sy, 6.65f * sx, 8.96f * sy)
+        cubicTo(6.55f * sx, 8.71f * sy, 6.20f * sx, 7.68f * sy, 6.75f * sx, 6.30f * sy)
+        cubicTo(6.75f * sx, 6.30f * sy, 7.59f * sx, 6.03f * sy, 9.50f * sx, 7.32f * sy)
+        cubicTo(10.30f * sx, 7.10f * sy, 11.15f * sx, 6.99f * sy, 12.0f * sx, 6.99f * sy)
+        cubicTo(12.85f * sx, 6.99f * sy, 13.70f * sx, 7.10f * sy, 14.50f * sx, 7.32f * sy)
+        cubicTo(16.41f * sx, 6.03f * sy, 17.25f * sx, 6.30f * sy, 17.25f * sx, 6.30f * sy)
+        cubicTo(17.80f * sx, 7.68f * sy, 17.45f * sx, 8.71f * sy, 17.35f * sx, 8.96f * sy)
+        cubicTo(17.99f * sx, 9.66f * sy, 18.38f * sx, 10.55f * sy, 18.38f * sx, 11.64f * sy)
+        cubicTo(18.38f * sx, 15.49f * sy, 16.04f * sx, 16.34f * sy, 13.81f * sx, 16.58f * sy)
+        cubicTo(14.17f * sx, 16.89f * sy, 14.49f * sx, 17.50f * sy, 14.49f * sx, 18.43f * sy)
+        cubicTo(14.49f * sx, 19.77f * sy, 14.48f * sx, 20.85f * sy, 14.48f * sx, 21.20f * sy)
+        cubicTo(14.48f * sx, 21.46f * sy, 14.66f * sx, 21.78f * sy, 15.17f * sx, 21.68f * sy)
+        cubicTo(19.14f * sx, 20.36f * sy, 22.0f * sx, 16.62f * sy, 22.0f * sx, 12.2f * sy)
+        cubicTo(22.0f * sx, 6.68f * sy, 17.52f * sx, 2.2f * sy, 12.0f * sx, 2.2f * sy)
+        close()
+    }
+    drawPath(path = octocatPath, color = Color.White)
 }
