@@ -169,22 +169,22 @@ fun InfoScreen(
                 title = "Aviso Legal y Responsabilidad",
                 subtitle = "Términos de uso y alcance del proyecto",
                 icon = ArixuIcons.Info,
-                accentColor = ArixuColors.AccentCyan,
+                accentColor = ArixuColors.AccentInfo,
             ) {
                 InfoBulletPoint(
                     lead = "Disponibilidad del servicio y catálogo",
                     body = "Al tratarse de un proyecto comunitario independiente ofrecido «tal cual», la disponibilidad del catálogo remoto, las portadas o el streaming puede variar por mantenimiento, cambios en el alojamiento o incidencias de red.",
-                    accentColor = ArixuColors.AccentCyan,
+                    accentColor = ArixuColors.AccentInfo,
                 )
                 InfoBulletPoint(
                     lead = "Contenido comunitario",
                     body = "Las letras, menciones y temáticas reflejan bromas internas, eventos y creaciones propias de los participantes de la comunidad; la responsabilidad sobre el contenido original corresponde a sus autores.",
-                    accentColor = ArixuColors.AccentCyan,
+                    accentColor = ArixuColors.AccentInfo,
                 )
                 InfoBulletPoint(
                     lead = "Privacidad local",
                     body = "La app no solicita registro ni envía datos personales a servidores propios: tus favoritos, recientes y ajustes se guardan únicamente en tu dispositivo.",
-                    accentColor = ArixuColors.AccentCyan,
+                    accentColor = ArixuColors.AccentInfo,
                 )
             }
         }

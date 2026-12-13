@@ -1,7 +1,11 @@
 package com.imarixu.arixumusic
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
+import com.imarixu.arixumusic.core.syncWebDocumentTheme
 import com.imarixu.arixumusic.data.local.LocalAppSettings
 import com.imarixu.arixumusic.data.local.LocalCatalogCache
 import com.imarixu.arixumusic.data.local.LocalUserPreferences
@@ -14,6 +18,7 @@ import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.player.bindWebMediaSession
 import com.imarixu.arixumusic.player.createWebAudioPlayerController
+import com.imarixu.arixumusic.ui.theme.resolveIsDarkTheme
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +57,12 @@ fun main() {
     bindWebMediaSession(playerManager = playerManager, scope = appScope)
 
     ComposeViewport {
+        val settings by settingsManager.state.collectAsState()
+        val isDark = resolveIsDarkTheme(settings.themeMode)
+        LaunchedEffect(isDark) {
+            syncWebDocumentTheme(isDark)
+        }
+
         ArixuMusicApp(
             playerManager = playerManager,
             catalogRepository = catalogRepository,

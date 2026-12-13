@@ -734,7 +734,7 @@ private fun OfflineSyncBanner(
             .padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(12.dp),
         color = ArixuColors.SurfaceElevated,
-        border = BorderStroke(1.dp, ArixuColors.AccentCyan.copy(alpha = 0.4f)),
+        border = BorderStroke(1.dp, ArixuColors.AccentInfo.copy(alpha = 0.45f)),
     ) {
         Row(
             modifier = Modifier
@@ -752,7 +752,7 @@ private fun OfflineSyncBanner(
             Text(
                 text = "Reintentar",
                 style = MaterialTheme.typography.labelLarge,
-                color = ArixuColors.AccentCyan,
+                color = ArixuColors.AccentInfo,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onRetry)

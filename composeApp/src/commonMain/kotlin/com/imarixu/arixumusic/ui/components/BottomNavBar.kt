@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,9 +28,11 @@ import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
 private val NavItemShape = RoundedCornerShape(10.dp)
+private val NavActiveIndicatorShape = RoundedCornerShape(999.dp)
 
 /**
- * Barra de navegación inferior oscura estilo Spotify con 3 pestañas (`Inicio`, `Explorar`, `Biblioteca`).
+ * Barra de navegación inferior de ArixuMusic con 3 pestañas (`Inicio`, `Explorar`, `Biblioteca`)
+ * e indicador activo en morado claro.
  */
 @Composable
 fun BottomNavBar(
@@ -54,31 +57,46 @@ fun BottomNavBar(
             ) {
                 MainTab.entries.forEach { tab ->
                     val isSelected = tab == selectedTab
+                    val isDark = ArixuColors.IsDark
                     val icon = when (tab) {
                         MainTab.HOME -> ArixuIcons.Home
                         MainTab.EXPLORE -> ArixuIcons.Search
                         MainTab.LIBRARY -> ArixuIcons.Library
                     }
-                    val contentColor = if (isSelected) ArixuColors.TextPrimary else ArixuColors.TextMuted
+                    val contentColor = if (isSelected) accentColor else ArixuColors.TextMuted
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(NavItemShape)
                             .clickable { onSelectTab(tab) }
-                            .padding(vertical = 6.dp),
+                            .padding(vertical = 4.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = tab.label,
-                                tint = if (isSelected) accentColor else contentColor,
-                                modifier = Modifier.size(22.dp),
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(NavActiveIndicatorShape)
+                                    .background(
+                                        if (isSelected) {
+                                            accentColor.copy(alpha = if (isDark) 0.18f else 0.14f)
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                    )
+                                    .padding(horizontal = 14.dp, vertical = 3.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = tab.label,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(21.dp),
+                                )
+                            }
                             Text(
                                 text = tab.label,
                                 style = MaterialTheme.typography.labelMedium,

@@ -378,9 +378,26 @@ fun CreatorCodePromoCard(
                         )
                     }
 
+                    val copyPillBg = when {
+                        !codeCopiedFeedback -> TwitchPurple
+                        isDark -> ArixuColors.AccentActive
+                        else -> ArixuColors.AccentActive.copy(alpha = 0.15f)
+                    }
+                    val copyPillInk = when {
+                        !codeCopiedFeedback -> Color.White
+                        isDark -> ArixuColors.OnAccentActive
+                        else -> ArixuColors.AccentActive
+                    }
+                    val copyPillBorder = if (codeCopiedFeedback && !isDark) {
+                        BorderStroke(1.25.dp, ArixuColors.AccentActive)
+                    } else {
+                        null
+                    }
+
                     Surface(
                         shape = PillShape,
-                        color = if (codeCopiedFeedback) ArixuColors.AccentActive else TwitchPurple,
+                        color = copyPillBg,
+                        border = copyPillBorder,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -390,13 +407,13 @@ fun CreatorCodePromoCard(
                             Icon(
                                 imageVector = ArixuIcons.Copy,
                                 contentDescription = "Copiar código ARIXU",
-                                tint = if (codeCopiedFeedback) ArixuColors.OnAccentActive else Color.White,
+                                tint = copyPillInk,
                                 modifier = Modifier.size(15.dp),
                             )
                             Text(
                                 text = if (codeCopiedFeedback) "¡Copiado!" else "Copiar",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (codeCopiedFeedback) ArixuColors.OnAccentActive else Color.White,
+                                color = copyPillInk,
                             )
                         }
                     }

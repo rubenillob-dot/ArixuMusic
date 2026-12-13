@@ -64,7 +64,7 @@ fun MiniPlayerBar(
     val tintedContainerColor = remember(accentColor, isDark, surfaceElevated) {
         lerp(surfaceElevated, accentColor, if (isDark) 0.24f else 0.14f)
     }
-    val progressActive = if (isDark) Color.White else ArixuColors.AccentActive
+    val progressActive = ArixuColors.AccentActive
     val progressTrack = ArixuColors.TextPrimary.copy(alpha = if (isDark) 0.22f else 0.14f)
 
     Surface(

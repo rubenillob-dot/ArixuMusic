@@ -57,7 +57,7 @@
             align-items: center;
             justify-content: center;
             gap: 18px;
-            background: radial-gradient(circle at 50% 35%, #22222A 0%, #121212 72%);
+            background: radial-gradient(circle at 50% 35%, #261B36 0%, #121212 72%);
             transition: opacity 0.35s ease, visibility 0.35s ease;
         }
 
@@ -71,7 +71,7 @@
             width: 112px;
             height: 112px;
             border-radius: 26px;
-            box-shadow: 0 12px 40px rgba(124, 77, 255, 0.35);
+            box-shadow: 0 12px 42px rgba(192, 132, 252, 0.38);
             animation: arixuPulse 1.8s ease-in-out infinite;
         }
 
@@ -83,12 +83,33 @@
 
         #arixu-splash .subtitle {
             font-size: 13px;
-            color: #A2A2B8;
+            color: #C7B9DC;
+        }
+
+        #arixu-splash .loader-track {
+            width: 120px;
+            height: 3px;
+            border-radius: 999px;
+            background: rgba(192, 132, 252, 0.22);
+            overflow: hidden;
+        }
+
+        #arixu-splash .loader-bar {
+            width: 45%;
+            height: 100%;
+            border-radius: 999px;
+            background: #C084FC;
+            animation: arixuLoadSlide 1.2s ease-in-out infinite;
         }
 
         @keyframes arixuPulse {
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.045); }
+        }
+
+        @keyframes arixuLoadSlide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(260%); }
         }
     </style>
 </head>
@@ -97,6 +118,7 @@
         <img src="./icons/logo-claro.webp" alt="Logo ArixuMusic" width="112" height="112">
         <div class="title">ArixuMusic</div>
         <div class="subtitle">Cargando temazos de la comunidad…</div>
+        <div class="loader-track"><div class="loader-bar"></div></div>
     </div>
 
     <script>

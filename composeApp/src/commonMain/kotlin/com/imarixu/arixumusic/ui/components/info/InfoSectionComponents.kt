@@ -49,11 +49,12 @@ fun InfoHeroCard(
     val isDark = ArixuColors.IsDark
     val surface = ArixuColors.Surface
     val accent = ArixuColors.AccentSecondary
-    val heroBrush = remember(isDark, surface, accent) {
+    val infoAccent = ArixuColors.AccentInfo
+    val heroBrush = remember(isDark, surface, accent, infoAccent) {
         Brush.linearGradient(
             colors = listOf(
                 accent.copy(alpha = if (isDark) 0.28f else 0.14f),
-                ArixuColors.AccentCyan.copy(alpha = if (isDark) 0.14f else 0.08f),
+                infoAccent.copy(alpha = if (isDark) 0.14f else 0.08f),
                 surface,
             ),
         )

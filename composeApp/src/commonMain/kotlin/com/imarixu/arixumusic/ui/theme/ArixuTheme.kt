@@ -13,6 +13,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,6 +38,7 @@ data class ArixuPalette(
     val textMuted: Color,
     val accentActive: Color,
     val onAccentActive: Color,
+    val accentInfo: Color,
 )
 
 val DarkArixuPalette = ArixuPalette(
@@ -52,6 +54,7 @@ val DarkArixuPalette = ArixuPalette(
     textMuted = Color(0xFF7A7A7A),
     accentActive = Color(0xFFC084FC),
     onAccentActive = Color(0xFF160A26),
+    accentInfo = Color(0xFF00E5FF),
 )
 
 val LightArixuPalette = ArixuPalette(
@@ -67,6 +70,7 @@ val LightArixuPalette = ArixuPalette(
     textMuted = Color(0xFF7B8096),
     accentActive = Color(0xFF8E44EC),
     onAccentActive = Color(0xFFFFFFFF),
+    accentInfo = Color(0xFF007C91),
 )
 
 val LocalArixuPalette = staticCompositionLocalOf { DarkArixuPalette }
@@ -113,12 +117,28 @@ object ArixuColors {
     val OnAccentActive: Color
         @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.onAccentActive
 
+    val AccentInfo: Color
+        @Composable @ReadOnlyComposable get() = LocalArixuPalette.current.accentInfo
+
     // Constantes de marca utilizables también fuera de composables (ej. CatalogUiModel)
     val AccentDefault = Color(0xFFC084FC)
     val AccentCommunity = Color(0xFFFF4D8D)
     val AccentSecondary = Color(0xFF7C4DFF)
     val AccentCyan = Color(0xFF00E5FF)
     val Error = Color(0xFFE53955)
+}
+
+/**
+ * Devuelve la tinta de mayor contraste WCAG (`#160A26` o `#FFFFFF`) para texto/iconos situados
+ * sobre cualquier color de acento (incluidos colores dinámicos de Era como cian, rosa o morado).
+ */
+fun contrastingInkOn(background: Color): Color {
+    val bgLum = background.luminance()
+    val darkInk = Color(0xFF160A26)
+    val lightInk = Color(0xFFFFFFFF)
+    val darkContrast = (bgLum + 0.05f) / (darkInk.luminance() + 0.05f)
+    val lightContrast = (lightInk.luminance() + 0.05f) / (bgLum + 0.05f)
+    return if (darkContrast >= lightContrast) darkInk else lightInk
 }
 
 /**
@@ -161,7 +181,7 @@ private val ArixuLightColorScheme = lightColorScheme(
     onPrimary = LightArixuPalette.onAccentActive,
     secondary = ArixuColors.AccentSecondary,
     onSecondary = Color(0xFFFFFFFF),
-    tertiary = Color(0xFF008FA3),
+    tertiary = LightArixuPalette.accentInfo,
     onTertiary = Color(0xFFFFFFFF),
     background = LightArixuPalette.background,
     onBackground = LightArixuPalette.textPrimary,

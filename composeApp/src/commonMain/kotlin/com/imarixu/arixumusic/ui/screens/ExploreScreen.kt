@@ -43,6 +43,7 @@ import com.imarixu.arixumusic.ui.components.TrackRowCard
 import com.imarixu.arixumusic.ui.state.CatalogUiModel
 import com.imarixu.arixumusic.ui.state.ExploreFilterState
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+import com.imarixu.arixumusic.ui.theme.contrastingInkOn
 
 private val FilterChipShape = RoundedCornerShape(999.dp)
 private val SearchFieldShape = RoundedCornerShape(10.dp)
@@ -126,11 +127,11 @@ fun ExploreScreen(
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = ArixuColors.SurfaceHighlight,
                     unfocusedContainerColor = ArixuColors.SurfaceElevated,
-                    focusedBorderColor = ArixuColors.AccentDefault,
+                    focusedBorderColor = ArixuColors.AccentActive,
                     unfocusedBorderColor = Color.Transparent,
                     focusedTextColor = ArixuColors.TextPrimary,
                     unfocusedTextColor = ArixuColors.TextPrimary,
-                    cursorColor = ArixuColors.AccentDefault,
+                    cursorColor = ArixuColors.AccentActive,
                 ),
             )
         }
@@ -312,7 +313,7 @@ private fun ArixuFilterChip(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) ArixuColors.OnAccentActive else ArixuColors.TextPrimary,
+            color = if (selected) contrastingInkOn(accentColor) else ArixuColors.TextPrimary,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         )
     }
