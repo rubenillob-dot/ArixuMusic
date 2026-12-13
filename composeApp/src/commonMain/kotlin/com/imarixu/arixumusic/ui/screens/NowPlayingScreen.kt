@@ -27,7 +27,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,12 +37,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.imarixu.arixumusic.core.PlatformBackHandler
 import com.imarixu.arixumusic.domain.model.Era
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
 import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 import com.imarixu.arixumusic.ui.components.ArixuIcons
+import com.imarixu.arixumusic.ui.components.player.CommunityPromoAdView
+import com.imarixu.arixumusic.ui.components.player.CommunityPromoCatalog
 import com.imarixu.arixumusic.ui.components.player.LyricsView
 import com.imarixu.arixumusic.ui.components.player.PlayerBackdrop
 import com.imarixu.arixumusic.ui.components.player.PlayerControlBar
@@ -59,14 +61,21 @@ import com.imarixu.arixumusic.ui.theme.LocalDataSaverMode
 import com.imarixu.arixumusic.ui.theme.parseAccentHex
 import kotlinx.coroutines.flow.StateFlow
 
+private enum class PlayerContentMode {
+    PANORAMIC,
+    LYRICS,
+    PROMO_AD,
+}
+
 /**
  * Vista panorámica e inmersiva de reproducción de ArixuMusic:
  * - **Fondo envolvente:** portada del temazo a pantalla completa (`PlayerBackdrop`) con viñeta
  *   y degradado oscuro sutilmente tintado según `Era.accentHex`.
  * - **Bloque principal inferior-medio (`PlayerHeroRow`):** carátula cuadrada redondeada a la izquierda
  *   y título grande en negrita + autores/créditos (y `loreNote` compacto) a la derecha.
- * - **Alternancia fluida con `LYRICS`:** cambia a `LyricsView` manteniendo el fondo y el dock inferior fijo
- *   (`PlayerProgressBar` + `PlayerControlBar`) sin interrumpir la reproducción.
+ * - **Alternancia fluida con `LYRICS` y mini-anuncio comunitario:** cambia a `LyricsView` o a
+ *   `CommunityPromoAdView` (con botón `X` de cierre inmediato) manteniendo el fondo y el dock inferior
+ *   fijo (`PlayerProgressBar` + `PlayerControlBar`) sin interrumpir la reproducción.
  * - **Responsive:** se adapta automáticamente a pantallas móviles verticales y a vistas apaisadas/escritorio.
  */
 @Composable
@@ -91,12 +100,29 @@ fun NowPlayingScreen(
     val track = playbackMeta.currentTrack ?: return
     val accentColor = remember(era?.accentHex) { parseAccentHex(era?.accentHex) }
     val appIsDark = ArixuColors.IsDark
-    var isLyricsMode by rememberSaveable { mutableStateOf(initialLyricsMode) }
+    val initialMode = if (initialLyricsMode) PlayerContentMode.LYRICS else PlayerContentMode.PANORAMIC
+    var contentMode by rememberSaveable { mutableStateOf(initialMode) }
+    var previousModeBeforeAd by rememberSaveable { mutableStateOf(initialMode) }
+    var activePromoIndex by rememberSaveable {
+        mutableStateOf(CommunityPromoCatalog.randomIndex())
+    }
     val dismissState = rememberSwipeToDismissPlayerState(onDismiss = onCollapse)
+
+    val openPromoAd: () -> Unit = {
+        if (contentMode != PlayerContentMode.PROMO_AD) {
+            previousModeBeforeAd = contentMode
+            activePromoIndex = CommunityPromoCatalog.randomIndex(excludingIndex = activePromoIndex)
+            contentMode = PlayerContentMode.PROMO_AD
+        }
+    }
+
+    PlatformBackHandler(enabled = contentMode == PlayerContentMode.PROMO_AD) {
+        contentMode = previousModeBeforeAd
+    }
 
     SwipeToDismissPlayerContainer(
         state = dismissState,
-        directDragEnabled = !isLyricsMode,
+        directDragEnabled = contentMode == PlayerContentMode.PANORAMIC,
         modifier = modifier,
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -117,7 +143,7 @@ fun NowPlayingScreen(
                 PlayerBackdrop(
                     coverUrl = track.coverUrl,
                     accentColor = accentColor,
-                    isLyricsMode = isLyricsMode,
+                    isLyricsMode = contentMode != PlayerContentMode.PANORAMIC,
                     appIsDarkTheme = appIsDark,
                 )
             }
@@ -144,40 +170,69 @@ fun NowPlayingScreen(
                             ),
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        // Asa visual superior arrastrable en ambos modos (normal y letras)
+                        // Asa visual superior arrastrable en todos los modos (normal, letras y tarjeta promo)
                         PlayerDragHandle(state = dismissState)
 
                         Crossfade(
-                            targetState = isLyricsMode,
+                            targetState = contentMode,
                             animationSpec = tween(durationMillis = 220),
                             label = "NowPlayingBackdropCrossfade",
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth(),
-                        ) { lyricsOpen ->
-                            if (lyricsOpen) {
-                                LyricsView(
-                                    track = track,
-                                    accentColor = accentColor,
-                                    isPlaying = playbackMeta.isPlaying,
-                                    showLoreNote = showLoreNote,
-                                    onCollapse = onCollapse,
-                                    headerModifier = Modifier.verticalDismissDragGesture(
-                                        state = dismissState,
-                                        enabled = true,
-                                    ),
-                                )
-                            } else {
-                                PanoramicPlayerBody(
-                                    track = track,
-                                    era = era,
-                                    accentColor = accentColor,
-                                    isPlaying = playbackMeta.isPlaying,
-                                    isWideLayout = isWideLayout,
-                                    isShortLandscape = isShortLandscape,
-                                    showLoreNote = showLoreNote,
-                                    onCollapse = onCollapse,
-                                )
+                        ) { mode ->
+                            when (mode) {
+                                PlayerContentMode.LYRICS -> {
+                                    LyricsView(
+                                        track = track,
+                                        accentColor = accentColor,
+                                        isPlaying = playbackMeta.isPlaying,
+                                        showLoreNote = showLoreNote,
+                                        onCollapse = onCollapse,
+                                        onOpenPromoAd = openPromoAd,
+                                        headerModifier = Modifier.verticalDismissDragGesture(
+                                            state = dismissState,
+                                            enabled = true,
+                                        ),
+                                    )
+                                }
+
+                                PlayerContentMode.PROMO_AD -> {
+                                    val activeAd = CommunityPromoCatalog.adAt(activePromoIndex)
+                                    CommunityPromoAdView(
+                                        track = track,
+                                        promoAd = activeAd,
+                                        currentIndex = activePromoIndex.mod(CommunityPromoCatalog.ALL_ADS.size),
+                                        totalCount = CommunityPromoCatalog.ALL_ADS.size,
+                                        isPlaying = playbackMeta.isPlaying,
+                                        accentColor = accentColor,
+                                        onClose = { contentMode = previousModeBeforeAd },
+                                        onNextAd = {
+                                            activePromoIndex = CommunityPromoCatalog.randomIndex(
+                                                excludingIndex = activePromoIndex,
+                                            )
+                                        },
+                                        onCollapsePlayer = onCollapse,
+                                        headerModifier = Modifier.verticalDismissDragGesture(
+                                            state = dismissState,
+                                            enabled = true,
+                                        ),
+                                    )
+                                }
+
+                                PlayerContentMode.PANORAMIC -> {
+                                    PanoramicPlayerBody(
+                                        track = track,
+                                        era = era,
+                                        accentColor = accentColor,
+                                        isPlaying = playbackMeta.isPlaying,
+                                        isWideLayout = isWideLayout,
+                                        isShortLandscape = isShortLandscape,
+                                        showLoreNote = showLoreNote,
+                                        onCollapse = onCollapse,
+                                        onOpenPromoAd = openPromoAd,
+                                    )
+                                }
                             }
                         }
 
@@ -209,7 +264,7 @@ fun NowPlayingScreen(
                             PlayerControlBar(
                                 playbackMeta = playbackMeta,
                                 isFavorite = isFavorite,
-                                isLyricsVisible = isLyricsMode,
+                                isLyricsVisible = contentMode == PlayerContentMode.LYRICS,
                                 activeColor = ArixuColors.AccentActive,
                                 onToggleFavorite = onToggleFavorite,
                                 onToggleShuffle = onToggleShuffle,
@@ -217,7 +272,13 @@ fun NowPlayingScreen(
                                 onTogglePlayPause = onTogglePlayPause,
                                 onNext = onNext,
                                 onCycleRepeatMode = onCycleRepeatMode,
-                                onToggleLyrics = { isLyricsMode = !isLyricsMode },
+                                onToggleLyrics = {
+                                    contentMode = if (contentMode == PlayerContentMode.LYRICS) {
+                                        PlayerContentMode.PANORAMIC
+                                    } else {
+                                        PlayerContentMode.LYRICS
+                                    }
+                                },
                             )
                         }
                     }
@@ -237,6 +298,7 @@ private fun PanoramicPlayerBody(
     isShortLandscape: Boolean,
     showLoreNote: Boolean,
     onCollapse: () -> Unit,
+    onOpenPromoAd: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -278,7 +340,21 @@ private fun PanoramicPlayerBody(
                 )
             }
 
-            Spacer(modifier = Modifier.size(40.dp))
+            Surface(
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.34f),
+                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+                modifier = Modifier.size(40.dp),
+            ) {
+                IconButton(onClick = onOpenPromoAd) {
+                    Icon(
+                        imageVector = ArixuIcons.Sparkles,
+                        contentDescription = "Ver tarjeta promocional de ImArixu",
+                        tint = Color.White,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+            }
         }
 
         // Zona inferior-media: carátula cuadrada a la izquierda + título grande y créditos a la derecha

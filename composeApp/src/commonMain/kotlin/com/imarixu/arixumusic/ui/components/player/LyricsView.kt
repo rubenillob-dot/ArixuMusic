@@ -1,6 +1,7 @@
 package com.imarixu.arixumusic.ui.components.player
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +29,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -93,6 +96,7 @@ fun LyricsView(
     accentColor: Color,
     isPlaying: Boolean,
     onCollapse: () -> Unit,
+    onOpenPromoAd: (() -> Unit)? = null,
     showLoreNote: Boolean = true,
     headerModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
@@ -153,6 +157,41 @@ fun LyricsView(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+
+            if (onOpenPromoAd != null) {
+                Surface(
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "Mostrar tarjeta promocional de la comunidad",
+                            onClick = onOpenPromoAd,
+                        ),
+                    shape = RoundedCornerShape(999.dp),
+                    color = accentColor.copy(alpha = 0.22f),
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.58f)),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(
+                            imageVector = ArixuIcons.Sparkles,
+                            contentDescription = "Ver mini-anuncio de ImArixu",
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = "Comunidad",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                    }
+                }
             }
 
             IconButton(onClick = onCollapse) {
