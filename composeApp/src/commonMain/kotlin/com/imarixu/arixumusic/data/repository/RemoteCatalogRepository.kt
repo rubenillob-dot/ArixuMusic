@@ -66,7 +66,7 @@ class RemoteCatalogRepository(
                     catalog = cachedEnvelope.catalog,
                     isFromCache = true,
                 )
-            } else if (cachedEnvelope == null) {
+            } else if (cachedEnvelope == null && state.value !is CatalogLoadState.Success) {
                 _state.value = CatalogLoadState.Loading
             }
 
@@ -93,20 +93,24 @@ class RemoteCatalogRepository(
      * y todavía no existe caché remota guardada (sin sobrescribir la caché remota).
      */
     suspend fun loadDemoCatalog() {
-        val demo = fallbackMockRepository.getCatalog()
-        _state.value = CatalogLoadState.Success(
-            catalog = demo,
-            isFromCache = true,
-            syncWarning = "Mostrando catálogo local integrado. Pulsa reintentar para sincronizar con el remoto.",
-        )
+        syncMutex.withLock {
+            val demo = fallbackMockRepository.getCatalog()
+            _state.value = CatalogLoadState.Success(
+                catalog = demo,
+                isFromCache = true,
+                syncWarning = "Mostrando catálogo local integrado. Pulsa reintentar para sincronizar con el remoto.",
+            )
+        }
     }
 
     /** Limpia la caché local de catálogo almacenada en disco/localStorage sin interrumpir la sesión actual. */
     suspend fun clearLocalCache() {
-        withContext(ioDispatcher) {
-            localCache.clear()
+        syncMutex.withLock {
+            withContext(ioDispatcher) {
+                localCache.clear()
+            }
+            lastSuccessfulSyncMark = null
         }
-        lastSuccessfulSyncMark = null
     }
 
     private fun isFreshInSession(): Boolean {
@@ -164,7 +168,7 @@ class RemoteCatalogRepository(
             }
         } catch (cancellation: CancellationException) {
             throw cancellation
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             val readableMessage = InputSanitizer.sanitizeUserErrorMessage(
                 error = error,
                 fallback = "No se pudo descargar el catálogo remoto. Comprueba tu conexión a internet.",

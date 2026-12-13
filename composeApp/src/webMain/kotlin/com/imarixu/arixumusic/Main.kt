@@ -1,10 +1,15 @@
 package com.imarixu.arixumusic
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.window.ComposeViewport
+import com.imarixu.arixumusic.core.openSafeWebExternalUrl
 import com.imarixu.arixumusic.core.syncWebDocumentTheme
 import com.imarixu.arixumusic.data.local.LocalAppSettings
 import com.imarixu.arixumusic.data.local.LocalCatalogCache
@@ -62,13 +67,22 @@ fun main() {
         LaunchedEffect(isDark) {
             syncWebDocumentTheme(isDark)
         }
+        val safeWebUriHandler = remember {
+            object : UriHandler {
+                override fun openUri(uri: String) {
+                    openSafeWebExternalUrl(uri)
+                }
+            }
+        }
 
-        ArixuMusicApp(
-            playerManager = playerManager,
-            catalogRepository = catalogRepository,
-            libraryManager = libraryManager,
-            settingsManager = settingsManager,
-            httpClientProvider = httpClientProvider,
-        )
+        CompositionLocalProvider(LocalUriHandler provides safeWebUriHandler) {
+            ArixuMusicApp(
+                playerManager = playerManager,
+                catalogRepository = catalogRepository,
+                libraryManager = libraryManager,
+                settingsManager = settingsManager,
+                httpClientProvider = httpClientProvider,
+            )
+        }
     }
 }

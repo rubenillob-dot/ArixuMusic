@@ -23,13 +23,17 @@ data class CachedCatalogEnvelope(
 class LocalCatalogCache(
     private val storage: KeyValueStorage,
     private val json: Json = DefaultJson,
+    private val allowLocalDevHttp: Boolean = false,
 ) {
     fun loadEnvelope(): CachedCatalogEnvelope? {
         val rawEnvelope = storage.getString(KEY_CACHED_ENVELOPE)
         if (rawEnvelope != null) {
             val decoded = runCatching {
                 val parsed = json.decodeFromString(CachedCatalogEnvelope.serializer(), rawEnvelope)
-                val safeCatalog = CatalogValidator.validateAndSanitize(parsed.catalog)
+                val safeCatalog = CatalogValidator.validateAndSanitize(
+                    catalog = parsed.catalog,
+                    allowLocalDevHttp = allowLocalDevHttp,
+                )
                 CachedCatalogEnvelope(
                     catalog = safeCatalog,
                     etag = InputSanitizer.sanitizeHttpValidator(parsed.etag),
@@ -45,7 +49,12 @@ class LocalCatalogCache(
         val legacyRaw = storage.getString(KEY_CACHED_CATALOG_LEGACY) ?: return null
         val legacyEnvelope = runCatching {
             val legacyCatalog = json.decodeFromString(Catalog.serializer(), legacyRaw)
-            CachedCatalogEnvelope(catalog = CatalogValidator.validateAndSanitize(legacyCatalog))
+            CachedCatalogEnvelope(
+                catalog = CatalogValidator.validateAndSanitize(
+                    catalog = legacyCatalog,
+                    allowLocalDevHttp = allowLocalDevHttp,
+                ),
+            )
         }.getOrNull()
         if (legacyEnvelope == null) {
             storage.remove(KEY_CACHED_CATALOG_LEGACY)
@@ -60,10 +69,15 @@ class LocalCatalogCache(
         etag: String? = null,
         lastModified: String? = null,
     ) {
-        val safeCatalog = runCatching { CatalogValidator.validateAndSanitize(catalog) }.getOrNull() ?: return
-        val previous = loadEnvelope()
-        val safeEtag = InputSanitizer.sanitizeHttpValidator(etag) ?: previous?.etag
-        val safeLastModified = InputSanitizer.sanitizeHttpValidator(lastModified) ?: previous?.lastModified
+        val safeCatalog = runCatching {
+            CatalogValidator.validateAndSanitize(
+                catalog = catalog,
+                allowLocalDevHttp = allowLocalDevHttp,
+            )
+        }.getOrNull() ?: return
+        // No heredar ETag/Last-Modified de un origen anterior al guardar una respuesta nueva (evita 304 falsos tras fallback)
+        val safeEtag = InputSanitizer.sanitizeHttpValidator(etag)
+        val safeLastModified = InputSanitizer.sanitizeHttpValidator(lastModified)
         val envelope = CachedCatalogEnvelope(
             catalog = safeCatalog,
             etag = safeEtag,

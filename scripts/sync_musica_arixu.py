@@ -1471,7 +1471,7 @@ def sync(args: argparse.Namespace) -> None:
     # 4. Generar informe detallado de emparejamiento y archivos sueltos/incompletos
     report = {
         "syncedAt": updated_at,
-        "sourceDir": str(source_root),
+        "sourceDir": source_root.name,
         "pillowCoverOptimization": HAS_PILLOW,
         "summary": {
             "eras": len(eras),

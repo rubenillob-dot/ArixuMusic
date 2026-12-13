@@ -19,12 +19,17 @@ object InputSanitizer {
     const val MAX_HEADER_VALUE_LENGTH: Int = 256
 
     private val SCRIPT_BLOCK_REGEX = Regex(
-        pattern = "<\\s*(script|style|iframe|object|embed)[^>]*>[\\s\\S]*?<\\s*/\\s*\\1\\s*>",
+        pattern = "<\\s*(script|style|iframe|object|embed)(?:[\\s/][^<>]*)?>[\\s\\S]*?<\\s*/\\s*\\1\\s*>",
         options = setOf(RegexOption.IGNORE_CASE),
     )
-    private val HTML_TAG_REGEX = Regex("<\\s*/?\\s*[a-zA-Z][a-zA-Z0-9:-]*(?:\\s+[^<>]*)?>")
+    private val UNCLOSED_DANGEROUS_TAG_REGEX = Regex(
+        pattern = "<\\s*(script|style|iframe|object|embed)(?:[\\s/][^<>]*)?>[\\s\\S]*$",
+        options = setOf(RegexOption.IGNORE_CASE),
+    )
+    private val HTML_COMMENT_REGEX = Regex("<!--[\\s\\S]*?-->")
+    private val HTML_TAG_REGEX = Regex("<\\s*/?\\s*[a-zA-Z][a-zA-Z0-9:-]*(?:[\\s/][^<>]*)?>")
     private val DANGEROUS_INLINE_SCHEME_REGEX = Regex(
-        pattern = "(javascript|vbscript|data\\s*:\\s*text/html)\\s*:",
+        pattern = "(?:javascript|vbscript)\\s*:|data\\s*:\\s*text/html\\b[;:,]?",
         options = setOf(RegexOption.IGNORE_CASE),
     )
     private val VALID_ID_REGEX = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
@@ -40,41 +45,62 @@ object InputSanitizer {
         maxLength: Int = MAX_SHORT_TEXT_LENGTH,
         preserveNewlines: Boolean = false,
     ): String {
-        if (raw.isNullOrEmpty()) return ""
+        if (raw.isNullOrEmpty() || maxLength <= 0) return ""
         val normalizedLineEndings = raw
             .replace("\r\n", "\n")
             .replace('\r', '\n')
 
-        val withoutScripts = SCRIPT_BLOCK_REGEX.replace(normalizedLineEndings, "")
-        val withoutTags = HTML_TAG_REGEX.replace(withoutScripts, "")
-        val withoutDangerousSchemes = DANGEROUS_INLINE_SCHEME_REGEX.replace(withoutTags, "")
-
-        val cleaned = buildString(withoutDangerousSchemes.length.coerceAtMost(maxLength)) {
-            for (ch in withoutDangerousSchemes) {
+        // 1. Eliminar caracteres de control, null bytes (\u0000) y BiDi ANTES de evaluar etiquetas/esquemas
+        //    para evitar reconstrucción tipo `<scr\u0000ipt>` o `java\u0000script:`.
+        val strippedControls = buildString(normalizedLineEndings.length) {
+            for (ch in normalizedLineEndings) {
+                if (!preserveNewlines && (ch == '\n' || ch == '\t')) {
+                    append(' ')
+                    continue
+                }
                 if (isForbiddenControlOrBidi(ch, allowNewline = preserveNewlines)) continue
-                val mapped = if (!preserveNewlines && ch == '\n') ' ' else ch
-                append(mapped)
-                if (length >= maxLength) break
+                append(ch)
             }
         }
 
+        // 2. Neutralizar comentarios, bloques peligrosos, etiquetas HTML y esquemas en bucle acotado
+        //    para evitar reconstrucciones anidadas como `<scr<script></script>ipt>`.
+        var sanitized = strippedControls
+        repeat(5) {
+            val next = sanitized
+                .let { HTML_COMMENT_REGEX.replace(it, "") }
+                .let { SCRIPT_BLOCK_REGEX.replace(it, "") }
+                .let { HTML_TAG_REGEX.replace(it, "") }
+                .let { DANGEROUS_INLINE_SCHEME_REGEX.replace(it, "") }
+            if (next == sanitized) return@repeat
+            sanitized = next
+        }
+        // Limpiar cualquier etiqueta peligrosa sin cierre que haya sobrevivido a los bloques pareados
+        sanitized = UNCLOSED_DANGEROUS_TAG_REGEX.replace(sanitized, "")
+
+        val bounded = if (sanitized.length > maxLength) sanitized.substring(0, maxLength) else sanitized
+
         return if (preserveNewlines) {
-            cleaned.trim()
+            bounded.trim()
         } else {
-            MULTIPLE_SPACES_REGEX.replace(cleaned.trim(), " ")
+            MULTIPLE_SPACES_REGEX.replace(bounded.trim(), " ")
         }
     }
 
     /**
      * Sanea la consulta del buscador de Explorar: elimina caracteres de control,
-     * bloquea secuencias peligrosas y acota la longitud máxima.
+     * convierte saltos/tabulaciones en espacios y acota la longitud máxima.
      */
     fun sanitizeSearchQuery(rawQuery: String): String {
         if (rawQuery.isEmpty()) return ""
         val cleaned = buildString(rawQuery.length.coerceAtMost(MAX_SEARCH_QUERY_LENGTH)) {
             for (ch in rawQuery) {
-                if (isForbiddenControlOrBidi(ch, allowNewline = false)) continue
-                append(if (ch == '\n' || ch == '\r' || ch == '\t') ' ' else ch)
+                if (ch == '\n' || ch == '\r' || ch == '\t') {
+                    append(' ')
+                } else {
+                    if (isForbiddenControlOrBidi(ch, allowNewline = false)) continue
+                    append(ch)
+                }
                 if (length >= MAX_SEARCH_QUERY_LENGTH) break
             }
         }

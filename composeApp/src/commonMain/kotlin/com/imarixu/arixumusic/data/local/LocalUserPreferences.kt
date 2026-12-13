@@ -49,6 +49,14 @@ class LocalUserPreferences(
 
     fun clear() {
         storage.remove(KEY_USER_LIBRARY)
+        storage.putString(KEY_DEFAULTS_SUPPRESSED, "1")
+    }
+
+    fun isDefaultsSuppressed(): Boolean =
+        storage.getString(KEY_DEFAULTS_SUPPRESSED) == "1"
+
+    fun markDefaultsSuppressed() {
+        storage.putString(KEY_DEFAULTS_SUPPRESSED, "1")
     }
 
     private fun sanitizeSnapshot(snapshot: PersistedLibrarySnapshot): PersistedLibrarySnapshot =
@@ -87,6 +95,7 @@ class LocalUserPreferences(
 
     companion object {
         private const val KEY_USER_LIBRARY = "arixumusic.user_library_snapshot"
+        private const val KEY_DEFAULTS_SUPPRESSED = "arixumusic.user_library_defaults_suppressed"
         private const val MAX_PERSISTED_FAVORITES = 500
         private const val MAX_PERSISTED_PLAYLISTS = 100
         private const val MAX_PERSISTED_RECENT_TRACKS = 20

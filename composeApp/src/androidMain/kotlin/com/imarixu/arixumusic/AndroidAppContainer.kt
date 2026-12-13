@@ -23,6 +23,7 @@ import kotlinx.coroutines.SupervisorJob
  * - Comparte un único `HttpClient` perezoso entre Ktor (catálogo) y Coil 3 (portadas).
  */
 internal object AndroidAppContainer {
+    @Volatile
     private var initialized = false
 
     private val sharedHttpClient: HttpClient by lazy {

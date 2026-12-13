@@ -37,7 +37,22 @@ object UrlSecurityValidator {
         "github.com",
     )
 
+    private val BLOCKED_EXTERNAL_HOSTS: Set<String> = setOf(
+        "l.instagram.com",
+        "lm.instagram.com",
+    )
+
+    private val BLOCKED_PRIVATE_SUFFIXES: Set<String> = setOf(
+        ".localhost",
+        ".local",
+        ".internal",
+        ".lan",
+        ".home.arpa",
+        ".localdomain",
+    )
+
     private val HOST_CHARS_REGEX = Regex("^[a-z0-9.-]+$")
+    private val IPV4_LIKE_REGEX = Regex("^(?:[0-9]+|0x[0-9a-f]+)(?:\\.(?:[0-9]+|0x[0-9a-f]+)){0,3}$")
 
     /**
      * Valida y devuelve una URL segura para el catálogo remoto (`catalogo.json`).
@@ -62,7 +77,10 @@ object UrlSecurityValidator {
     fun sanitizeExternalLink(rawUrl: String?): String? {
         val parsed = parseAndValidateUrl(rawUrl, allowLocalDevHttp = false) ?: return null
         if (parsed.scheme != "https") return null
+        if (parsed.port != null && parsed.port != 443) return null
         if (!isAllowedExternalHost(parsed.host)) return null
+        val lowerPath = parsed.pathOnly.lowercase()
+        if (lowerPath == "/redirect" || lowerPath.startsWith("/redirect/")) return null
         return parsed.normalizedUrl
     }
 
@@ -86,6 +104,8 @@ object UrlSecurityValidator {
     private data class ParsedSafeUrl(
         val scheme: String,
         val host: String,
+        val port: Int?,
+        val pathOnly: String,
         val normalizedUrl: String,
     )
 
@@ -96,10 +116,13 @@ object UrlSecurityValidator {
         val trimmed = rawUrl?.trim() ?: return null
         if (trimmed.isEmpty() || trimmed.length > MAX_URL_LENGTH) return null
 
-        // Bloquear caracteres de control, espacios sin codificar, backslashes y ángulos (XSS/CRLF)
+        // Bloquear caracteres de control (C0/C1), BiDi overrides, espacios, backslashes y ángulos (XSS/CRLF)
         for (ch in trimmed) {
             val code = ch.code
-            if (code <= 0x20 || code == 0x7F || ch == '\\' || ch == '<' || ch == '>' || ch == '"' || ch == '\'') {
+            if (code <= 0x20 || code == 0x7F || code in 0x0080..0x009F ||
+                code in 0x202A..0x202E || code in 0x2066..0x2069 ||
+                ch == '\\' || ch == '<' || ch == '>' || ch == '"' || ch == '\''
+            ) {
                 return null
             }
         }
@@ -129,32 +152,59 @@ object UrlSecurityValidator {
         if (host.isEmpty() || host.length > 253 || !HOST_CHARS_REGEX.matches(host)) return null
         if (host.startsWith('.') || host.endsWith('.') || host.contains("..")) return null
 
-        if (portRaw != null) {
-            val port = portRaw.toIntOrNull() ?: return null
-            if (port !in 1..65535) return null
+        val labels = host.split('.')
+        if (labels.any { label ->
+                label.isEmpty() ||
+                    label.length > 63 ||
+                    label.startsWith('-') ||
+                    label.endsWith('-') ||
+                    label.startsWith("xn--")
+            }
+        ) {
+            return null
+        }
+
+        val port = if (portRaw != null) {
+            val parsedPort = portRaw.toIntOrNull() ?: return null
+            if (parsedPort !in 1..65535) return null
+            parsedPort
+        } else {
+            null
         }
 
         if (scheme == "http" && host !in LOCAL_DEV_HOSTS) {
             return null
         }
 
-        // En HTTPS exigir al menos un punto en el host (salvo localhost explícito)
-        if (scheme == "https" && !host.contains('.')) {
-            return null
+        if (scheme == "https") {
+            // Exigir dominio público (al menos un punto) y bloquear SSRF a redes privadas/loopback/IPs literales
+            if (!host.contains('.')) return null
+            if (isPrivateOrReservedHost(host)) return null
         }
 
-        // Proteger la ruta frente a path traversal (`..` o codificado `%2e%2e`)
+        // Proteger la ruta frente a path traversal (`..`, `%2e%2e`, `%2f`, doble codificación `%25` o `..;`)
         val pathAndRest = afterScheme.substring(authorityEnd)
         val pathOnly = pathAndRest.substringBefore('?').substringBefore('#')
         if (hasPathTraversal(pathOnly)) {
             return null
         }
 
+        val normalizedAuthority = if (port != null) "$host:$port" else host
         return ParsedSafeUrl(
             scheme = scheme,
             host = host,
-            normalizedUrl = "$scheme://$afterScheme",
+            port = port,
+            pathOnly = pathOnly,
+            normalizedUrl = "$scheme://$normalizedAuthority$pathAndRest",
         )
+    }
+
+    private fun isPrivateOrReservedHost(host: String): Boolean {
+        if (host == "localhost" || host in LOCAL_DEV_HOSTS) return true
+        if (BLOCKED_PRIVATE_SUFFIXES.any { host.endsWith(it) }) return true
+        // Bloquear literales IPv4 (estándar, acortados `127.1`, octales `0177.0.0.1` o hex `0x7f000001`)
+        if (IPV4_LIKE_REGEX.matches(host)) return true
+        return false
     }
 
     private fun splitHostAndPort(authority: String): Pair<String, String?>? {
@@ -175,16 +225,21 @@ object UrlSecurityValidator {
         if (path.isEmpty()) return false
         val lower = path.lowercase()
         if (lower.contains("%2e%2e") || lower.contains("%2e.") || lower.contains(".%2e") ||
-            lower.contains("%5c") || lower.contains("%00")
+            lower.contains("%2f") || lower.contains("%5c") || lower.contains("%00") ||
+            lower.contains("%25")
         ) {
             return true
         }
         val segments = path.split('/')
-        return segments.any { it == ".." }
+        return segments.any { segment ->
+            segment == ".." || segment.startsWith("..;")
+        }
     }
 
-    private fun isAllowedExternalHost(host: String): Boolean =
-        ALLOWED_EXTERNAL_DOMAINS.any { allowed ->
+    private fun isAllowedExternalHost(host: String): Boolean {
+        if (host in BLOCKED_EXTERNAL_HOSTS) return false
+        return ALLOWED_EXTERNAL_DOMAINS.any { allowed ->
             host == allowed || host.endsWith(".$allowed")
         }
+    }
 }

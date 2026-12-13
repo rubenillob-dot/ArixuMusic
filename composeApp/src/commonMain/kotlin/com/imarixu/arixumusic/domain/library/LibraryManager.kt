@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -41,7 +43,10 @@ class LibraryManager(
 ) {
     private val _state: MutableStateFlow<LibraryState>
     val state: StateFlow<LibraryState>
+    private val persistenceMutex = Mutex()
     private var isHydrated: Boolean = false
+    private var hasLocalMutation: Boolean = false
+    private var pendingPrivacyFlushAfterHydrate: Boolean = false
     private var persistFavoritesEnabled: Boolean = true
     private var saveRecentHistoryEnabled: Boolean = true
 
@@ -52,10 +57,15 @@ class LibraryManager(
         } else {
             null
         }
-        val initialState = if (persisted != null) {
-            persisted.toLibraryState()
+        val suppressedDefaults = if (autoHydrateSync && persisted == null) {
+            localPreferences?.isDefaultsSuppressed() == true
         } else {
-            LibraryState(
+            false
+        }
+        val initialState = when {
+            persisted != null -> persisted.toLibraryState()
+            suppressedDefaults -> LibraryState()
+            else -> LibraryState(
                 favoriteTrackIds = initialFavoriteTrackIds,
                 savedPlaylistIds = initialSavedPlaylistIds,
                 recentTrackIds = initialRecentTrackIds.take(MAX_RECENT_TRACKS),
@@ -67,15 +77,33 @@ class LibraryManager(
 
     /**
      * Hidrata los datos persistidos desde disco/localStorage en [ioDispatcher] sin bloquear
-     * el primer renderizado de la app. Es idempotente.
+     * el primer renderizado de la app. Es idempotente y respeta mutaciones locales previas.
      */
     suspend fun hydrate() {
         if (isHydrated || localPreferences == null) return
+        val (persisted, defaultsSuppressed) = persistenceMutex.withLock {
+            withContext(ioDispatcher) {
+                val snap = localPreferences.loadSnapshot()
+                // Solo consultar la marca de defaults suprimidos si no existe snapshot (ahorra lecturas de disco)
+                val suppressed = if (snap == null) localPreferences.isDefaultsSuppressed() else false
+                snap to suppressed
+            }
+        }
         isHydrated = true
-        val persisted = withContext(ioDispatcher) {
-            localPreferences.loadSnapshot()
-        } ?: return
-        _state.value = persisted.toLibraryState()
+        if (!hasLocalMutation) {
+            when {
+                persisted != null -> {
+                    _state.value = persisted.toLibraryState()
+                }
+                defaultsSuppressed -> {
+                    _state.value = LibraryState()
+                }
+            }
+        }
+        if (pendingPrivacyFlushAfterHydrate) {
+            pendingPrivacyFlushAfterHydrate = false
+            persistCurrentState(_state.value)
+        }
     }
 
     fun toggleFavoriteTrack(trackId: String) {
@@ -111,8 +139,12 @@ class LibraryManager(
         saveRecentHistoryEnabled = saveRecentHistory
         persistFavoritesEnabled = persistFavoritesLocally
         if (disabledRecentPersistence || disabledFavoritesPersistence) {
-            // Purga inmediatamente en almacenamiento local la categoría desactivada por privacidad
-            persistCurrentState(_state.value)
+            // Purga en disco la categoría desactivada, sin sobrescribir con defaults antes de completar hydrate()
+            if (isHydrated || localPreferences == null) {
+                persistCurrentState(_state.value)
+            } else {
+                pendingPrivacyFlushAfterHydrate = true
+            }
         }
     }
 
@@ -167,11 +199,15 @@ class LibraryManager(
 
     /** Elimina todos los datos locales del usuario (favoritos, listas guardadas y recientes). */
     fun clearAllLocalData() {
+        hasLocalMutation = true
+        pendingPrivacyFlushAfterHydrate = false
         _state.value = LibraryState()
         val prefs = localPreferences ?: return
         val scope = persistenceScope
         if (scope != null) {
-            scope.launch(ioDispatcher) { prefs.clear() }
+            scope.launch(ioDispatcher) {
+                persistenceMutex.withLock { prefs.clear() }
+            }
         } else {
             prefs.clear()
         }
@@ -184,6 +220,7 @@ class LibraryManager(
         playlistId in _state.value.savedPlaylistIds
 
     private fun updateAndPersist(transform: (LibraryState) -> LibraryState) {
+        hasLocalMutation = true
         var nextState: LibraryState? = null
         _state.update { current ->
             transform(current).also { nextState = it }
@@ -200,13 +237,25 @@ class LibraryManager(
             recentTrackIds = if (saveRecentHistoryEnabled) snapshotToSave.recentTrackIds else emptyList(),
             recentPlaylistIds = if (saveRecentHistoryEnabled) snapshotToSave.recentPlaylistIds else emptyList(),
         )
+        val shouldSuppressDefaults = payload.favoriteTrackIds.isEmpty() &&
+            payload.savedPlaylistIds.isEmpty() &&
+            payload.recentTrackIds.isEmpty() &&
+            payload.recentPlaylistIds.isEmpty()
         val scope = persistenceScope
         if (scope != null) {
             scope.launch(ioDispatcher) {
-                prefs.saveSnapshot(payload)
+                persistenceMutex.withLock {
+                    prefs.saveSnapshot(payload)
+                    if (shouldSuppressDefaults) {
+                        prefs.markDefaultsSuppressed()
+                    }
+                }
             }
         } else {
             prefs.saveSnapshot(payload)
+            if (shouldSuppressDefaults) {
+                prefs.markDefaultsSuppressed()
+            }
         }
     }
 

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "arixumusic-shell-v2";
+const CACHE_VERSION = "arixumusic-shell-v3";
 const APP_SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -11,9 +11,16 @@ const APP_SHELL_ASSETS = [
   "./icons/logo-claro.webp"
 ];
 
-function isSafeSameOriginPath(pathname) {
+function isSafeScopedPath(url) {
+  const scopePathname = new URL(self.registration.scope).pathname;
+  const pathname = url.pathname;
   const lower = pathname.toLowerCase();
-  return !lower.includes("..") && !lower.includes("%2e") && !lower.includes("\\");
+  if (!pathname.startsWith(scopePathname)) return false;
+  if (lower.endsWith("/sw.js")) return false;
+  if (lower.includes("..") || lower.includes("%2e") || lower.includes("%2f") || lower.includes("\\")) {
+    return false;
+  }
+  return true;
 }
 
 self.addEventListener("install", (event) => {
@@ -43,26 +50,47 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
 
-  // Solo cacheamos GET del mismo origen y nunca interceptamos Range (streaming de audio)
+  // Solo cacheamos GET del mismo origen dentro del scope y nunca interceptamos Range (streaming de audio)
   if (request.method !== "GET" || request.headers.has("range")) {
     return;
   }
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || !isSafeSameOriginPath(url.pathname)) {
+  if (url.origin !== self.location.origin || !isSafeScopedPath(url)) {
     return;
   }
 
-  // Estrategia network-first con fallback a caché para tener siempre la última versión desplegada
+  // Estrategia network-first con fallback seguro a caché / respuesta offline válida
   event.respondWith(
     fetch(request)
       .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === "basic") {
+        // Evitar crecimiento ilimitado con query strings arbitrarios
+        if (
+          networkResponse &&
+          networkResponse.status === 200 &&
+          networkResponse.type === "basic" &&
+          !url.search
+        ) {
           const clone = networkResponse.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(request, clone));
+          event.waitUntil(
+            caches
+              .open(CACHE_VERSION)
+              .then((cache) => cache.put(request, clone))
+              .catch(() => {})
+          );
         }
         return networkResponse;
       })
-      .catch(() => caches.match(request))
+      .catch(() =>
+        caches.match(request).then((cached) => {
+          if (cached) return cached;
+          if (request.mode === "navigate") {
+            return caches.match("./index.html").then(
+              (shell) => shell || new Response("Sin conexión", { status: 503, statusText: "Service Unavailable" })
+            );
+          }
+          return new Response("Sin conexión", { status: 503, statusText: "Service Unavailable" });
+        })
+      )
   );
 });

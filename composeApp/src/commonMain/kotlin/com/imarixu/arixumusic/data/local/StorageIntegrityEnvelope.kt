@@ -1,14 +1,12 @@
 package com.imarixu.arixumusic.data.local
 
 /**
- * Envoltorio ligero de integridad para almacenamiento del navegador (`localStorage`),
- * donde no existe un Keystore hardware como en Android.
+ * Envoltorio ligero de detección de corrupción accidental e intercambio de claves para
+ * almacenamiento del navegador (`localStorage`), donde no existe Keystore hardware como en Android.
  *
- * Permite:
- * - Validar el prefijo de clave permitido (`arixumusic.`) para no tocar ni limpiar datos ajenos.
- * - Acotar el tamaño máximo por entrada (mitiga `QuotaExceededError` / abuso de memoria).
- * - Detectar corrupción o manipulación trivial mediante checksum ligado a la clave (`key`),
- *   aceptando lectura migratoria de valores heredados sin romper sesiones existentes.
+ * Nota de seguridad: el checksum FNV-1a NO ofrece confidencialidad ni autenticidad criptográfica
+ * frente a un atacante con acceso al DOM/JS; la frontera real de validación sigue siendo la
+ * revalidación estricta de esquemas y URLs al leer datos ([CatalogValidator], [LocalUserPreferences]).
  */
 object StorageIntegrityEnvelope {
 
@@ -16,11 +14,12 @@ object StorageIntegrityEnvelope {
     const val MAX_VALUE_CHARS: Int = 2_500_000
 
     private const val ENVELOPE_PREFIX = "axm:v1:"
+    private val ALLOWED_KEY_REGEX = Regex("^arixumusic\\.[A-Za-z0-9._-]{1,117}$")
 
     fun isAllowedKey(key: String): Boolean =
-        key.startsWith(KEY_PREFIX) &&
-            key.length <= 128 &&
-            key.all { it.isLetterOrDigit() || it == '.' || it == '_' || it == '-' }
+        key.length <= 128 &&
+            !key.contains("..") &&
+            ALLOWED_KEY_REGEX.matches(key)
 
     fun wrap(key: String, value: String): String? {
         if (!isAllowedKey(key) || value.length > MAX_VALUE_CHARS) return null

@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -25,7 +27,9 @@ class AppSettingsManager(
 ) {
     private val _state: MutableStateFlow<AppSettingsState>
     val state: StateFlow<AppSettingsState>
+    private val persistenceMutex = Mutex()
     private var isHydrated: Boolean = false
+    private var hasLocalMutation: Boolean = false
 
     init {
         val persisted = if (autoHydrateSync) {
@@ -40,11 +44,15 @@ class AppSettingsManager(
 
     suspend fun hydrate() {
         if (isHydrated || localSettings == null) return
+        val persisted = persistenceMutex.withLock {
+            withContext(ioDispatcher) {
+                localSettings.load()
+            }
+        }
         isHydrated = true
-        val persisted = withContext(ioDispatcher) {
-            localSettings.load()
-        } ?: return
-        _state.value = persisted
+        if (persisted != null && !hasLocalMutation) {
+            _state.value = persisted
+        }
     }
 
     fun setThemeMode(mode: ThemeModeOption) {
@@ -96,6 +104,7 @@ class AppSettingsManager(
     }
 
     private fun updateAndPersist(transform: (AppSettingsState) -> AppSettingsState) {
+        hasLocalMutation = true
         var nextState: AppSettingsState? = null
         _state.update { current ->
             transform(current).also { nextState = it }
@@ -104,7 +113,9 @@ class AppSettingsManager(
         val store = localSettings ?: return
         val scope = persistenceScope
         if (scope != null) {
-            scope.launch(ioDispatcher) { store.save(toSave) }
+            scope.launch(ioDispatcher) {
+                persistenceMutex.withLock { store.save(toSave) }
+            }
         } else {
             store.save(toSave)
         }

@@ -259,6 +259,7 @@ object CatalogValidator {
 
                 val safeTrackIds = playlist.trackIds
                     .asSequence()
+                    .take(MAX_TRACKS)
                     .mapNotNull(InputSanitizer::sanitizeIdentifier)
                     .filter { it in validTrackIds }
                     .distinct()

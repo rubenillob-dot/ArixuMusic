@@ -52,7 +52,8 @@ internal class AndroidKeystoreCipher(
         return runCatching {
             val encodedPayload = storedValue.removePrefix(ENCRYPTED_PREFIX)
             val combined = Base64.decode(encodedPayload, Base64.NO_WRAP)
-            if (combined.size <= GCM_IV_LENGTH_BYTES + GCM_MIN_TAG_BYTES) {
+            // Un texto vacío cifrado con AES-GCM ocupa exactamente IV (12) + Tag (16) = 28 bytes
+            if (combined.size < GCM_IV_LENGTH_BYTES + GCM_MIN_TAG_BYTES) {
                 return DecryptResult.Corrupted
             }
 
@@ -77,8 +78,11 @@ internal class AndroidKeystoreCipher(
     @Synchronized
     private fun getOrCreateSecretKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val existing = runCatching { keyStore.getKey(keyAlias, null) as? SecretKey }.getOrNull()
-        if (existing != null) return existing
+        if (keyStore.containsAlias(keyAlias)) {
+            val existing = keyStore.getKey(keyAlias, null) as? SecretKey
+            if (existing != null) return existing
+            throw IllegalStateException("La clave del Android Keystore existe pero no está disponible temporalmente.")
+        }
 
         val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
         val spec = KeyGenParameterSpec.Builder(

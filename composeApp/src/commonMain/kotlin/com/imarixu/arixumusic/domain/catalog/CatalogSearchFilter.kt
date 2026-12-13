@@ -22,7 +22,11 @@ object CatalogSearchFilter {
         selectedStyle: String? = null,
     ): List<Track> {
         val normalizedQuery = InputSanitizer.sanitizeSearchQuery(query).trim().lowercase()
-        val safeEraId = selectedEraId?.let(InputSanitizer::sanitizeIdentifier)
+        val safeEraId = if (selectedEraId != null) {
+            InputSanitizer.sanitizeIdentifier(selectedEraId) ?: return emptyList()
+        } else {
+            null
+        }
         val safeStyle = selectedStyle?.let { InputSanitizer.sanitizeText(it, maxLength = 80) }?.ifBlank { null }
         return tracks.filter { track ->
             val matchesEra = safeEraId == null || track.eraId == safeEraId
