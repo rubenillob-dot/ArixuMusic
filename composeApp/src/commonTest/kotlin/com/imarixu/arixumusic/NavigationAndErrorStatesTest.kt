@@ -1,5 +1,11 @@
 package com.imarixu.arixumusic
 
+import com.imarixu.arixumusic.core.security.CatalogValidator
+import com.imarixu.arixumusic.domain.model.Catalog
+import com.imarixu.arixumusic.domain.model.Era
+import com.imarixu.arixumusic.domain.model.Playlist
+import com.imarixu.arixumusic.domain.model.Track
+import com.imarixu.arixumusic.domain.model.TrackCredits
 import com.imarixu.arixumusic.ui.components.ThemeToggleIconKind
 import com.imarixu.arixumusic.ui.components.resolveFloatingTopActionsVisibility
 import com.imarixu.arixumusic.ui.components.resolveThemeTogglePresentation
@@ -145,5 +151,72 @@ class NavigationAndErrorStatesTest {
         assertTrue(lightPresentation.tooltipText.contains("claro", ignoreCase = true))
         assertTrue(lightPresentation.tooltipText.contains("oscuro", ignoreCase = true))
         assertTrue(lightPresentation.contentDescription.contains("oscuro", ignoreCase = true))
+    }
+
+    @Test
+    fun removedTrackIsBlockedInRouterAndCatalogValidator() {
+        val directRoute = ArixuRouter.resolveRoute("#/track/trk-ot-el-brillo-de-la-calle")
+        val overlay = assertIs<ArixuNavigationTarget.Overlay>(directRoute)
+        val notFound = assertIs<ArixuOverlayRoute.NotFound>(overlay.route)
+        assertEquals(NotFoundReason.TRACK_NOT_FOUND, notFound.reason)
+        assertNull(notFound.requestedContext)
+
+        val staleCatalog = Catalog(
+            version = 3,
+            updatedAt = "2026-12-12T18:16:30Z",
+            featuredPlaylistId = "pl-operacion-temazo",
+            eras = listOf(
+                Era(
+                    id = "era-operacion-temazo",
+                    name = "Operación Temazo",
+                    description = "Era de prueba",
+                    accentHex = "#FF4D8D",
+                ),
+            ),
+            playlists = listOf(
+                Playlist(
+                    id = "pl-operacion-temazo",
+                    title = "Operación Temazo",
+                    subtitle = "Test",
+                    coverUrl = "https://example.test/cover.webp",
+                    eraId = "era-operacion-temazo",
+                    trackIds = listOf("trk-ot-el-brillo-de-la-calle", "trk-ot-codigo-arixu"),
+                ),
+            ),
+            tracks = listOf(
+                Track(
+                    id = "trk-ot-el-brillo-de-la-calle",
+                    title = "El brillo de la Calle",
+                    credits = TrackCredits(
+                        lyricists = listOf("rubencillo04"),
+                        producersOrTools = listOf("Comunidad ImArixu"),
+                    ),
+                    style = "Operación Temazo",
+                    eraId = "era-operacion-temazo",
+                    durationSec = 168,
+                    audioUrl = "https://example.test/audio/ot-el-brillo-de-la-calle.mp3",
+                    coverUrl = "https://example.test/covers/ot-el-brillo-de-la-calle.webp",
+                    releaseDate = "2026-12-11",
+                ),
+                Track(
+                    id = "trk-ot-codigo-arixu",
+                    title = "Código Arixu",
+                    credits = TrackCredits(
+                        lyricists = listOf("Comunidad"),
+                        producersOrTools = listOf("Comunidad ImArixu"),
+                    ),
+                    style = "Operación Temazo",
+                    eraId = "era-operacion-temazo",
+                    durationSec = 120,
+                    audioUrl = "https://example.test/audio/ot-codigo-arixu.mp3",
+                    coverUrl = "https://example.test/covers/ot-codigo-arixu.webp",
+                    releaseDate = "2026-12-11",
+                ),
+            ),
+        )
+
+        val sanitized = CatalogValidator.validateAndSanitize(staleCatalog)
+        assertEquals(listOf("trk-ot-codigo-arixu"), sanitized.tracks.map { it.id })
+        assertEquals(listOf("trk-ot-codigo-arixu"), sanitized.playlists.single().trackIds)
     }
 }

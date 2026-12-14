@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic.ui.navigation
 
+import com.imarixu.arixumusic.core.security.CatalogValidator
 import com.imarixu.arixumusic.core.security.InputSanitizer
 
 /**
@@ -114,12 +115,16 @@ object ArixuRouter {
             "track", "cancion", "temazo" -> {
                 val rawId = segments.getOrNull(1)
                 val safeId = InputSanitizer.sanitizeIdentifier(rawId)
-                if (segments.size == 2 && safeId != null) {
+                if (segments.size == 2 && safeId != null && !CatalogValidator.isBlockedTrackId(safeId)) {
                     ArixuNavigationTarget.PlayTrack(safeId)
                 } else {
                     ArixuNavigationTarget.Overlay(
                         ArixuOverlayRoute.NotFound(
-                            requestedContext = sanitizeDisplayContext(rawId),
+                            requestedContext = if (CatalogValidator.isBlockedTrackId(safeId)) {
+                                null
+                            } else {
+                                sanitizeDisplayContext(rawId)
+                            },
                             reason = NotFoundReason.TRACK_NOT_FOUND,
                         ),
                     )

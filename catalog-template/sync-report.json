@@ -5,9 +5,9 @@
   "summary": {
     "eras": 3,
     "playlists": 4,
-    "tracksMatched": 30,
-    "tracksWithCover": 30,
-    "tracksWithLyrics": 30,
+    "tracksMatched": 29,
+    "tracksWithCover": 29,
+    "tracksWithLyrics": 29,
     "tracksWithWarnings": 0,
     "unmatchedItems": 0
   },
@@ -115,21 +115,6 @@
       "sourceLyrics": "Canciones Operacion temazo\\Como el Fenix\\Como el Fenix.txt",
       "cleanAudio": "audio/ot-como-el-fenix.mp3",
       "cleanCover": "covers/tracks/ot-como-el-fenix.webp",
-      "warnings": []
-    },
-    {
-      "id": "trk-ot-el-brillo-de-la-calle",
-      "eraId": "era-operacion-temazo",
-      "title": "El brillo de la Calle",
-      "lyricists": [
-        "rubencillo04"
-      ],
-      "durationSec": 168,
-      "sourceAudio": "Canciones Operacion temazo\\El brillo de la Calle\\El brillo de la Calle.mp3",
-      "sourceCover": "Canciones Operacion temazo\\El brillo de la Calle\\El brillo de la Calle.png",
-      "sourceLyrics": "Canciones Operacion temazo\\El brillo de la Calle\\El brillo de la Calle.txt",
-      "cleanAudio": "audio/ot-el-brillo-de-la-calle.mp3",
-      "cleanCover": "covers/tracks/ot-el-brillo-de-la-calle.webp",
       "warnings": []
     },
     {

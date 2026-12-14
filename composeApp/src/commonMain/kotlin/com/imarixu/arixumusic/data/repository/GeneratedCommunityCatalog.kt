@@ -16,8 +16,8 @@ import com.imarixu.arixumusic.domain.model.TrackCredits
 internal object GeneratedCommunityCatalog {
 
     val catalog: Catalog = Catalog(
-        version = 3,
-        updatedAt = "2026-12-12T18:16:30Z",
+        version = 4,
+        updatedAt = "2026-12-14T13:05:00Z",
         featuredPlaylistId = "pl-esenciales-imarixu",
         eras = listOf(
             Era(
@@ -70,7 +70,6 @@ internal object GeneratedCommunityCatalog {
                     "trk-ot-codearixu-1x1",
                     "trk-ot-codigo-arixu",
                     "trk-ot-como-el-fenix",
-                    "trk-ot-el-brillo-de-la-calle",
                     "trk-ot-la-vida-del-stream",
                     "trk-ot-no-tengo-ideas",
                     "trk-ot-perdonalo",
@@ -246,24 +245,6 @@ internal object GeneratedCommunityCatalog {
             audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/ot-como-el-fenix.mp3",
             coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/ot-como-el-fenix.webp",
             lyrics = "(Intro)\nYeah-yeah…\nDe las cenizas volví…\nY ahora nadie apaga lo que vive dentro de mí…\nOh-oh…\n\n(Verso 1)\nTuve noches donde el alma se rompía,\ndonde ni mi reflejo me reconocía.\nLas heridas hablaban por mi piel,\npero aprendí a quererme otra vez.\n\nCaí profundo, pero no fue mi final,\nla tormenta me enseñó a volar.\nY aunque hubo fuego consumiendo mi interior,\nde las llamas nació alguien mejor.\n\n(Pre-Coro)\nAhora mírame brillando,\ntodo lo malo quedó atrás.\nLo que un día fue tristeza\nhoy me hizo más fuerte de verdad.\n\n(Coro)\nComo el fénix renací de las cenizas,\nconvertí mis cicatrices en la gasolina.\nLo que dolía ya no controla mi camino,\nahora vuelo alto porque volví conmigo.\n\nBailando bajo luces, corazón encendido,\ndejé atrás el pasado que quiso destruirme vivo.\nY aunque las marcas nunca se van,\nhoy son prueba de que pude despertar.\n\n(Verso 2)\nTres años peleando contra la oscuridad,\nhasta que entendí que podía sanar.\nNo fue magia, fue volver a creer,\nque incluso roto uno puede renacer.\n\nAhora camino sin miedo al dolor,\nporque aprendí el valor de mi voz.\nLa ansiedad ya no me roba el aire,\ny mis demonios hoy no saben dónde hallarme.\n\n(Puente)\nDe fuego nací…\nde fuego crecí…\ntodo lo malo lo dejé morir.\n\nYa no corro del pasado,\nporque ahora sé quién soy.\nCada lágrima caída\nme hizo más fuerte hoy.\n\n(Último coro)\nComo el fénix renací de las cenizas,\nhoy mi alma vuelve a sentirse viva.\nLo que un día me rompió por dentro,\nahora es fuerza moviendo mi cuerpo.\n\nBailando reggaetón con el corazón abierto,\ncelebrando que salí del infierno.\nY aunque las marcas nunca se van…\nya no duelen…\nporque aprendí a volar.",
-            loreNote = "Temazo de la comunidad de ImArixu (Operación Temazo).",
-            releaseDate = "2026-12-11",
-            isFeatured = false,
-        ),
-        Track(
-            id = "trk-ot-el-brillo-de-la-calle",
-            title = "El brillo de la Calle",
-            credits = TrackCredits(
-                lyricists = listOf("rubencillo04"),
-                producersOrTools = listOf("Comunidad ImArixu"),
-                featuredIn = "Operación Temazo",
-            ),
-            style = "Operación Temazo",
-            eraId = "era-operacion-temazo",
-            durationSec = 168,
-            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/ot-el-brillo-de-la-calle.mp3",
-            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/ot-el-brillo-de-la-calle.webp",
-            lyrics = "[Intro]\nYeah, ajá.\nMuchos ven el agua, pero no ven el sudor.\nDesde el barrio, con las manos sucias pero la mente limpia.\n¡Check it out! ¡Suena!\n\n[Verse 1]\nCojo la manguera, arranco otra jornada,\nel sol quemando el cuello, la espalda doblada.\nMe miran por encima del hombro en la avenida,\nporque limpio los aros donde montan su vida.\n¡Pero no saben la fuerza que este pecho esconde!\nAquí no define el traje, aquí define el hombre.\nCada carro que lavo es un escalón que subo,\nsoñando con el futuro que mi viejo no tuvo.\nTengo las manos rotas, pero el alma entera,\nyo sé lo que es el hambre, sé lo que hay allá afuera.\nPor eso no me rindo, por eso me hago fuerte,\nyo no creo en milagros, yo no creo en la suerte.\nTrabajo con orgullo, no me quejo del puesto,\nporque el valor de un hombre se mide en el esfuerzo.\n\n[Chorus]\n¡Y hoy lavo carros, pero mañana compro el concesionario!\nHaciendo dinero limpio, rompiendo el escenario.\nA mi familia yo la subo hasta lo más alto,\npor ellos doy la vida, por ellos yo resalto.\nSoy un guerrero, no me frena la corriente,\ncon los pies en la tierra y el éxito en la mente.\n¡Con los pies en la tierra y el éxito en la mente!\n\n[Verse 2]\nMe gano cada peso con sudor y con respeto,\nmi cuenta va subiendo, ese es el gran secreto.\nMe dicen: \"tú trabajas mucho\", yo digo: \"no es bastante\",\nsi quiero que los míos brillen más que un diamante.\nNo me da vergüenza la espuma ni la esponja,\nvergüenza es quedarse sentado esperando que caiga una lonja.\nSoy el pilar de casa, el que mantiene el barco,\nel que cruza la tormenta y nunca pisa el charco.\nFracasaron los que dijeron que no iba a lograrlo,\nmi éxito está cerca, ya casi puedo tocarlo.\nDinero en el bolsillo, pero humilde el corazón,\nespera que me pegue y escuches esta canción.\n\n[Chorus]\n¡Y hoy lavo carros, pero mañana compro el concesionario!\nHaciendo dinero limpio, rompiendo el escenario.\nA mi familia yo la subo hasta lo más alto,\npor ellos doy la vida, por ellos yo resalto.\nSoy un guerrero, no me frena la corriente,\ncon los pies en la tierra y el éxito en la mente.\n\n[Outro]\nYeah.\nDile que sigan mirando el agua correr...\nQue mientras ellos miran, nosotros estamos facturando.\nDe la nada a la cima. Por los míos.\n¡La boca de la tormenta! ¡Yei!",
             loreNote = "Temazo de la comunidad de ImArixu (Operación Temazo).",
             releaseDate = "2026-12-11",
             isFeatured = false,

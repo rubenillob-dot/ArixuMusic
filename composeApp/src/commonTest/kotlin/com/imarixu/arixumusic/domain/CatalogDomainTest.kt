@@ -29,10 +29,13 @@ class CatalogDomainTest {
         val decoded = json.decodeFromString(Catalog.serializer(), encoded)
 
         assertEquals(original, decoded)
-        assertEquals(30, decoded.tracks.size)
+        assertEquals(29, decoded.tracks.size)
         assertEquals(3, decoded.eras.size)
         assertEquals(4, decoded.playlists.size)
         assertNotNull(decoded.featuredPlaylistId)
+        assertTrue(decoded.tracks.none { it.id == "trk-ot-el-brillo-de-la-calle" })
+        assertTrue(decoded.tracks.none { it.title.equals("El brillo de la Calle", ignoreCase = true) })
+        assertTrue(decoded.playlists.all { "trk-ot-el-brillo-de-la-calle" !in it.trackIds })
     }
 
     @Test

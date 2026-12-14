@@ -24,6 +24,42 @@ object CatalogValidator {
     const val MAX_DURATION_SEC: Int = 86_400 // 24h
 
     /**
+     * Pistas retiradas permanentemente del catálogo: se bloquean tanto en respuestas remotas
+     * (GitHub / espejo Supabase) como en cualquier caché local previa o enlace directo.
+     */
+    val BLOCKED_TRACK_IDS: Set<String> = setOf(
+        "trk-ot-el-brillo-de-la-calle",
+    )
+
+    private val BLOCKED_TRACK_TITLES_NORMALIZED: Set<String> = setOf(
+        "el brillo de la calle",
+    )
+
+    private val BLOCKED_MEDIA_SLUGS: Set<String> = setOf(
+        "ot-el-brillo-de-la-calle",
+    )
+
+    fun isBlockedTrackId(trackId: String?): Boolean {
+        val normalized = trackId?.trim()?.lowercase() ?: return false
+        return normalized in BLOCKED_TRACK_IDS
+    }
+
+    fun isBlockedTrack(
+        id: String,
+        title: String,
+        audioUrl: String,
+        coverUrl: String = "",
+    ): Boolean {
+        if (id.trim().lowercase() in BLOCKED_TRACK_IDS) return true
+        if (title.trim().lowercase() in BLOCKED_TRACK_TITLES_NORMALIZED) return true
+        val lowerAudio = audioUrl.lowercase()
+        val lowerCover = coverUrl.lowercase()
+        return BLOCKED_MEDIA_SLUGS.any { slug ->
+            lowerAudio.contains(slug) || lowerCover.contains(slug)
+        }
+    }
+
+    /**
      * Instancia estricta de `kotlinx.serialization` para deserializar `catalogo.json` remoto:
      * rechaza campos no declarados en el modelo y sintaxis no estándar.
      */
@@ -175,6 +211,10 @@ object CatalogValidator {
                     rawUrl = track.coverUrl,
                     allowLocalDevHttp = allowLocalDevHttp,
                 ).orEmpty()
+
+                if (isBlockedTrack(id = id, title = title, audioUrl = safeAudioUrl, coverUrl = safeCoverUrl)) {
+                    return@mapNotNull null
+                }
 
                 val eraId = InputSanitizer.sanitizeIdentifier(track.eraId)
                     ?.takeIf { validEraIds.isEmpty() || it in validEraIds }

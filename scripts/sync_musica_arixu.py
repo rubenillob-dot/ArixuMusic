@@ -55,6 +55,11 @@ COVER_EXTENSIONS = {".webp", ".jpg", ".jpeg", ".png"}
 LYRICS_EXTENSIONS = {".txt", ".lrc", ".md"}
 IGNORED_FILES = {".ds_store", "thumbs.db", "desktop.ini"}
 
+# Pistas retiradas permanentemente del catálogo (no se volverán a importar al resincronizar)
+EXCLUDED_TRACK_IDS = {
+    "trk-ot-el-brillo-de-la-calle",
+}
+
 DEFAULT_STORAGE_BASE_URL = (
     "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media"
 )
@@ -788,6 +793,8 @@ def discover_library(
             )
             era_tracks.extend(flat_tracks)
             unmatched.extend(flat_unmatched)
+
+        era_tracks = [t for t in era_tracks if t.track_id not in EXCLUDED_TRACK_IDS]
 
         if era_tracks:
             # Marca las primeras N canciones de cada era como destacadas por defecto (si no hay override)
