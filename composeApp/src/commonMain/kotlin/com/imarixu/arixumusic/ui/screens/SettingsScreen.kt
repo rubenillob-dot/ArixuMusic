@@ -96,7 +96,9 @@ fun SettingsScreen(
     ) {
         item(key = "settings-top-bar") {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 52.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -107,7 +109,7 @@ fun SettingsScreen(
                         tint = ArixuColors.TextPrimary,
                     )
                 }
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Configuración y privacidad",
                         style = MaterialTheme.typography.headlineMedium,

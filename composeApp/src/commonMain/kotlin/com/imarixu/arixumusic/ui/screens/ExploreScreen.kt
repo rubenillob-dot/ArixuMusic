@@ -88,6 +88,9 @@ fun ExploreScreen(
                 text = "Explorar",
                 style = MaterialTheme.typography.headlineLarge,
                 color = ArixuColors.TextPrimary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 52.dp),
             )
         }
 

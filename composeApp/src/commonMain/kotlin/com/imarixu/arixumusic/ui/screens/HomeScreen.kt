@@ -57,13 +57,6 @@ fun HomeScreen(
     onOpenFavorites: () -> Unit,
     onSelectArtist: (String) -> Unit,
     onOpenExplore: () -> Unit,
-    onToggleTheme: () -> Unit,
-    onOpenRecents: () -> Unit,
-    onOpenAboutImArixu: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenInfo: () -> Unit,
-    onOpenDeveloper: () -> Unit,
-    onRefreshCatalog: () -> Unit,
     onToggleFavoriteTrack: (String) -> Unit,
     greeting: String = remember { dynamicGreetingForHour() },
     modifier: Modifier = Modifier,
@@ -102,21 +95,8 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             item(key = "home-top-header", contentType = "home_header") {
-                val recentsCount = remember(catalogUi, libraryState.recentTrackIds, libraryState.recentPlaylistIds) {
-                    libraryState.recentTrackIds.count { it in catalogUi.tracksById } +
-                        libraryState.recentPlaylistIds.count { it in catalogUi.playlistsById }
-                }
                 HomeTopHeader(
                     greeting = greeting,
-                    isDarkTheme = isDark,
-                    recentsCount = recentsCount,
-                    onToggleTheme = onToggleTheme,
-                    onOpenRecents = onOpenRecents,
-                    onOpenAboutImArixu = onOpenAboutImArixu,
-                    onOpenSettings = onOpenSettings,
-                    onOpenInfo = onOpenInfo,
-                    onOpenDeveloper = onOpenDeveloper,
-                    onRefreshCatalog = onRefreshCatalog,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }

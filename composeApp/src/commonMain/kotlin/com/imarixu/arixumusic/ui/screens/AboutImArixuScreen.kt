@@ -105,7 +105,9 @@ fun AboutImArixuScreen(
         ) {
             item(key = "about-top-bar") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 52.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -116,7 +118,7 @@ fun AboutImArixuScreen(
                             tint = ArixuColors.TextPrimary,
                         )
                     }
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Acerca de",
                             style = MaterialTheme.typography.headlineMedium,

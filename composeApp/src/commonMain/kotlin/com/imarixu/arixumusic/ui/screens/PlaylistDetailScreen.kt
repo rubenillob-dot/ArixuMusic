@@ -95,7 +95,9 @@ fun PlaylistDetailScreen(
         ) {
             item(key = "playlist-top-bar", contentType = "top_bar") {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 52.dp),
                     horizontalArrangement = Arrangement.Start,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

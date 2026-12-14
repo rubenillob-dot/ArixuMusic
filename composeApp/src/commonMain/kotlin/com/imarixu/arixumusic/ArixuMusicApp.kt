@@ -48,8 +48,10 @@ import com.imarixu.arixumusic.domain.repository.CatalogLoadState
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.ui.components.BottomNavBar
 import com.imarixu.arixumusic.ui.components.CompactConnectionErrorBanner
+import com.imarixu.arixumusic.ui.components.FloatingTopActions
 import com.imarixu.arixumusic.ui.components.MiniPlayerBar
 import com.imarixu.arixumusic.ui.components.createArixuImageLoader
+import com.imarixu.arixumusic.ui.components.resolveFloatingTopActionsVisibility
 import com.imarixu.arixumusic.ui.navigation.ArixuNavigationTarget
 import com.imarixu.arixumusic.ui.navigation.ArixuOverlayRoute
 import com.imarixu.arixumusic.ui.navigation.ArixuRouter
@@ -495,260 +497,291 @@ fun ArixuMusicApp(
                 val topOverlay = overlayBackStack.lastOrNull()
                 val hasLocalLibraryItems = libraryState.favoriteTrackIds.isNotEmpty() ||
                     libraryState.recentTrackIds.isNotEmpty()
-
-                when {
-                    // Error 404 dedicado: disponible incluso si el catálogo remoto falló, sin cortar el audio
-                    topOverlay is ArixuOverlayRoute.NotFound -> {
-                        NotFound404Screen(
-                            reason = topOverlay.reason,
-                            requestedContext = topOverlay.requestedContext,
-                            canGoBack = overlayBackStack.size > 1 || catalogUi != null,
-                            hasActivePlayback = playbackMeta.hasActiveTrack,
-                            onGoHome = onGoHome,
-                            onGoBack = popOverlay,
-                            onGoExplore = onOpenExploreFromHome,
-                            onGoAbout = onOpenAboutImArixu,
-                            modifier = contentModifier,
-                        )
+                val isCatalogReady = catalogLoadState is CatalogLoadState.Success && catalogUi != null
+                val topActionsVisibility = resolveFloatingTopActionsVisibility(
+                    isCatalogReady = isCatalogReady,
+                    selectedTab = selectedTab,
+                    activeOverlay = topOverlay,
+                )
+                val resolvedFavoritesCount = remember(catalogUi, libraryState.favoriteTrackIds) {
+                    val readyUi = catalogUi ?: return@remember 0
+                    libraryState.favoriteTrackIds.count { it in readyUi.tracksById }
+                }
+                val resolvedRecentsCount = remember(
+                    catalogUi,
+                    libraryState.recentTrackIds,
+                    libraryState.recentPlaylistIds,
+                ) {
+                    val readyUi = catalogUi ?: return@remember 0
+                    libraryState.recentTrackIds.count { it in readyUi.tracksById } +
+                        libraryState.recentPlaylistIds.count { it in readyUi.playlistsById }
+                }
+                val syncWarning = (catalogLoadState as? CatalogLoadState.Success)
+                    ?.takeIf {
+                        topOverlay !is ArixuOverlayRoute.NotFound &&
+                            topOverlay !is ArixuOverlayRoute.ConnectionError
                     }
+                    ?.syncWarning
 
-                    // Pantalla dedicada de error de conexión/carga invocada desde el enrutador o una acción
-                    topOverlay is ArixuOverlayRoute.ConnectionError -> {
-                        LoadErrorScreen(
-                            errorState = topOverlay.errorState.copy(
-                                isRetrying = isRetryingCatalog,
-                                hasLocalLibraryContent = hasLocalLibraryItems,
-                            ),
-                            hasActivePlayback = playbackMeta.hasActiveTrack,
-                            onRetry = {
-                                onRetryCatalog()
-                                popOverlay()
-                            },
-                            onOpenOfflineCatalog = if (catalogUi == null) onLoadDemoCatalog else null,
-                            onGoHome = onGoHome,
-                            onGoBack = popOverlay,
-                            onOpenLibrary = if (catalogUi != null) onOpenFavoritesFromHome else null,
-                            modifier = contentModifier,
-                        )
-                    }
-
-                    catalogLoadState is CatalogLoadState.Loading -> {
-                        CatalogLoadingView(modifier = contentModifier)
-                    }
-
-                    catalogLoadState is CatalogLoadState.Error -> {
-                        val errorState = catalogLoadState as CatalogLoadState.Error
-                        val uiError = remember(errorState.message, isRetryingCatalog, hasLocalLibraryItems) {
-                            ConnectionErrorState.fromSafeMessage(
-                                rawMessage = errorState.message,
-                                isRetrying = isRetryingCatalog,
-                                hasOfflineCatalogOption = true,
-                                hasLocalLibraryContent = hasLocalLibraryItems,
-                            )
-                        }
-                        LoadErrorScreen(
-                            errorState = uiError,
-                            hasActivePlayback = playbackMeta.hasActiveTrack,
+                Column(modifier = contentModifier) {
+                    syncWarning?.let { warning ->
+                        CompactConnectionErrorBanner(
+                            message = warning,
+                            isRetrying = isRetryingCatalog,
                             onRetry = onRetryCatalog,
-                            onOpenOfflineCatalog = onLoadDemoCatalog,
-                            onGoHome = null,
-                            onGoBack = null,
-                            onOpenLibrary = null,
-                            modifier = contentModifier,
                         )
                     }
 
-                    catalogLoadState is CatalogLoadState.Success -> {
-                        val state = catalogLoadState as CatalogLoadState.Success
-                        val readyCatalogUi = catalogUi ?: return@Scaffold
-                        val activeTrackId = playbackMeta.currentTrack?.id
-                        val isPlaying = playbackMeta.isPlaying
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    ) {
+                        val screenModifier = Modifier.fillMaxSize()
 
-                        Column(modifier = contentModifier) {
-                            state.syncWarning?.let { warning ->
-                                CompactConnectionErrorBanner(
-                                    message = warning,
-                                    isRetrying = isRetryingCatalog,
-                                    onRetry = onRetryCatalog,
+                        when {
+                            // Error 404 dedicado: disponible incluso si el catálogo remoto falló, sin cortar el audio
+                            topOverlay is ArixuOverlayRoute.NotFound -> {
+                                NotFound404Screen(
+                                    reason = topOverlay.reason,
+                                    requestedContext = topOverlay.requestedContext,
+                                    canGoBack = overlayBackStack.size > 1 || catalogUi != null,
+                                    hasActivePlayback = playbackMeta.hasActiveTrack,
+                                    onGoHome = onGoHome,
+                                    onGoBack = popOverlay,
+                                    onGoExplore = onOpenExploreFromHome,
+                                    onGoAbout = onOpenAboutImArixu,
+                                    modifier = screenModifier,
                                 )
                             }
 
-                            val resolvedFavoritesCount = remember(readyCatalogUi, libraryState.favoriteTrackIds) {
-                                libraryState.favoriteTrackIds.count { it in readyCatalogUi.tracksById }
+                            // Pantalla dedicada de error de conexión/carga invocada desde el enrutador o una acción
+                            topOverlay is ArixuOverlayRoute.ConnectionError -> {
+                                LoadErrorScreen(
+                                    errorState = topOverlay.errorState.copy(
+                                        isRetrying = isRetryingCatalog,
+                                        hasLocalLibraryContent = hasLocalLibraryItems,
+                                    ),
+                                    hasActivePlayback = playbackMeta.hasActiveTrack,
+                                    onRetry = {
+                                        onRetryCatalog()
+                                        popOverlay()
+                                    },
+                                    onOpenOfflineCatalog = if (catalogUi == null) onLoadDemoCatalog else null,
+                                    onGoHome = onGoHome,
+                                    onGoBack = popOverlay,
+                                    onOpenLibrary = if (catalogUi != null) onOpenFavoritesFromHome else null,
+                                    modifier = screenModifier,
+                                )
                             }
-                            val resolvedRecentsCount = remember(
-                                readyCatalogUi,
-                                libraryState.recentTrackIds,
-                                libraryState.recentPlaylistIds,
-                            ) {
-                                libraryState.recentTrackIds.count { it in readyCatalogUi.tracksById } +
-                                    libraryState.recentPlaylistIds.count { it in readyCatalogUi.playlistsById }
+
+                            catalogLoadState is CatalogLoadState.Loading -> {
+                                CatalogLoadingView(modifier = screenModifier)
                             }
 
-                            when (val activeOverlay = overlayBackStack.lastOrNull()) {
-                                ArixuOverlayRoute.Info -> {
-                                    InfoScreen(
-                                        catalogVersion = readyCatalogUi.catalog.version,
-                                        totalTracksCount = readyCatalogUi.catalog.tracks.size,
-                                        totalPlaylistsCount = readyCatalogUi.catalog.playlists.size,
-                                        onBack = popOverlay,
-                                        modifier = Modifier.weight(1f),
+                            catalogLoadState is CatalogLoadState.Error -> {
+                                val errorState = catalogLoadState as CatalogLoadState.Error
+                                val uiError = remember(errorState.message, isRetryingCatalog, hasLocalLibraryItems) {
+                                    ConnectionErrorState.fromSafeMessage(
+                                        rawMessage = errorState.message,
+                                        isRetrying = isRetryingCatalog,
+                                        hasOfflineCatalogOption = true,
+                                        hasLocalLibraryContent = hasLocalLibraryItems,
                                     )
                                 }
+                                LoadErrorScreen(
+                                    errorState = uiError,
+                                    hasActivePlayback = playbackMeta.hasActiveTrack,
+                                    onRetry = onRetryCatalog,
+                                    onOpenOfflineCatalog = onLoadDemoCatalog,
+                                    onGoHome = null,
+                                    onGoBack = null,
+                                    onOpenLibrary = null,
+                                    modifier = screenModifier,
+                                )
+                            }
 
-                                ArixuOverlayRoute.Developer -> {
-                                    DeveloperScreen(
-                                        onBack = popOverlay,
-                                        onOpenLegalInfo = onOpenInfo,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
+                            catalogLoadState is CatalogLoadState.Success -> {
+                                val readyCatalogUi = catalogUi ?: return@Box
+                                val activeTrackId = playbackMeta.currentTrack?.id
+                                val isPlaying = playbackMeta.isPlaying
 
-                                ArixuOverlayRoute.AboutImArixu -> {
-                                    AboutImArixuScreen(
-                                        onBack = popOverlay,
-                                        onOpenLegalInfo = onOpenInfo,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-
-                                ArixuOverlayRoute.Settings -> {
-                                    SettingsScreen(
-                                        settings = settingsState,
-                                        isDarkTheme = isDarkTheme,
-                                        recentsCount = resolvedRecentsCount,
-                                        favoritesCount = resolvedFavoritesCount,
-                                        catalogVersion = readyCatalogUi.catalog.version,
-                                        totalTracksCount = readyCatalogUi.catalog.tracks.size,
-                                        onBack = popOverlay,
-                                        onSetThemeMode = settingsManager::setThemeMode,
-                                        onToggleDarkLight = onToggleTheme,
-                                        onSetAutoplayNext = settingsManager::setAutoplayNext,
-                                        onSetDefaultRepeatMode = settingsManager::setDefaultRepeatMode,
-                                        onSetShowLyricsAndLoreByDefault = settingsManager::setShowLyricsAndLoreByDefault,
-                                        onSetDataSaverMode = settingsManager::setDataSaverMode,
-                                        onSetConfirmBeforeClearingData = settingsManager::setConfirmBeforeClearingData,
-                                        onSetSaveRecentHistory = settingsManager::setSaveRecentHistory,
-                                        onSetPersistFavoritesLocally = settingsManager::setPersistFavoritesLocally,
-                                        onClearRecents = onClearRecents,
-                                        onClearCatalogCacheAndRefresh = onClearCatalogCacheAndRefresh,
-                                        onClearAllLocalData = onClearAllLocalData,
-                                        onResetDefaults = settingsManager::resetToDefaults,
-                                        onOpenInfo = onOpenInfo,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-
-                                ArixuOverlayRoute.Recents -> {
-                                    RecentsScreen(
-                                        catalogUi = readyCatalogUi,
-                                        libraryState = libraryState,
-                                        settings = settingsState,
-                                        currentTrackId = activeTrackId,
-                                        isPlaying = isPlaying,
-                                        onBack = popOverlay,
-                                        onPlayTrackInContext = onPlayTrackInContext,
-                                        onOpenPlaylist = onOpenPlaylist,
-                                        onPlayPlaylist = onPlayPlaylist,
-                                        onToggleFavoriteTrack = onToggleFavoriteTrack,
-                                        onToggleSavedPlaylist = onToggleSavedPlaylist,
-                                        onClearRecents = onClearRecents,
-                                        onOpenSettings = onOpenSettings,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-
-                                is ArixuOverlayRoute.PlaylistDetail -> {
-                                    val resolvedPlaylist = readyCatalogUi.playlistsById[activeOverlay.playlistId]
-                                    if (resolvedPlaylist != null) {
-                                        PlaylistDetailScreen(
-                                            catalogUi = readyCatalogUi,
-                                            playlist = resolvedPlaylist,
-                                            currentTrackId = activeTrackId,
-                                            isPlaying = isPlaying,
-                                            libraryState = libraryState,
+                                when (val activeOverlay = topOverlay) {
+                                    ArixuOverlayRoute.Info -> {
+                                        InfoScreen(
+                                            catalogVersion = readyCatalogUi.catalog.version,
+                                            totalTracksCount = readyCatalogUi.catalog.tracks.size,
+                                            totalPlaylistsCount = readyCatalogUi.catalog.playlists.size,
                                             onBack = popOverlay,
-                                            onPlayTrackInContext = onPlayTrackInContext,
-                                            onShufflePlaylist = onShufflePlaylist,
-                                            onToggleFavoriteTrack = onToggleFavoriteTrack,
-                                            onToggleSavedPlaylist = onToggleSavedPlaylist,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    } else {
-                                        // Si la playlist solicitada no existe en el catálogo -> vista 404 dedicada
-                                        NotFound404Screen(
-                                            reason = NotFoundReason.PLAYLIST_NOT_FOUND,
-                                            requestedContext = activeOverlay.playlistId,
-                                            canGoBack = true,
-                                            hasActivePlayback = playbackMeta.hasActiveTrack,
-                                            onGoHome = onGoHome,
-                                            onGoBack = popOverlay,
-                                            onGoExplore = onOpenExploreFromHome,
-                                            onGoAbout = onOpenAboutImArixu,
-                                            modifier = Modifier.weight(1f),
+                                            modifier = screenModifier,
                                         )
                                     }
-                                }
 
-                                is ArixuOverlayRoute.NotFound,
-                                is ArixuOverlayRoute.ConnectionError,
-                                -> Unit
+                                    ArixuOverlayRoute.Developer -> {
+                                        DeveloperScreen(
+                                            onBack = popOverlay,
+                                            onOpenLegalInfo = onOpenInfo,
+                                            modifier = screenModifier,
+                                        )
+                                    }
 
-                                null -> {
-                                    when (selectedTab) {
-                                        MainTab.HOME -> HomeScreen(
-                                            catalogUi = readyCatalogUi,
-                                            currentTrackId = activeTrackId,
-                                            isPlaying = isPlaying,
-                                            libraryState = libraryState,
-                                            listState = homeListState,
-                                            onPlayTrackInContext = onPlayTrackInContext,
-                                            onOpenPlaylist = onOpenPlaylist,
-                                            onOpenFavorites = onOpenFavoritesFromHome,
-                                            onSelectArtist = onSelectArtistFromHome,
-                                            onOpenExplore = onOpenExploreFromHome,
-                                            onToggleTheme = onToggleTheme,
-                                            onOpenRecents = onOpenRecents,
-                                            onOpenAboutImArixu = onOpenAboutImArixu,
-                                            onOpenSettings = onOpenSettings,
+                                    ArixuOverlayRoute.AboutImArixu -> {
+                                        AboutImArixuScreen(
+                                            onBack = popOverlay,
+                                            onOpenLegalInfo = onOpenInfo,
+                                            modifier = screenModifier,
+                                        )
+                                    }
+
+                                    ArixuOverlayRoute.Settings -> {
+                                        SettingsScreen(
+                                            settings = settingsState,
+                                            isDarkTheme = isDarkTheme,
+                                            recentsCount = resolvedRecentsCount,
+                                            favoritesCount = resolvedFavoritesCount,
+                                            catalogVersion = readyCatalogUi.catalog.version,
+                                            totalTracksCount = readyCatalogUi.catalog.tracks.size,
+                                            onBack = popOverlay,
+                                            onSetThemeMode = settingsManager::setThemeMode,
+                                            onToggleDarkLight = onToggleTheme,
+                                            onSetAutoplayNext = settingsManager::setAutoplayNext,
+                                            onSetDefaultRepeatMode = settingsManager::setDefaultRepeatMode,
+                                            onSetShowLyricsAndLoreByDefault = settingsManager::setShowLyricsAndLoreByDefault,
+                                            onSetDataSaverMode = settingsManager::setDataSaverMode,
+                                            onSetConfirmBeforeClearingData = settingsManager::setConfirmBeforeClearingData,
+                                            onSetSaveRecentHistory = settingsManager::setSaveRecentHistory,
+                                            onSetPersistFavoritesLocally = settingsManager::setPersistFavoritesLocally,
+                                            onClearRecents = onClearRecents,
+                                            onClearCatalogCacheAndRefresh = onClearCatalogCacheAndRefresh,
+                                            onClearAllLocalData = onClearAllLocalData,
+                                            onResetDefaults = settingsManager::resetToDefaults,
                                             onOpenInfo = onOpenInfo,
-                                            onOpenDeveloper = onOpenDeveloper,
-                                            onRefreshCatalog = onRetryCatalog,
-                                            onToggleFavoriteTrack = onToggleFavoriteTrack,
-                                            modifier = Modifier.weight(1f),
+                                            modifier = screenModifier,
                                         )
+                                    }
 
-                                        MainTab.EXPLORE -> ExploreScreen(
+                                    ArixuOverlayRoute.Recents -> {
+                                        RecentsScreen(
                                             catalogUi = readyCatalogUi,
-                                            filterState = exploreFilterState,
+                                            libraryState = libraryState,
+                                            settings = settingsState,
                                             currentTrackId = activeTrackId,
                                             isPlaying = isPlaying,
-                                            libraryState = libraryState,
-                                            listState = exploreListState,
-                                            onPlayTrackInContext = onPlayTrackInContext,
-                                            onToggleFavoriteTrack = onToggleFavoriteTrack,
-                                            modifier = Modifier.weight(1f),
-                                        )
-
-                                        MainTab.LIBRARY -> LibraryScreen(
-                                            catalogUi = readyCatalogUi,
-                                            currentTrackId = activeTrackId,
-                                            isPlaying = isPlaying,
-                                            libraryState = libraryState,
-                                            listState = libraryListState,
+                                            onBack = popOverlay,
                                             onPlayTrackInContext = onPlayTrackInContext,
                                             onOpenPlaylist = onOpenPlaylist,
                                             onPlayPlaylist = onPlayPlaylist,
                                             onToggleFavoriteTrack = onToggleFavoriteTrack,
                                             onToggleSavedPlaylist = onToggleSavedPlaylist,
-                                            initialFilter = librarySelectedFilter,
-                                            selectedFilter = librarySelectedFilter,
-                                            onSelectFilter = { librarySelectedFilter = it },
-                                            modifier = Modifier.weight(1f),
+                                            onClearRecents = onClearRecents,
+                                            onOpenSettings = onOpenSettings,
+                                            modifier = screenModifier,
                                         )
+                                    }
+
+                                    is ArixuOverlayRoute.PlaylistDetail -> {
+                                        val resolvedPlaylist = readyCatalogUi.playlistsById[activeOverlay.playlistId]
+                                        if (resolvedPlaylist != null) {
+                                            PlaylistDetailScreen(
+                                                catalogUi = readyCatalogUi,
+                                                playlist = resolvedPlaylist,
+                                                currentTrackId = activeTrackId,
+                                                isPlaying = isPlaying,
+                                                libraryState = libraryState,
+                                                onBack = popOverlay,
+                                                onPlayTrackInContext = onPlayTrackInContext,
+                                                onShufflePlaylist = onShufflePlaylist,
+                                                onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                                onToggleSavedPlaylist = onToggleSavedPlaylist,
+                                                modifier = screenModifier,
+                                            )
+                                        } else {
+                                            // Si la playlist solicitada no existe en el catálogo -> vista 404 dedicada
+                                            NotFound404Screen(
+                                                reason = NotFoundReason.PLAYLIST_NOT_FOUND,
+                                                requestedContext = activeOverlay.playlistId,
+                                                canGoBack = true,
+                                                hasActivePlayback = playbackMeta.hasActiveTrack,
+                                                onGoHome = onGoHome,
+                                                onGoBack = popOverlay,
+                                                onGoExplore = onOpenExploreFromHome,
+                                                onGoAbout = onOpenAboutImArixu,
+                                                modifier = screenModifier,
+                                            )
+                                        }
+                                    }
+
+                                    is ArixuOverlayRoute.NotFound,
+                                    is ArixuOverlayRoute.ConnectionError,
+                                    -> Unit
+
+                                    null -> {
+                                        when (selectedTab) {
+                                            MainTab.HOME -> HomeScreen(
+                                                catalogUi = readyCatalogUi,
+                                                currentTrackId = activeTrackId,
+                                                isPlaying = isPlaying,
+                                                libraryState = libraryState,
+                                                listState = homeListState,
+                                                onPlayTrackInContext = onPlayTrackInContext,
+                                                onOpenPlaylist = onOpenPlaylist,
+                                                onOpenFavorites = onOpenFavoritesFromHome,
+                                                onSelectArtist = onSelectArtistFromHome,
+                                                onOpenExplore = onOpenExploreFromHome,
+                                                onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                                modifier = screenModifier,
+                                            )
+
+                                            MainTab.EXPLORE -> ExploreScreen(
+                                                catalogUi = readyCatalogUi,
+                                                filterState = exploreFilterState,
+                                                currentTrackId = activeTrackId,
+                                                isPlaying = isPlaying,
+                                                libraryState = libraryState,
+                                                listState = exploreListState,
+                                                onPlayTrackInContext = onPlayTrackInContext,
+                                                onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                                modifier = screenModifier,
+                                            )
+
+                                            MainTab.LIBRARY -> LibraryScreen(
+                                                catalogUi = readyCatalogUi,
+                                                currentTrackId = activeTrackId,
+                                                isPlaying = isPlaying,
+                                                libraryState = libraryState,
+                                                listState = libraryListState,
+                                                onPlayTrackInContext = onPlayTrackInContext,
+                                                onOpenPlaylist = onOpenPlaylist,
+                                                onPlayPlaylist = onPlayPlaylist,
+                                                onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                                onToggleSavedPlaylist = onToggleSavedPlaylist,
+                                                initialFilter = librarySelectedFilter,
+                                                selectedFilter = librarySelectedFilter,
+                                                onSelectFilter = { librarySelectedFilter = it },
+                                                modifier = screenModifier,
+                                            )
+                                        }
                                     }
                                 }
                             }
+                        }
+
+                        if (topActionsVisibility.showSettingsButton) {
+                            FloatingTopActions(
+                                showThemeToggle = topActionsVisibility.showThemeToggle,
+                                isDarkTheme = isDarkTheme,
+                                recentsCount = resolvedRecentsCount,
+                                onToggleTheme = onToggleTheme,
+                                onOpenRecents = onOpenRecents,
+                                onOpenAboutImArixu = onOpenAboutImArixu,
+                                onOpenSettings = onOpenSettings,
+                                onOpenInfo = onOpenInfo,
+                                onOpenDeveloper = onOpenDeveloper,
+                                onRefreshCatalog = onRetryCatalog,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 14.dp, end = 16.dp),
+                            )
                         }
                     }
                 }

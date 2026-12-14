@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic
 
+import com.imarixu.arixumusic.ui.components.resolveFloatingTopActionsVisibility
 import com.imarixu.arixumusic.ui.navigation.ArixuNavigationTarget
 import com.imarixu.arixumusic.ui.navigation.ArixuOverlayRoute
 import com.imarixu.arixumusic.ui.navigation.ArixuRouter
@@ -77,5 +78,55 @@ class NavigationAndErrorStatesTest {
         assertEquals(ConnectionErrorState.DEFAULT_SAFE_MESSAGE, technicalLeak.message)
         assertFalse(technicalLeak.message.contains("SocketTimeoutException"))
         assertFalse(technicalLeak.message.contains("https://"))
+    }
+
+    @Test
+    fun floatingTopActionsShowThemeToggleOnlyOnMainHomeAndSettingsOnAllViews() {
+        val notReady = resolveFloatingTopActionsVisibility(
+            isCatalogReady = false,
+            selectedTab = MainTab.HOME,
+            activeOverlay = null,
+        )
+        assertFalse(notReady.showSettingsButton)
+        assertFalse(notReady.showThemeToggle)
+
+        val homeMain = resolveFloatingTopActionsVisibility(
+            isCatalogReady = true,
+            selectedTab = MainTab.HOME,
+            activeOverlay = null,
+        )
+        assertTrue(homeMain.showSettingsButton)
+        assertTrue(homeMain.showThemeToggle)
+
+        val secondaryTabs = listOf(MainTab.EXPLORE, MainTab.LIBRARY)
+        secondaryTabs.forEach { tab ->
+            val vis = resolveFloatingTopActionsVisibility(
+                isCatalogReady = true,
+                selectedTab = tab,
+                activeOverlay = null,
+            )
+            assertTrue(vis.showSettingsButton, "Settings button must remain visible on tab $tab")
+            assertFalse(vis.showThemeToggle, "Theme toggle must be hidden on tab $tab")
+        }
+
+        val overlayRoutes = listOf(
+            ArixuOverlayRoute.PlaylistDetail("pl-operacion-temazo"),
+            ArixuOverlayRoute.Settings,
+            ArixuOverlayRoute.Recents,
+            ArixuOverlayRoute.AboutImArixu,
+            ArixuOverlayRoute.Info,
+            ArixuOverlayRoute.Developer,
+            ArixuOverlayRoute.NotFound(),
+            ArixuOverlayRoute.ConnectionError(ConnectionErrorState.fromSafeMessage(null)),
+        )
+        overlayRoutes.forEach { overlay ->
+            val vis = resolveFloatingTopActionsVisibility(
+                isCatalogReady = true,
+                selectedTab = MainTab.HOME,
+                activeOverlay = overlay,
+            )
+            assertTrue(vis.showSettingsButton, "Settings button must remain visible on overlay $overlay")
+            assertFalse(vis.showThemeToggle, "Theme toggle must be hidden on overlay $overlay")
+        }
     }
 }

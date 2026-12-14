@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,7 @@ import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.domain.settings.AppSettingsState
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 import com.imarixu.arixumusic.ui.components.BottomNavBar
+import com.imarixu.arixumusic.ui.components.FloatingTopActions
 import com.imarixu.arixumusic.ui.components.MiniPlayerBar
 import com.imarixu.arixumusic.ui.components.about.SocialLinksGrid
 import com.imarixu.arixumusic.ui.navigation.MainTab
@@ -73,28 +75,38 @@ fun HomeScreenPreview() {
                 .fillMaxSize()
                 .background(ArixuColors.Background),
         ) {
-            HomeScreen(
-                catalogUi = catalogUi,
-                currentTrackId = activeTrack?.id,
-                isPlaying = true,
-                libraryState = libraryState,
-                listState = rememberLazyListState(),
-                onPlayTrackInContext = { _, _ -> },
-                onOpenPlaylist = {},
-                onOpenFavorites = {},
-                onSelectArtist = {},
-                onOpenExplore = {},
-                onToggleTheme = {},
-                onOpenRecents = {},
-                onOpenAboutImArixu = {},
-                onOpenSettings = {},
-                onOpenInfo = {},
-                onOpenDeveloper = {},
-                onRefreshCatalog = {},
-                onToggleFavoriteTrack = {},
-                greeting = "Buenas tardes",
-                modifier = Modifier.weight(1f),
-            )
+            Box(modifier = Modifier.weight(1f)) {
+                HomeScreen(
+                    catalogUi = catalogUi,
+                    currentTrackId = activeTrack?.id,
+                    isPlaying = true,
+                    libraryState = libraryState,
+                    listState = rememberLazyListState(),
+                    onPlayTrackInContext = { _, _ -> },
+                    onOpenPlaylist = {},
+                    onOpenFavorites = {},
+                    onSelectArtist = {},
+                    onOpenExplore = {},
+                    onToggleFavoriteTrack = {},
+                    greeting = "Buenas tardes",
+                    modifier = Modifier.fillMaxSize(),
+                )
+                FloatingTopActions(
+                    showThemeToggle = true,
+                    isDarkTheme = true,
+                    recentsCount = 3,
+                    onToggleTheme = {},
+                    onOpenRecents = {},
+                    onOpenAboutImArixu = {},
+                    onOpenSettings = {},
+                    onOpenInfo = {},
+                    onOpenDeveloper = {},
+                    onRefreshCatalog = {},
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 14.dp, end = 16.dp),
+                )
+            }
             MiniPlayerBar(
                 playbackMeta = PlaybackMetaState(
                     currentTrack = activeTrack,
@@ -139,28 +151,38 @@ fun HomeScreenLightPreview() {
                 .fillMaxSize()
                 .background(ArixuColors.Background),
         ) {
-            HomeScreen(
-                catalogUi = catalogUi,
-                currentTrackId = activeTrack?.id,
-                isPlaying = true,
-                libraryState = libraryState,
-                listState = rememberLazyListState(),
-                onPlayTrackInContext = { _, _ -> },
-                onOpenPlaylist = {},
-                onOpenFavorites = {},
-                onSelectArtist = {},
-                onOpenExplore = {},
-                onToggleTheme = {},
-                onOpenRecents = {},
-                onOpenAboutImArixu = {},
-                onOpenSettings = {},
-                onOpenInfo = {},
-                onOpenDeveloper = {},
-                onRefreshCatalog = {},
-                onToggleFavoriteTrack = {},
-                greeting = "Buenos días",
-                modifier = Modifier.weight(1f),
-            )
+            Box(modifier = Modifier.weight(1f)) {
+                HomeScreen(
+                    catalogUi = catalogUi,
+                    currentTrackId = activeTrack?.id,
+                    isPlaying = true,
+                    libraryState = libraryState,
+                    listState = rememberLazyListState(),
+                    onPlayTrackInContext = { _, _ -> },
+                    onOpenPlaylist = {},
+                    onOpenFavorites = {},
+                    onSelectArtist = {},
+                    onOpenExplore = {},
+                    onToggleFavoriteTrack = {},
+                    greeting = "Buenos días",
+                    modifier = Modifier.fillMaxSize(),
+                )
+                FloatingTopActions(
+                    showThemeToggle = true,
+                    isDarkTheme = false,
+                    recentsCount = 3,
+                    onToggleTheme = {},
+                    onOpenRecents = {},
+                    onOpenAboutImArixu = {},
+                    onOpenSettings = {},
+                    onOpenInfo = {},
+                    onOpenDeveloper = {},
+                    onRefreshCatalog = {},
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 14.dp, end = 16.dp),
+                )
+            }
             MiniPlayerBar(
                 playbackMeta = PlaybackMetaState(
                     currentTrack = activeTrack,

@@ -72,7 +72,9 @@ fun DeveloperScreen(
     ) {
         item(key = "developer-top-bar") {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 52.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -83,7 +85,7 @@ fun DeveloperScreen(
                         tint = ArixuColors.TextPrimary,
                     )
                 }
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Desarrollador",
                         style = MaterialTheme.typography.headlineMedium,

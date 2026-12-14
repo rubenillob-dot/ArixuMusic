@@ -108,7 +108,12 @@ fun LibraryScreen(
     ) {
         item(key = "library-header", contentType = "screen_header") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 52.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
                     Text(
                         text = "Tu Biblioteca",
                         style = MaterialTheme.typography.headlineLarge,
