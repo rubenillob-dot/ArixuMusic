@@ -87,7 +87,7 @@ fun RecentsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = 50.dp),
+                    .padding(end = 58.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {

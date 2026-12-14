@@ -90,7 +90,7 @@ fun ExploreScreen(
                 color = ArixuColors.TextPrimary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = 52.dp),
+                    .padding(end = 60.dp),
             )
         }
 

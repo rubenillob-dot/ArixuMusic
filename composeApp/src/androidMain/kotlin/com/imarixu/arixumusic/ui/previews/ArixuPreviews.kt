@@ -104,7 +104,7 @@ fun HomeScreenPreview() {
                     onRefreshCatalog = {},
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 14.dp, end = 16.dp),
+                        .padding(top = 12.dp, end = 16.dp),
                 )
             }
             MiniPlayerBar(
@@ -180,7 +180,7 @@ fun HomeScreenLightPreview() {
                     onRefreshCatalog = {},
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 14.dp, end = 16.dp),
+                        .padding(top = 12.dp, end = 16.dp),
                 )
             }
             MiniPlayerBar(

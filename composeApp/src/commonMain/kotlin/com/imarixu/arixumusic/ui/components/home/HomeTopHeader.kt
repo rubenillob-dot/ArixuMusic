@@ -27,8 +27,8 @@ fun HomeTopHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 38.dp)
-            .padding(end = 96.dp),
+            .heightIn(min = 44.dp)
+            .padding(end = 108.dp),
         horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {

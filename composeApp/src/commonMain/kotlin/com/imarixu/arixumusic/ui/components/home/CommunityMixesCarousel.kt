@@ -40,8 +40,9 @@ import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.state.CommunityMixUi
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
-private val MixCardShape = RoundedCornerShape(10.dp)
-private val MixCardSize = 160.dp
+private val MixCardShape = RoundedCornerShape(12.dp)
+private val MixCardWidth = 164.dp
+private val MixCardHeight = 180.dp
 
 /**
  * Carrusel horizontal "Mixes de la Comunidad" estilo Spotify Daily Mixes:
@@ -91,37 +92,37 @@ private fun CommunityMixCard(
     mix: CommunityMixUi,
     onClick: () -> Unit,
 ) {
-    // Mezcla opaca sobre base oscura (#14141A) para garantizar contraste > 4.5:1 con texto blanco
+    // Mezcla opaca sobre base morada oscura (#1A1130) para garantizar contraste > 4.5:1 con texto blanco
     // tanto en modo oscuro como en modo claro e incluso sobre Eras luminosas como el cian (#00E5FF)
     val cardBrush = remember(mix.accentColor) {
-        val baseDark = Color(0xFF14141A)
+        val baseDark = Color(0xFF1A1130)
         Brush.verticalGradient(
             colors = listOf(
                 lerp(baseDark, mix.accentColor, 0.42f),
                 lerp(baseDark, mix.accentColor, 0.24f),
-                Color(0xFF16161D),
+                Color(0xFF1D1336),
             ),
         )
     }
 
     Column(
         modifier = Modifier
-            .width(MixCardSize)
+            .width(MixCardWidth)
             .clip(MixCardShape)
             .clickable(onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(MixCardSize)
+                .width(MixCardWidth)
+                .height(MixCardHeight)
                 .clip(MixCardShape)
                 .background(brush = cardBrush),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+                    .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 14.dp),
             ) {
                 // Esquina superior izquierda: icono discreto + etiqueta MIX
                 Row(
@@ -149,6 +150,8 @@ private fun CommunityMixCard(
                     )
                 }
 
+                Spacer(modifier = Modifier.height(10.dp))
+
                 // Título grande superpuesto estilo Daily Mix
                 Text(
                     text = mix.playlist.title,
@@ -161,6 +164,10 @@ private fun CommunityMixCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+
+                // Respiro mínimo garantizado entre el título y la fila inferior de miniaturas
+                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.weight(1f))
 
                 // Composición visual de portadas en la parte inferior
                 Row(
@@ -207,7 +214,7 @@ private fun CommunityMixCard(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 text = mix.playlist.title,
                 style = MaterialTheme.typography.titleSmall,

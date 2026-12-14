@@ -105,7 +105,7 @@ fun NotFound404Screen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(end = 48.dp),
+                        .padding(end = 58.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -124,7 +124,7 @@ fun NotFound404Screen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(if (canGoBack) 18.dp else 44.dp))
+            Spacer(modifier = Modifier.height(if (canGoBack) 18.dp else 54.dp))
 
             Error404View(
                 reason = reason,

@@ -1,6 +1,8 @@
 package com.imarixu.arixumusic
 
+import com.imarixu.arixumusic.ui.components.ThemeToggleIconKind
 import com.imarixu.arixumusic.ui.components.resolveFloatingTopActionsVisibility
+import com.imarixu.arixumusic.ui.components.resolveThemeTogglePresentation
 import com.imarixu.arixumusic.ui.navigation.ArixuNavigationTarget
 import com.imarixu.arixumusic.ui.navigation.ArixuOverlayRoute
 import com.imarixu.arixumusic.ui.navigation.ArixuRouter
@@ -128,5 +130,20 @@ class NavigationAndErrorStatesTest {
             assertTrue(vis.showSettingsButton, "Settings button must remain visible on overlay $overlay")
             assertFalse(vis.showThemeToggle, "Theme toggle must be hidden on overlay $overlay")
         }
+    }
+
+    @Test
+    fun themeTogglePresentationMatchesCurrentThemeAndSwitchAction() {
+        val darkPresentation = resolveThemeTogglePresentation(isDarkTheme = true)
+        assertEquals(ThemeToggleIconKind.MOON, darkPresentation.iconKind)
+        assertTrue(darkPresentation.tooltipText.contains("oscuro", ignoreCase = true))
+        assertTrue(darkPresentation.tooltipText.contains("claro", ignoreCase = true))
+        assertTrue(darkPresentation.contentDescription.contains("claro", ignoreCase = true))
+
+        val lightPresentation = resolveThemeTogglePresentation(isDarkTheme = false)
+        assertEquals(ThemeToggleIconKind.SUN, lightPresentation.iconKind)
+        assertTrue(lightPresentation.tooltipText.contains("claro", ignoreCase = true))
+        assertTrue(lightPresentation.tooltipText.contains("oscuro", ignoreCase = true))
+        assertTrue(lightPresentation.contentDescription.contains("oscuro", ignoreCase = true))
     }
 }
