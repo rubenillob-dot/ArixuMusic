@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 
 /**
- * Paleta semántica inmutable que soporta tanto el tema oscuro (`#121212`) con acento morado claro
- * como el tema claro de alto contraste alineado con el logo claro de ArixuMusic (`#F4F5F9`).
+ * Paleta semántica inmutable que soporta tanto el tema oscuro morado estilo Twitch (`#180E2E`)
+ * con acento lavanda como el tema claro de alto contraste alineado con la identidad de ArixuMusic (`#F5F1FC`).
  */
 @Immutable
 data class ArixuPalette(
@@ -43,15 +43,15 @@ data class ArixuPalette(
 
 val DarkArixuPalette = ArixuPalette(
     isDark = true,
-    background = Color(0xFF121212),
-    surface = Color(0xFF181818),
-    surfaceElevated = Color(0xFF242424),
-    surfaceHighlight = Color(0xFF2A2A2A),
-    surfacePressed = Color(0xFF343434),
-    borderSubtle = Color(0xFF2E2E2E),
+    background = Color(0xFF180E2E),
+    surface = Color(0xFF21143D),
+    surfaceElevated = Color(0xFF2B1A4E),
+    surfaceHighlight = Color(0xFF35215F),
+    surfacePressed = Color(0xFF422A73),
+    borderSubtle = Color(0xFF3F296B),
     textPrimary = Color(0xFFFFFFFF),
-    textSecondary = Color(0xFFB3B3B3),
-    textMuted = Color(0xFF90909A),
+    textSecondary = Color(0xFFC8BCE0),
+    textMuted = Color(0xFFA596C4),
     accentActive = Color(0xFFC084FC),
     onAccentActive = Color(0xFF160A26),
     accentInfo = Color(0xFF00E5FF),
@@ -59,12 +59,12 @@ val DarkArixuPalette = ArixuPalette(
 
 val LightArixuPalette = ArixuPalette(
     isDark = false,
-    background = Color(0xFFF4F5F9),
+    background = Color(0xFFF5F1FC),
     surface = Color(0xFFFFFFFF),
-    surfaceElevated = Color(0xFFE9ECF2),
-    surfaceHighlight = Color(0xFFDFE3EC),
-    surfacePressed = Color(0xFFD2D7E4),
-    borderSubtle = Color(0xFFD4D8E4),
+    surfaceElevated = Color(0xFFECE5F8),
+    surfaceHighlight = Color(0xFFE2D9F3),
+    surfacePressed = Color(0xFFD6C9EC),
+    borderSubtle = Color(0xFFD8CEEC),
     textPrimary = Color(0xFF11131A),
     textSecondary = Color(0xFF4F5468),
     textMuted = Color(0xFF5C6176),

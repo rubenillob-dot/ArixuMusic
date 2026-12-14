@@ -55,7 +55,7 @@ private fun previewLibraryState(catalogUi: CatalogUiModel): LibraryState = Libra
 @Preview(
     name = "HomeScreen — Oscuro",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
     heightDp = 844,
 )
@@ -88,7 +88,7 @@ fun HomeScreenPreview() {
                     onSelectArtist = {},
                     onOpenExplore = {},
                     onToggleFavoriteTrack = {},
-                    greeting = "Buenas tardes",
+                    greeting = "Buenas tardes, Arixulito",
                     modifier = Modifier.fillMaxSize(),
                 )
                 FloatingTopActions(
@@ -131,7 +131,7 @@ fun HomeScreenPreview() {
 @Preview(
     name = "HomeScreen — Modo Claro",
     showBackground = true,
-    backgroundColor = 0xFFF4F5F9,
+    backgroundColor = 0xFFF5F1FC,
     widthDp = 390,
     heightDp = 844,
 )
@@ -164,7 +164,7 @@ fun HomeScreenLightPreview() {
                     onSelectArtist = {},
                     onOpenExplore = {},
                     onToggleFavoriteTrack = {},
-                    greeting = "Buenos días",
+                    greeting = "Buenos días, Arixulito",
                     modifier = Modifier.fillMaxSize(),
                 )
                 FloatingTopActions(
@@ -207,7 +207,7 @@ fun HomeScreenLightPreview() {
 @Preview(
     name = "PlaylistDetailScreen — Numerada",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
     heightDp = 844,
 )
@@ -235,7 +235,7 @@ fun PlaylistDetailScreenPreview() {
 @Preview(
     name = "ExploreScreen — Buscador y Filtros",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
     heightDp = 844,
 )
@@ -268,7 +268,7 @@ fun ExploreScreenPreview() {
 @Preview(
     name = "LibraryScreen — Oscuro (Arixu Favoritos)",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
     heightDp = 844,
 )
@@ -302,7 +302,7 @@ fun LibraryScreenPreview() {
 @Preview(
     name = "LibraryScreen — Claro (Arixu Favoritos)",
     showBackground = true,
-    backgroundColor = 0xFFF4F5F9,
+    backgroundColor = 0xFFF5F1FC,
     widthDp = 390,
     heightDp = 844,
 )
@@ -336,7 +336,7 @@ fun LibraryScreenLightPreview() {
 @Preview(
     name = "NowPlayingScreen — Panorámico Vertical",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
     heightDp = 844,
 )
@@ -376,7 +376,7 @@ fun NowPlayingScreenPreview() {
 @Preview(
     name = "NowPlayingScreen — Panorámico Apaisado / Web",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 844,
     heightDp = 390,
 )
@@ -496,7 +496,7 @@ fun NowPlayingLyricsEmptyPreview() {
 @Preview(
     name = "SettingsScreen — Oscuro",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
     heightDp = 844,
 )
@@ -532,7 +532,7 @@ fun SettingsScreenDarkPreview() {
 @Preview(
     name = "SettingsScreen — Claro",
     showBackground = true,
-    backgroundColor = 0xFFF4F5F9,
+    backgroundColor = 0xFFF5F1FC,
     widthDp = 390,
     heightDp = 844,
 )
@@ -568,7 +568,7 @@ fun SettingsScreenLightPreview() {
 @Preview(
     name = "RecentsScreen — Actividad reciente",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
     heightDp = 844,
 )
@@ -599,7 +599,7 @@ fun RecentsScreenPreview() {
 @Preview(
     name = "MiniPlayerBar + BottomNavBar",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
 )
 @Composable
@@ -639,7 +639,7 @@ fun MiniPlayerAndBottomNavPreview() {
 @Preview(
     name = "InfoScreen — Oscuro",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
     heightDp = 844,
 )
@@ -658,7 +658,7 @@ fun InfoScreenDarkPreview() {
 @Preview(
     name = "InfoScreen — Claro",
     showBackground = true,
-    backgroundColor = 0xFFF4F5F9,
+    backgroundColor = 0xFFF5F1FC,
     widthDp = 390,
     heightDp = 844,
 )
@@ -677,7 +677,7 @@ fun InfoScreenLightPreview() {
 @Preview(
     name = "AboutImArixuScreen — Twitch Oscuro",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
     heightDp = 844,
 )
@@ -694,7 +694,7 @@ fun AboutImArixuScreenDarkPreview() {
 @Preview(
     name = "AboutImArixuScreen — Twitch Claro",
     showBackground = true,
-    backgroundColor = 0xFFF4F5F9,
+    backgroundColor = 0xFFF5F1FC,
     widthDp = 390,
     heightDp = 844,
 )
@@ -711,7 +711,7 @@ fun AboutImArixuScreenLightPreview() {
 @Preview(
     name = "Redes sociales y comunidad — Oscuro",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
 )
 @Composable
@@ -734,7 +734,7 @@ fun SocialLinksGridDarkPreview() {
 @Preview(
     name = "Redes sociales y comunidad — Claro",
     showBackground = true,
-    backgroundColor = 0xFFF4F5F9,
+    backgroundColor = 0xFFF5F1FC,
     widthDp = 390,
 )
 @Composable
@@ -757,7 +757,7 @@ fun SocialLinksGridLightPreview() {
 @Preview(
     name = "DeveloperScreen — Oscuro",
     showBackground = true,
-    backgroundColor = 0xFF121212,
+    backgroundColor = 0xFF180E2E,
     widthDp = 390,
     heightDp = 844,
 )
@@ -774,7 +774,7 @@ fun DeveloperScreenDarkPreview() {
 @Preview(
     name = "DeveloperScreen — Modo Claro",
     showBackground = true,
-    backgroundColor = 0xFFF4F5F9,
+    backgroundColor = 0xFFF5F1FC,
     widthDp = 390,
     heightDp = 844,
 )

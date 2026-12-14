@@ -186,7 +186,7 @@ fun SettingsScreen(
 
                 SettingsSwitchRow(
                     title = "Modo oscuro",
-                    subtitle = if (isDarkTheme) "Activo (#121212) · Alto contraste" else "Desactivado · Modo claro activo",
+                    subtitle = if (isDarkTheme) "Activo · Morado oscuro estilo Twitch" else "Desactivado · Modo claro activo",
                     checked = isDarkTheme,
                     onCheckedChange = { onToggleDarkLight() },
                 )

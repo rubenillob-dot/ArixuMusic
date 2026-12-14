@@ -19,23 +19,30 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
+import com.imarixu.arixumusic.core.currentHourOfDay
 import com.imarixu.arixumusic.core.dynamicGreetingForHour
 import com.imarixu.arixumusic.domain.library.LibraryState
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.components.TrackRowCard
+import com.imarixu.arixumusic.ui.components.about.TwitchPurple
 import com.imarixu.arixumusic.ui.components.home.CommunityMixesCarousel
 import com.imarixu.arixumusic.ui.components.home.HomeQuickAccessGrid
 import com.imarixu.arixumusic.ui.components.home.HomeTopHeader
 import com.imarixu.arixumusic.ui.components.home.MoreFromCommunitySection
 import com.imarixu.arixumusic.ui.state.CatalogUiModel
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+import kotlinx.coroutines.delay
 
 /**
  * Pantalla principal de ArixuMusic inspirada en la vista oscura de Spotify:
@@ -58,17 +65,30 @@ fun HomeScreen(
     onSelectArtist: (String) -> Unit,
     onOpenExplore: () -> Unit,
     onToggleFavoriteTrack: (String) -> Unit,
-    greeting: String = remember { dynamicGreetingForHour() },
+    greeting: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    var localHour by remember { mutableIntStateOf(currentHourOfDay()) }
+    LaunchedEffect(greeting) {
+        if (greeting != null) return@LaunchedEffect
+        while (true) {
+            val latestHour = currentHourOfDay()
+            if (latestHour != localHour) {
+                localHour = latestHour
+            }
+            delay(60_000L)
+        }
+    }
+    val resolvedGreeting = greeting ?: dynamicGreetingForHour(localHour)
+
     val featuredAccent = catalogUi.accentForEra(catalogUi.featuredEra?.id)
     val bgColor = ArixuColors.Background
     val isDark = ArixuColors.IsDark
-    val ambientTopBrush = remember(featuredAccent, bgColor, isDark) {
+    val ambientTopBrush = remember(bgColor, isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                featuredAccent.copy(alpha = if (isDark) 0.24f else 0.16f),
-                featuredAccent.copy(alpha = if (isDark) 0.08f else 0.05f),
+                TwitchPurple.copy(alpha = if (isDark) 0.36f else 0.16f),
+                TwitchPurple.copy(alpha = if (isDark) 0.14f else 0.05f),
                 bgColor,
             ),
         )
@@ -96,7 +116,7 @@ fun HomeScreen(
         ) {
             item(key = "home-top-header", contentType = "home_header") {
                 HomeTopHeader(
-                    greeting = greeting,
+                    greeting = resolvedGreeting,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
