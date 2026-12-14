@@ -34,6 +34,7 @@ object UrlSecurityValidator {
         "whatsapp.com",
         "solo.to",
         "epicgames.com",
+        "fortnite.com",
         "github.com",
     )
 

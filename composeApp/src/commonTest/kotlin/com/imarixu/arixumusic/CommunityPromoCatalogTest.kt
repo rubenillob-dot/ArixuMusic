@@ -34,6 +34,11 @@ class CommunityPromoCatalogTest {
         val fortniteAds = CommunityPromoCatalog.ALL_ADS.filter { it.id.startsWith("fortnite_code_arixu") }
         assertEquals(2, fortniteAds.size)
         assertTrue(fortniteAds.all { it.copyCode == ImArixuLinks.CREATOR_CODE })
+        assertEquals(
+            "https://www.fortnite.com/item-shop?creator-code=ARIXU",
+            ImArixuLinks.EPIC_GAMES_STORE_URL,
+        )
+        assertTrue(fortniteAds.all { it.targetUrl == ImArixuLinks.EPIC_GAMES_STORE_URL })
     }
 
     @Test

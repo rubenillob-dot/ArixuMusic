@@ -41,7 +41,8 @@ object ImArixuLinks {
     const val COMMUNITY_NAME: String = "Arixulitos"
 
     const val CREATOR_CODE: String = "ARIXU"
-    const val EPIC_GAMES_STORE_URL: String = "https://store.epicgames.com"
+    const val EPIC_GAMES_STORE_URL: String =
+        "https://www.fortnite.com/item-shop?creator-code=$CREATOR_CODE"
 
     const val TWITCH_URL: String = "https://www.twitch.tv/imarixu"
     const val KICK_URL: String = "https://kick.com/imarixu"

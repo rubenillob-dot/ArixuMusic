@@ -420,7 +420,7 @@ fun CreatorCodePromoCard(
                 }
             }
 
-            // Enlace rápido a Epic Games Store
+            // Enlace directo a Apoya a un creador (tienda de Fortnite / Epic Games con código ARIXU)
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -445,7 +445,7 @@ fun CreatorCodePromoCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Abrir tienda de Epic Games",
+                        text = "Apoya a un creador · Abrir tienda",
                         style = MaterialTheme.typography.labelLarge,
                         color = ArixuColors.TextPrimary,
                     )
