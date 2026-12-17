@@ -1,8 +1,9 @@
-const CACHE_VERSION = "arixumusic-shell-v3";
+const CACHE_VERSION = "arixumusic-shell-v4";
 const APP_SHELL_ASSETS = [
   "./",
   "./index.html",
   "./splash.js",
+  "./app-loader.js",
   "./manifest.webmanifest",
   "./favicon.ico",
   "./icons/icon-192.png",
@@ -10,6 +11,9 @@ const APP_SHELL_ASSETS = [
   "./icons/apple-touch-icon.png",
   "./icons/logo-claro.webp"
 ];
+
+const HASHED_IMMUTABLE_PATTERN = /\/[a-f0-9]{12,}\.(wasm|js|mjs)$/i;
+const STATIC_ASSET_PATTERN = /\.(webp|png|jpg|jpeg|ico|woff2?)$/i;
 
 function isSafeScopedPath(url) {
   const scopePathname = new URL(self.registration.scope).pathname;
@@ -21,6 +25,23 @@ function isSafeScopedPath(url) {
     return false;
   }
   return true;
+}
+
+function isCacheableResponse(response, url) {
+  return (
+    response &&
+    response.status === 200 &&
+    response.type === "basic" &&
+    !url.search
+  );
+}
+
+function isImmutableAsset(pathname) {
+  return (
+    HASHED_IMMUTABLE_PATTERN.test(pathname) ||
+    pathname.includes("/composeResources/") ||
+    (pathname.includes("/icons/") && STATIC_ASSET_PATTERN.test(pathname))
+  );
 }
 
 self.addEventListener("install", (event) => {
@@ -60,37 +81,58 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Estrategia network-first con fallback seguro a caché / respuesta offline válida
-  event.respondWith(
-    fetch(request)
-      .then((networkResponse) => {
-        // Evitar crecimiento ilimitado con query strings arbitrarios
-        if (
-          networkResponse &&
-          networkResponse.status === 200 &&
-          networkResponse.type === "basic" &&
-          !url.search
-        ) {
-          const clone = networkResponse.clone();
-          event.waitUntil(
-            caches
-              .open(CACHE_VERSION)
-              .then((cache) => cache.put(request, clone))
-              .catch(() => {})
-          );
-        }
-        return networkResponse;
-      })
-      .catch(() =>
-        caches.match(request).then((cached) => {
+  // 1. Recursos inmutables (chunks .wasm/.js con hash, iconos, composeResources): Cache-First
+  if (isImmutableAsset(url.pathname)) {
+    event.respondWith(
+      caches.open(CACHE_VERSION).then((cache) =>
+        cache.match(request).then((cached) => {
           if (cached) return cached;
+          return fetch(request)
+            .then((networkResponse) => {
+              if (isCacheableResponse(networkResponse, url)) {
+                cache.put(request, networkResponse.clone()).catch(() => {});
+              }
+              return networkResponse;
+            })
+            .catch(
+              () => new Response("Sin conexión", { status: 503, statusText: "Service Unavailable" })
+            );
+        })
+      )
+    );
+    return;
+  }
+
+  // 2. Shell y scripts de arranque (index.html, arixumusicApp.js, skiko.wasm, etc.): Stale-While-Revalidate
+  // Devuelve al instante desde caché en aperturas repetidas y refresca en segundo plano.
+  event.respondWith(
+    caches.open(CACHE_VERSION).then((cache) =>
+      cache.match(request).then((cached) => {
+        const networkUpdate = fetch(request)
+          .then((networkResponse) => {
+            if (isCacheableResponse(networkResponse, url)) {
+              cache.put(request, networkResponse.clone()).catch(() => {});
+            }
+            return networkResponse;
+          })
+          .catch(() => null);
+
+        if (cached) {
+          event.waitUntil(networkUpdate);
+          return cached;
+        }
+
+        return networkUpdate.then((networkResponse) => {
+          if (networkResponse) return networkResponse;
           if (request.mode === "navigate") {
-            return caches.match("./index.html").then(
-              (shell) => shell || new Response("Sin conexión", { status: 503, statusText: "Service Unavailable" })
+            return cache.match("./index.html").then(
+              (shell) =>
+                shell || new Response("Sin conexión", { status: 503, statusText: "Service Unavailable" })
             );
           }
           return new Response("Sin conexión", { status: 503, statusText: "Service Unavailable" });
-        })
-      )
+        });
+      })
+    )
   );
 });

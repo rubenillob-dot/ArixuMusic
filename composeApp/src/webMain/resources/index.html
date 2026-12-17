@@ -9,6 +9,14 @@
     <meta name="description" content="Temazos, batallas y dedicatorias musicales creadas por la comunidad de ImArixu.">
     <meta name="theme-color" content="#180E2E">
 
+    <!-- Preconexión y precarga para acelerar el arranque en móvil -->
+    <link rel="dns-prefetch" href="https://xhlnplcdobwaqtfzcvxw.supabase.co">
+    <link rel="preconnect" href="https://xhlnplcdobwaqtfzcvxw.supabase.co" crossorigin>
+    <link rel="dns-prefetch" href="https://raw.githubusercontent.com">
+    <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+    <link rel="preload" href="./app-loader.js" as="script">
+    <link rel="preload" href="./arixumusicApp.js" as="script">
+
     <!-- PWA & iOS -->
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./favicon.ico" sizes="any">
@@ -60,7 +68,7 @@
             justify-content: center;
             gap: 18px;
             background: radial-gradient(circle at 50% 35%, #3B1E75 0%, #180E2E 72%);
-            transition: opacity 0.35s ease, visibility 0.35s ease;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
         }
 
         #arixu-splash.hidden {
@@ -124,6 +132,6 @@
     </div>
 
     <script src="./splash.js" defer></script>
-    <script type="application/javascript" src="arixumusicApp.js" defer></script>
+    <script src="./app-loader.js" defer></script>
 </body>
 </html>

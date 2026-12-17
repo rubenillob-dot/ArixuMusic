@@ -33,6 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -116,12 +117,19 @@ fun ArixuMusicApp(
     val coroutineScope = rememberCoroutineScope()
 
     var selectedTab by remember { mutableStateOf(MainTab.HOME) }
+    var visitedTabs by remember { mutableStateOf(setOf(MainTab.HOME)) }
     var librarySelectedFilter by remember { mutableStateOf(LibraryFilterTab.ALL) }
     val overlayBackStack = remember { mutableStateListOf<ArixuOverlayRoute>() }
     var isNowPlayingOpen by remember { mutableStateOf(false) }
     var areManagersHydrated by remember { mutableStateOf(false) }
     var isRetryingCatalog by remember { mutableStateOf(false) }
     var pendingTrackRouteId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(selectedTab) {
+        if (selectedTab !in visitedTabs) {
+            visitedTabs = visitedTabs + selectedTab
+        }
+    }
 
     // Estados de scroll y filtros retenidos al cambiar de pestaña sin recomponer la raíz
     val exploreFilterState = remember { ExploreFilterState() }
@@ -334,6 +342,9 @@ fun ArixuMusicApp(
             selectedTab = MainTab.EXPLORE
             overlayBackStack.clear()
         }
+    }
+    val onSelectLibraryFilter = remember<(LibraryFilterTab) -> Unit> {
+        { filter -> librarySelectedFilter = filter }
     }
     val onOpenSettings = remember<() -> Unit>(pushOverlay) {
         { pushOverlay(ArixuOverlayRoute.Settings) }
@@ -605,6 +616,61 @@ fun ArixuMusicApp(
                                 val readyCatalogUi = catalogUi ?: return@Box
                                 val activeTrackId = playbackMeta.currentTrack?.id
                                 val isPlaying = playbackMeta.isPlaying
+                                val hasActiveOverlay = topOverlay != null
+                                val keepHomeAlive = MainTab.HOME in visitedTabs || selectedTab == MainTab.HOME
+                                val keepExploreAlive = MainTab.EXPLORE in visitedTabs || selectedTab == MainTab.EXPLORE
+                                val keepLibraryAlive = MainTab.LIBRARY in visitedTabs || selectedTab == MainTab.LIBRARY
+
+                                // Mantiene vivas las pestañas ya visitadas para que el cambio de vista sea instantáneo
+                                if (keepHomeAlive) {
+                                    HomeScreen(
+                                        catalogUi = readyCatalogUi,
+                                        currentTrackId = activeTrackId,
+                                        isPlaying = isPlaying,
+                                        libraryState = libraryState,
+                                        listState = homeListState,
+                                        onPlayTrackInContext = onPlayTrackInContext,
+                                        onOpenPlaylist = onOpenPlaylist,
+                                        onOpenFavorites = onOpenFavoritesFromHome,
+                                        onSelectArtist = onSelectArtistFromHome,
+                                        onOpenExplore = onOpenExploreFromHome,
+                                        onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                        modifier = screenModifier.keepAliveVisible(!hasActiveOverlay && selectedTab == MainTab.HOME),
+                                    )
+                                }
+
+                                if (keepExploreAlive) {
+                                    ExploreScreen(
+                                        catalogUi = readyCatalogUi,
+                                        filterState = exploreFilterState,
+                                        currentTrackId = activeTrackId,
+                                        isPlaying = isPlaying,
+                                        libraryState = libraryState,
+                                        listState = exploreListState,
+                                        onPlayTrackInContext = onPlayTrackInContext,
+                                        onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                        modifier = screenModifier.keepAliveVisible(!hasActiveOverlay && selectedTab == MainTab.EXPLORE),
+                                    )
+                                }
+
+                                if (keepLibraryAlive) {
+                                    LibraryScreen(
+                                        catalogUi = readyCatalogUi,
+                                        currentTrackId = activeTrackId,
+                                        isPlaying = isPlaying,
+                                        libraryState = libraryState,
+                                        listState = libraryListState,
+                                        onPlayTrackInContext = onPlayTrackInContext,
+                                        onOpenPlaylist = onOpenPlaylist,
+                                        onPlayPlaylist = onPlayPlaylist,
+                                        onToggleFavoriteTrack = onToggleFavoriteTrack,
+                                        onToggleSavedPlaylist = onToggleSavedPlaylist,
+                                        initialFilter = librarySelectedFilter,
+                                        selectedFilter = librarySelectedFilter,
+                                        onSelectFilter = onSelectLibraryFilter,
+                                        modifier = screenModifier.keepAliveVisible(!hasActiveOverlay && selectedTab == MainTab.LIBRARY),
+                                    )
+                                }
 
                                 when (val activeOverlay = topOverlay) {
                                     ArixuOverlayRoute.Info -> {
@@ -713,55 +779,8 @@ fun ArixuMusicApp(
 
                                     is ArixuOverlayRoute.NotFound,
                                     is ArixuOverlayRoute.ConnectionError,
+                                    null,
                                     -> Unit
-
-                                    null -> {
-                                        when (selectedTab) {
-                                            MainTab.HOME -> HomeScreen(
-                                                catalogUi = readyCatalogUi,
-                                                currentTrackId = activeTrackId,
-                                                isPlaying = isPlaying,
-                                                libraryState = libraryState,
-                                                listState = homeListState,
-                                                onPlayTrackInContext = onPlayTrackInContext,
-                                                onOpenPlaylist = onOpenPlaylist,
-                                                onOpenFavorites = onOpenFavoritesFromHome,
-                                                onSelectArtist = onSelectArtistFromHome,
-                                                onOpenExplore = onOpenExploreFromHome,
-                                                onToggleFavoriteTrack = onToggleFavoriteTrack,
-                                                modifier = screenModifier,
-                                            )
-
-                                            MainTab.EXPLORE -> ExploreScreen(
-                                                catalogUi = readyCatalogUi,
-                                                filterState = exploreFilterState,
-                                                currentTrackId = activeTrackId,
-                                                isPlaying = isPlaying,
-                                                libraryState = libraryState,
-                                                listState = exploreListState,
-                                                onPlayTrackInContext = onPlayTrackInContext,
-                                                onToggleFavoriteTrack = onToggleFavoriteTrack,
-                                                modifier = screenModifier,
-                                            )
-
-                                            MainTab.LIBRARY -> LibraryScreen(
-                                                catalogUi = readyCatalogUi,
-                                                currentTrackId = activeTrackId,
-                                                isPlaying = isPlaying,
-                                                libraryState = libraryState,
-                                                listState = libraryListState,
-                                                onPlayTrackInContext = onPlayTrackInContext,
-                                                onOpenPlaylist = onOpenPlaylist,
-                                                onPlayPlaylist = onPlayPlaylist,
-                                                onToggleFavoriteTrack = onToggleFavoriteTrack,
-                                                onToggleSavedPlaylist = onToggleSavedPlaylist,
-                                                initialFilter = librarySelectedFilter,
-                                                selectedFilter = librarySelectedFilter,
-                                                onSelectFilter = { librarySelectedFilter = it },
-                                                modifier = screenModifier,
-                                            )
-                                        }
-                                    }
                                 }
                             }
                         }
@@ -845,3 +864,28 @@ private fun CatalogLoadingView(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * Mantiene vivo el árbol de composición y medición de una pestaña ya visitada,
+ * omitiendo su colocación (dibujado y hit-testing = 0) mientras permanece oculta.
+ */
+private fun Modifier.keepAliveVisible(visible: Boolean): Modifier =
+    this
+        .then(
+            if (!visible) {
+                Modifier.semantics {
+                    @Suppress("DEPRECATION")
+                    invisibleToUser()
+                }
+            } else {
+                Modifier
+            },
+        )
+        .layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) {
+                if (visible) {
+                    placeable.place(0, 0)
+                }
+            }
+        }

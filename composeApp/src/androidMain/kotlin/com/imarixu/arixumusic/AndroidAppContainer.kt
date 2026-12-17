@@ -60,6 +60,7 @@ internal object AndroidAppContainer {
             catalogRepository = RemoteCatalogRepository(
                 remoteDataSource = remoteDataSource,
                 localCache = catalogCache,
+                seedWithFallbackOnColdStart = true,
             )
             settingsManager = AppSettingsManager(
                 localSettings = appSettings,

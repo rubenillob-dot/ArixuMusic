@@ -38,6 +38,7 @@ class RemoteCatalogRepository(
     private val freshnessTtl: Duration = DEFAULT_FRESHNESS_TTL,
     private val timeSource: TimeSource = TimeSource.Monotonic,
     private val ioDispatcher: CoroutineDispatcher = AppIoDispatcher,
+    private val seedWithFallbackOnColdStart: Boolean = false,
 ) : CatalogRepository {
 
     private val _state = MutableStateFlow<CatalogLoadState>(CatalogLoadState.Loading)
@@ -67,7 +68,14 @@ class RemoteCatalogRepository(
                     isFromCache = true,
                 )
             } else if (cachedEnvelope == null && state.value !is CatalogLoadState.Success) {
-                _state.value = CatalogLoadState.Loading
+                if (seedWithFallbackOnColdStart) {
+                    _state.value = CatalogLoadState.Success(
+                        catalog = fallbackMockRepository.getCatalog(),
+                        isFromCache = true,
+                    )
+                } else {
+                    _state.value = CatalogLoadState.Loading
+                }
             }
 
             fetchRemoteLocked(cachedEnvelope = cachedEnvelope)
@@ -178,6 +186,14 @@ class RemoteCatalogRepository(
                     catalog = cachedEnvelope.catalog,
                     isFromCache = true,
                     syncWarning = "Modo sin conexión: usando última copia guardada.",
+                )
+            } else if (seedWithFallbackOnColdStart) {
+                val visibleCatalog = (state.value as? CatalogLoadState.Success)?.catalog
+                    ?: fallbackMockRepository.getCatalog()
+                _state.value = CatalogLoadState.Success(
+                    catalog = visibleCatalog,
+                    isFromCache = true,
+                    syncWarning = "Modo sin conexión: mostrando catálogo integrado.",
                 )
             } else {
                 _state.value = CatalogLoadState.Error(message = readableMessage)

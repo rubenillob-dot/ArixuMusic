@@ -18,17 +18,27 @@
                 if (splash.parentNode) {
                     splash.parentNode.removeChild(splash);
                 }
-            }, 400);
+            }, 260);
         }
     }
 
-    // Oculta el splash inmediatamente si Compose ya montó el canvas o en cuanto aparezca
+    function hideAfterFirstPaint() {
+        if (typeof window.requestAnimationFrame === "function") {
+            window.requestAnimationFrame(function () {
+                window.requestAnimationFrame(hideSplash);
+            });
+        } else {
+            setTimeout(hideSplash, 40);
+        }
+    }
+
+    // Oculta el splash tras el primer frame pintado en el canvas de Compose
     if (document.querySelector("canvas")) {
-        setTimeout(hideSplash, 80);
+        hideAfterFirstPaint();
     } else {
         observer = new MutationObserver(function () {
             if (document.querySelector("canvas")) {
-                setTimeout(hideSplash, 120);
+                hideAfterFirstPaint();
             }
         });
         observer.observe(document.body, { childList: true, subtree: true });

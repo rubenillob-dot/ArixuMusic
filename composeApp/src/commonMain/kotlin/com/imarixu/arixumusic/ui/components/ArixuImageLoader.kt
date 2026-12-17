@@ -23,10 +23,10 @@ fun createArixuImageLoader(
         }
         .memoryCache {
             MemoryCache.Builder()
-                .maxSizePercent(context, percent = 0.20)
+                .maxSizePercent(context, percent = 0.25)
                 .build()
         }
         .memoryCachePolicy(CachePolicy.ENABLED)
         .diskCachePolicy(CachePolicy.ENABLED)
-        .crossfade(true)
+        .crossfade(120)
         .build()

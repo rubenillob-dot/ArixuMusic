@@ -332,4 +332,30 @@ class RemoteCatalogAndPersistenceTest {
         assertEquals(listOf("https://primary.test/catalogo.json", "https://mirror.test/catalogo.json"), requestedUrls)
         assertEquals(sampleCatalog.tracks.size, updated.catalog.tracks.size)
     }
+
+    @Test
+    fun coldStartSeedShowsEmbeddedCatalogImmediatelyAndKeepsUsableStateWhenOffline() = runTest {
+        val offlineClient = HttpClient(
+            MockEngine {
+                respond(
+                    content = "Service Unavailable",
+                    status = HttpStatusCode.ServiceUnavailable,
+                )
+            },
+        )
+        val repo = RemoteCatalogRepository(
+            remoteDataSource = RemoteCatalogDataSource(
+                catalogUrl = "https://example.test/catalogo.json",
+                httpClient = offlineClient,
+            ),
+            localCache = LocalCatalogCache(InMemoryKeyValueStorage()),
+            seedWithFallbackOnColdStart = true,
+        )
+
+        repo.loadCatalog()
+        val seededState = assertIs<CatalogLoadState.Success>(repo.state.value)
+        assertTrue(seededState.isFromCache)
+        assertNotNull(seededState.syncWarning)
+        assertTrue(seededState.catalog.tracks.isNotEmpty())
+    }
 }

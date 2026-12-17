@@ -32,6 +32,24 @@ import arixumusic.composeapp.generated.resources.arixu_mascot
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import org.jetbrains.compose.resources.painterResource
 
+private val InactiveMascotColorFilter: ColorFilter = ColorFilter.colorMatrix(
+    ColorMatrix().apply {
+        setToSaturation(0.08f)
+    },
+)
+
+private val FavoriteScaleSpring = spring<Float>(
+    dampingRatio = Spring.DampingRatioMediumBouncy,
+    stiffness = Spring.StiffnessMedium,
+)
+
+private val FavoritesSoftGlowBrush: Brush = Brush.radialGradient(
+    colors = listOf(
+        Color.White.copy(alpha = 0.24f),
+        Color.Transparent,
+    ),
+)
+
 /**
  * Imagen compartida multiplataforma del recorte limpio de Arixu (sin fondo negro),
  * servida desde Compose Multiplatform Resources (`Res.drawable.arixu_mascot`) para
@@ -70,21 +88,10 @@ fun ArixuFavoriteIcon(
 ) {
     val isDark = ArixuColors.IsDark
     val scale by animateFloatAsState(
-        targetValue = if (isFavorite) 1.06f else 0.94f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
+        targetValue = if (isFavorite) 1.06f else 1f,
+        animationSpec = FavoriteScaleSpring,
         label = "ArixuFavoriteScale",
     )
-
-    val inactiveColorFilter = remember {
-        ColorFilter.colorMatrix(
-            ColorMatrix().apply {
-                setToSaturation(0.08f)
-            },
-        )
-    }
 
     val containerBg = if (isFavorite) {
         activeAccentColor.copy(alpha = if (isDark) 0.24f else 0.16f)
@@ -100,10 +107,16 @@ fun ArixuFavoriteIcon(
     Box(
         modifier = modifier
             .size(size)
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            .then(
+                if (scale != 1f) {
+                    Modifier.graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .clip(CircleShape)
             .background(containerBg)
             .then(
@@ -118,10 +131,10 @@ fun ArixuFavoriteIcon(
         ArixuMascotImage(
             contentDescription = contentDescription,
             alpha = if (isFavorite) 1f else if (isDark) 0.50f else 0.44f,
-            colorFilter = if (isFavorite) null else inactiveColorFilter,
+            colorFilter = if (isFavorite) null else InactiveMascotColorFilter,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(if (isFavorite) 2.5.dp else 1.5.dp),
+                .padding(if (isFavorite) 2.dp else 2.5.dp),
         )
     }
 }
@@ -156,14 +169,6 @@ fun ArixuFavoritesArtworkBox(
             },
         )
     }
-    val softGlowBrush = remember {
-        Brush.radialGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.24f),
-                Color.Transparent,
-            ),
-        )
-    }
     val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
 
     Box(
@@ -176,7 +181,7 @@ fun ArixuFavoritesArtworkBox(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(brush = softGlowBrush),
+                .background(brush = FavoritesSoftGlowBrush),
         )
         ArixuMascotImage(
             contentDescription = contentDescription,

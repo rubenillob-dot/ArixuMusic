@@ -35,11 +35,40 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
-      - name: Build Compose Web JS production bundle
-        run: ./gradlew :composeApp:jsBrowserDistribution --no-daemon
+      - name: Build Compose Web WasmJS (primary) production bundle
+        run: ./gradlew :kotlinWasmUpgradeYarnLock :composeApp:wasmJsBrowserDistribution --no-daemon
 
-      - name: Add .nojekyll to output
-        run: touch composeApp/build/dist/js/productionExecutable/.nojekyll
+      - name: Build Compose Web JS (fallback) production bundle
+        run: ./gradlew :kotlinUpgradeYarnLock :composeApp:jsBrowserDistribution --no-daemon
+
+      - name: Assemble optimized Pages distribution (WasmJS + JS fallback)
+        run: |
+          rm -rf pages-dist
+          mkdir -p pages-dist/js-fallback
+
+          # Bundle principal rápido en WebAssembly (WasmGC)
+          cp -r composeApp/build/dist/wasmJs/productionExecutable/. pages-dist/
+
+          # Fallback automático en Kotlin/JS para navegadores antiguos sin WasmGC
+          cp -r composeApp/build/dist/js/productionExecutable/. pages-dist/js-fallback/
+          rm -rf \
+            pages-dist/js-fallback/index.html \
+            pages-dist/js-fallback/sw.js \
+            pages-dist/js-fallback/splash.js \
+            pages-dist/js-fallback/app-loader.js \
+            pages-dist/js-fallback/manifest.webmanifest \
+            pages-dist/js-fallback/favicon.ico \
+            pages-dist/js-fallback/icons \
+            pages-dist/js-fallback/composeResources
+
+          # Eliminar source maps pesados del despliegue público
+          find pages-dist -type f -name '*.map' -delete
+
+          # Versionar la caché del Service Worker con el commit desplegado para refrescar al actualizar
+          SHORT_SHA="${GITHUB_SHA:0:8}"
+          sed -i "s/arixumusic-shell-v4/arixumusic-shell-v4-${SHORT_SHA}/g" pages-dist/sw.js
+
+          touch pages-dist/.nojekyll
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -47,7 +76,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: composeApp/build/dist/js/productionExecutable
+          path: pages-dist
 
   deploy:
     needs: build

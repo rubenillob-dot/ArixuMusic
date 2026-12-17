@@ -73,8 +73,14 @@ fun CoverArtwork(
     val density = LocalDensity.current
     val dataSaverMode = LocalDataSaverMode.current
     val targetPx = remember(size, density, dataSaverMode) {
-        val basePx = with(density) { size.toPx().roundToInt().coerceAtLeast(64) }
-        if (dataSaverMode) (basePx / 2).coerceAtLeast(48) else basePx
+        val rawPx = with(density) { size.toPx().roundToInt().coerceAtLeast(64) }
+        // Agrupa tamaños en 3 niveles para maximizar aciertos de caché entre Inicio, Explorar, Biblioteca y MiniPlayer
+        val bucketPx = when {
+            rawPx <= 192 -> 192
+            rawPx <= 420 -> 384
+            else -> 640
+        }
+        if (dataSaverMode) (bucketPx / 2).coerceAtLeast(96) else bucketPx
     }
     val validUrl = remember(coverUrl) {
         UrlSecurityValidator.sanitizeMediaUrl(coverUrl)
@@ -88,7 +94,7 @@ fun CoverArtwork(
                 .diskCacheKey(url)
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .diskCachePolicy(CachePolicy.ENABLED)
-                .crossfade(!dataSaverMode)
+                .crossfade(if (dataSaverMode) 0 else 120)
                 .build()
         }
     }

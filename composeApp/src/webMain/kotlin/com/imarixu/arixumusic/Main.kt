@@ -45,6 +45,7 @@ fun main() {
             httpClientProvider = httpClientProvider,
         ),
         localCache = LocalCatalogCache(storage),
+        seedWithFallbackOnColdStart = true,
     )
     val settingsManager = AppSettingsManager(
         localSettings = LocalAppSettings(storage),
