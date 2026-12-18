@@ -16,6 +16,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -47,13 +50,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,16 +76,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.imarixu.arixumusic.core.monotonicTimeMs
 import com.imarixu.arixumusic.domain.lyrics.LyricLineState
 import com.imarixu.arixumusic.domain.lyrics.LyricsItem
+import com.imarixu.arixumusic.domain.lyrics.LyricsSyncClock
 import com.imarixu.arixumusic.domain.lyrics.LyricsSyncMode
 import com.imarixu.arixumusic.domain.lyrics.LyricsTimelineParser
 import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.domain.model.Track
+import com.imarixu.arixumusic.domain.settings.AppSettingsState
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -107,6 +115,8 @@ fun LyricsView(
     onCollapse: () -> Unit,
     eraName: String? = null,
     queueCount: Int = 0,
+    lyricOffsetMs: Long = 0L,
+    onChangeLyricOffsetMs: ((Long) -> Unit)? = null,
     onSeekTo: ((Long) -> Unit)? = null,
     onOpenPromoAd: (() -> Unit)? = null,
     onOpenQueue: (() -> Unit)? = null,
@@ -257,6 +267,8 @@ fun LyricsView(
                 track = track,
                 progressStateFlow = progressStateFlow,
                 accentColor = accentColor,
+                lyricOffsetMs = lyricOffsetMs,
+                onChangeLyricOffsetMs = onChangeLyricOffsetMs,
                 showLoreNote = showLoreNote,
                 onSeekTo = onSeekTo,
                 modifier = Modifier
@@ -268,23 +280,32 @@ fun LyricsView(
 }
 
 /**
- * Composable hoja que observa [progressStateFlow] de forma aislada para que los ticks de progreso
- * no recompongan la cabecera ni el resto de `NowPlayingScreen`.
+ * Composable hoja que sincroniza la letra con interpolación por fotograma (`withFrameNanos`)
+ * sobre los anclajes monotónicos de [progressStateFlow], evitando recomposiciones globales y
+ * eliminando el retraso entre ticks del reproductor (Android Media3 y Web HTML5 Audio).
  */
 @Composable
 private fun SyncedLyricsBody(
     track: Track,
     progressStateFlow: StateFlow<PlaybackProgressState>,
     accentColor: Color,
+    lyricOffsetMs: Long,
+    onChangeLyricOffsetMs: ((Long) -> Unit)?,
     showLoreNote: Boolean,
     onSeekTo: ((Long) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val progress by progressStateFlow.collectAsState()
-    val effectiveDurationMs = if (progress.durationMs > 0L) {
-        progress.durationMs
-    } else {
+    val fallbackDurationMs = remember(track.id, track.durationSec) {
         track.durationSec.coerceAtLeast(0) * 1_000L
+    }
+    var effectiveDurationMs by remember(track.id) {
+        val currentSnapshot = progressStateFlow.value
+        val initialDuration = if (currentSnapshot.trackId == track.id && currentSnapshot.durationMs > 0L) {
+            currentSnapshot.durationMs
+        } else {
+            fallbackDurationMs
+        }
+        mutableLongStateOf(initialDuration)
     }
 
     val timeline = remember(track.id, track.lyrics, effectiveDurationMs) {
@@ -312,19 +333,108 @@ private fun SyncedLyricsBody(
     }
 
     val listState = rememberLazyListState()
-    val coroutineScope = rememberCoroutineScope()
     val isDragged by listState.interactionSource.collectIsDraggedAsState()
     var autoScrollEnabled by remember(track.id) { mutableStateOf(true) }
+    var showOffsetControls by remember { mutableStateOf(false) }
     var viewportHeightPx by remember { mutableIntStateOf(0) }
 
-    val activeItemIndex = remember(timeline, progress.progressMs) {
-        timeline.findActiveItemIndex(progress.progressMs)
+    var activeItemIndex by remember(track.id) {
+        val initialPos = LyricsSyncClock.interpolatedPositionMs(
+            progress = progressStateFlow.value,
+            nowMonotonicMs = monotonicTimeMs(),
+            expectedTrackId = track.id,
+            fallbackDurationMs = effectiveDurationMs,
+        )
+        mutableIntStateOf(
+            timeline.findActiveItemIndex(
+                positionMs = initialPos,
+                lyricOffsetMs = lyricOffsetMs,
+            ),
+        )
     }
+    var scrollTargetIndex by remember(track.id) { mutableIntStateOf(activeItemIndex) }
+    var seekPulse by remember(track.id) { mutableLongStateOf(0L) }
+    var recenterPulse by remember(track.id) { mutableLongStateOf(0L) }
 
-    // Al cambiar de canción, reactiva el seguimiento y vuelve al inicio sin cortar el audio
-    LaunchedEffect(track.id) {
-        autoScrollEnabled = true
-        listState.scrollToItem(0)
+    // Motor de sincronización reactivo e interpolado a 60fps: solo recompone cuando cambia la línea activa
+    LaunchedEffect(track.id, timeline, lyricOffsetMs) {
+        var latestSnapshot = progressStateFlow.value
+        var lastSeekGeneration = latestSnapshot.seekGeneration
+        var frameTickerJob: Job? = null
+
+        fun applySnapshot(snapshot: PlaybackProgressState, nowMs: Long) {
+            if (snapshot.trackId == track.id && snapshot.durationMs > 0L &&
+                abs(snapshot.durationMs - effectiveDurationMs) >= 500L
+            ) {
+                effectiveDurationMs = snapshot.durationMs
+            }
+
+            val interpolatedPosMs = LyricsSyncClock.interpolatedPositionMs(
+                progress = snapshot,
+                nowMonotonicMs = nowMs,
+                expectedTrackId = track.id,
+                fallbackDurationMs = effectiveDurationMs,
+            )
+
+            val nextActive = timeline.findActiveItemIndex(
+                positionMs = interpolatedPosMs,
+                lyricOffsetMs = lyricOffsetMs,
+                anticipationMs = 0L,
+            )
+            val canAnticipate = snapshot.isPlaying &&
+                !snapshot.isBuffering &&
+                (snapshot.trackId == null || snapshot.trackId == track.id)
+            val anticipationMs = if (canAnticipate) LyricsSyncClock.DEFAULT_SCROLL_ANTICIPATION_MS else 0L
+            val nextScrollTarget = timeline.findActiveItemIndex(
+                positionMs = interpolatedPosMs,
+                lyricOffsetMs = lyricOffsetMs,
+                anticipationMs = anticipationMs,
+            )
+
+            if (activeItemIndex != nextActive) {
+                activeItemIndex = nextActive
+            }
+            if (scrollTargetIndex != nextScrollTarget) {
+                scrollTargetIndex = nextScrollTarget
+            }
+        }
+
+        fun updateFrameTicker(snapshot: PlaybackProgressState) {
+            val shouldTick = snapshot.isPlaying &&
+                !snapshot.isBuffering &&
+                (snapshot.trackId == null || snapshot.trackId == track.id)
+            if (shouldTick) {
+                if (frameTickerJob?.isActive != true) {
+                    frameTickerJob = launch {
+                        while (isActive) {
+                            withFrameNanos {
+                                applySnapshot(latestSnapshot, monotonicTimeMs())
+                            }
+                        }
+                    }
+                }
+            } else {
+                frameTickerJob?.cancel()
+                frameTickerJob = null
+            }
+        }
+
+        applySnapshot(latestSnapshot, monotonicTimeMs())
+        updateFrameTicker(latestSnapshot)
+
+        try {
+            progressStateFlow.collect { snapshot ->
+                latestSnapshot = snapshot
+                if (snapshot.seekGeneration != lastSeekGeneration) {
+                    lastSeekGeneration = snapshot.seekGeneration
+                    seekPulse++
+                }
+                applySnapshot(snapshot, monotonicTimeMs())
+                updateFrameTicker(snapshot)
+            }
+        } finally {
+            frameTickerJob?.cancel()
+        }
     }
 
     // Desactiva auto-scroll cuando el usuario arrastra manualmente en móvil
@@ -346,24 +456,47 @@ private fun SyncedLyricsBody(
         }
     }
 
-    // Scroll centrado automático suave cuando cambia la línea activa
-    LaunchedEffect(track.id, activeItemIndex, autoScrollEnabled, viewportHeightPx) {
-        if (!autoScrollEnabled || activeItemIndex < 0 || viewportHeightPx <= 0) return@LaunchedEffect
-        val centerOffsetPx = -(viewportHeightPx * 0.34f).toInt()
-        listState.animateScrollToItem(
-            index = activeItemIndex,
-            scrollOffset = centerOffsetPx,
+    // Auto-scroll unificado: evita carreras al cambiar de pista, salta limpio tras seek y centra con suavidad
+    var lastScrolledTrackId by remember { mutableStateOf<String?>(null) }
+    var lastHandledSeekPulse by remember(track.id) { mutableLongStateOf(0L) }
+    var lastHandledRecenterPulse by remember(track.id) { mutableLongStateOf(0L) }
+
+    LaunchedEffect(track.id, scrollTargetIndex, seekPulse, recenterPulse, autoScrollEnabled, viewportHeightPx) {
+        if (!autoScrollEnabled || viewportHeightPx <= 0) return@LaunchedEffect
+
+        val isTrackSwitch = lastScrolledTrackId != track.id
+        val isSeekJump = seekPulse != lastHandledSeekPulse
+        val isManualRecenter = recenterPulse != lastHandledRecenterPulse
+
+        lastScrolledTrackId = track.id
+        lastHandledSeekPulse = seekPulse
+        lastHandledRecenterPulse = recenterPulse
+
+        val targetIndex = if (isSeekJump || isManualRecenter) activeItemIndex else scrollTargetIndex
+        if (targetIndex < 0) {
+            if (isTrackSwitch || isSeekJump || isManualRecenter) {
+                listState.scrollToItem(0)
+            }
+            return@LaunchedEffect
+        }
+
+        listState.smoothCenterLyricItem(
+            targetIndex = targetIndex,
+            viewportHeightPx = viewportHeightPx,
+            immediate = isTrackSwitch || isSeekJump,
         )
     }
 
     val syncBadgeText = when (timeline.syncMode) {
         LyricsSyncMode.TIMED_LRC -> "SINCRONIZADA"
+        LyricsSyncMode.TIMED_BLOCKS -> "BLOQUES CON MARCA"
         LyricsSyncMode.ESTIMATED -> "RITMO ESTIMADO"
     }
+    val offsetLabel = remember(lyricOffsetMs) { LyricsSyncClock.formatOffsetLabel(lyricOffsetMs) }
 
     Box(modifier = modifier) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Indicador editorial discreto del modo de sincronización
+            // Indicador editorial discreto del modo de sincronización + ajuste fino de offset
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -374,6 +507,7 @@ private fun SyncedLyricsBody(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f),
                 ) {
                     Box(
                         modifier = Modifier
@@ -388,19 +522,133 @@ private fun SyncedLyricsBody(
                             letterSpacing = 1.1.sp,
                             fontWeight = FontWeight.Bold,
                         ),
-                        color = Color.White.copy(alpha = 0.60f),
+                        color = Color.White.copy(alpha = 0.66f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
-                if (onSeekTo != null) {
-                    Text(
-                        text = "Pulsa un verso para saltar",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.sp,
-                            letterSpacing = 0.4.sp,
-                        ),
-                        color = Color.White.copy(alpha = 0.42f),
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (onChangeLyricOffsetMs != null) {
+                        val isOffsetActive = lyricOffsetMs != 0L || showOffsetControls
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = "Ajustar desfase de sincronización de letras",
+                                ) {
+                                    showOffsetControls = !showOffsetControls
+                                },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (isOffsetActive) {
+                                accentColor.copy(alpha = 0.18f)
+                            } else {
+                                EditorialCardBg.copy(alpha = 0.55f)
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (isOffsetActive) accentColor.copy(alpha = 0.52f) else Color.White.copy(alpha = 0.14f),
+                            ),
+                        ) {
+                            Text(
+                                text = if (lyricOffsetMs == 0L) "Ajuste ±" else "Sincro $offsetLabel",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.sp,
+                                    letterSpacing = 0.4.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = if (isOffsetActive) Color.White else Color.White.copy(alpha = 0.68f),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
+                    } else if (onSeekTo != null) {
+                        Text(
+                            text = "Pulsa un verso para saltar",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                letterSpacing = 0.4.sp,
+                            ),
+                            color = Color.White.copy(alpha = 0.42f),
+                        )
+                    }
+                }
+            }
+
+            // Controles discretos de ajuste fino de offset (±250 ms) sin cortar el audio
+            AnimatedVisibility(
+                visible = showOffsetControls && onChangeLyricOffsetMs != null,
+                enter = fadeIn(tween(140)),
+                exit = fadeOut(tween(120)),
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 2.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = EditorialCardBg.copy(alpha = 0.84f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f)),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Ajuste de sincronización ($offsetLabel)",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                            )
+                            Text(
+                                text = "+ adelanta la letra · − la atrasa",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                color = Color.White.copy(alpha = 0.56f),
+                            )
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OffsetStepPill(
+                                label = "−0.25s",
+                                enabled = lyricOffsetMs > AppSettingsState.MIN_LYRIC_OFFSET_MS,
+                                onClick = {
+                                    onChangeLyricOffsetMs?.invoke(
+                                        AppSettingsState.clampLyricOffsetMs(
+                                            lyricOffsetMs - AppSettingsState.LYRIC_OFFSET_STEP_MS,
+                                        ),
+                                    )
+                                },
+                            )
+                            if (lyricOffsetMs != 0L) {
+                                OffsetStepPill(
+                                    label = "0",
+                                    enabled = true,
+                                    accentColor = accentColor,
+                                    onClick = { onChangeLyricOffsetMs?.invoke(0L) },
+                                )
+                            }
+                            OffsetStepPill(
+                                label = "+0.25s",
+                                enabled = lyricOffsetMs < AppSettingsState.MAX_LYRIC_OFFSET_MS,
+                                onClick = {
+                                    onChangeLyricOffsetMs?.invoke(
+                                        AppSettingsState.clampLyricOffsetMs(
+                                            lyricOffsetMs + AppSettingsState.LYRIC_OFFSET_STEP_MS,
+                                        ),
+                                    )
+                                },
+                            )
+                        }
+                    }
                 }
             }
 
@@ -457,7 +705,12 @@ private fun SyncedLyricsBody(
                                 onClick = onSeekTo?.let { seek ->
                                     {
                                         autoScrollEnabled = true
-                                        seek(item.startMs)
+                                        val targetAudioMs = LyricsSyncClock.seekPositionForLine(
+                                            lineStartMs = item.startMs,
+                                            lyricOffsetMs = lyricOffsetMs,
+                                            durationMs = effectiveDurationMs,
+                                        )
+                                        seek(targetAudioMs)
                                     }
                                 },
                             )
@@ -486,7 +739,7 @@ private fun SyncedLyricsBody(
 
         // Botón discreto "Recentrar" cuando el usuario desliza manualmente
         AnimatedVisibility(
-            visible = !autoScrollEnabled && activeItemIndex >= 0,
+            visible = !autoScrollEnabled && (activeItemIndex >= 0 || listState.firstVisibleItemIndex > 0),
             enter = fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 2 },
             exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 2 },
             modifier = Modifier
@@ -498,15 +751,7 @@ private fun SyncedLyricsBody(
                     .clip(RoundedCornerShape(999.dp))
                     .clickable(role = Role.Button) {
                         autoScrollEnabled = true
-                        if (activeItemIndex >= 0 && viewportHeightPx > 0) {
-                            coroutineScope.launch {
-                                val centerOffsetPx = -(viewportHeightPx * 0.34f).toInt()
-                                listState.animateScrollToItem(
-                                    index = activeItemIndex,
-                                    scrollOffset = centerOffsetPx,
-                                )
-                            }
-                        }
+                        recenterPulse++
                     },
                 shape = RoundedCornerShape(999.dp),
                 color = EditorialCardBg.copy(alpha = 0.94f),
@@ -536,6 +781,81 @@ private fun SyncedLyricsBody(
     }
 }
 
+/**
+ * Centra suavemente la línea [targetIndex] en la banda focal superior-central (~36% del viewport)
+ * usando desplazamiento exacto por píxel (`animateScrollBy`) cuando el verso ya está en pantalla
+ * para evitar los tirones de estimación de `LazyColumn`, o salto directo si hubo un `seek` grande.
+ */
+private suspend fun LazyListState.smoothCenterLyricItem(
+    targetIndex: Int,
+    viewportHeightPx: Int,
+    immediate: Boolean,
+) {
+    if (viewportHeightPx <= 0 || targetIndex < 0) return
+
+    val focalY = (viewportHeightPx * 0.36f).toInt()
+    val visibleItem = layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetIndex }
+    if (visibleItem != null) {
+        val itemCenterY = visibleItem.offset + (visibleItem.size / 2)
+        val deltaPx = (itemCenterY - focalY).toFloat()
+        if (abs(deltaPx) < 6f) return
+        if (immediate) {
+            scrollBy(deltaPx)
+        } else {
+            animateScrollBy(
+                value = deltaPx,
+                animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing),
+            )
+        }
+        return
+    }
+
+    val approxTopOffsetPx = -(viewportHeightPx * 0.30f).toInt()
+    val distance = abs(targetIndex - firstVisibleItemIndex)
+    if (immediate || distance > 8) {
+        scrollToItem(index = targetIndex, scrollOffset = approxTopOffsetPx)
+        // Tras medir el ítem recién traído a pantalla, ajustamos con precisión su centro vertical
+        withFrameNanos { }
+        val settled = layoutInfo.visibleItemsInfo.firstOrNull { it.index == targetIndex } ?: return
+        val settledDelta = (settled.offset + (settled.size / 2) - focalY).toFloat()
+        if (abs(settledDelta) > 10f) {
+            scrollBy(settledDelta)
+        }
+    } else {
+        animateScrollToItem(index = targetIndex, scrollOffset = approxTopOffsetPx)
+    }
+}
+
+@Composable
+private fun OffsetStepPill(
+    label: String,
+    enabled: Boolean,
+    accentColor: Color = Color.White,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(8.dp),
+        color = Color.White.copy(alpha = if (enabled) 0.10f else 0.04f),
+        border = BorderStroke(
+            1.dp,
+            accentColor.copy(alpha = if (enabled) 0.32f else 0.10f),
+        ),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            color = Color.White.copy(alpha = if (enabled) 0.92f else 0.35f),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+}
+
 @Composable
 private fun SyncedLyricLineRow(
     text: String,
@@ -550,7 +870,7 @@ private fun SyncedLyricLineRow(
             LyricLineState.PAST -> Color.White.copy(alpha = 0.32f)
             LyricLineState.UPCOMING -> Color.White.copy(alpha = 0.56f)
         },
-        animationSpec = tween(durationMillis = 260),
+        animationSpec = tween(durationMillis = 150),
         label = "LyricLineColor",
     )
     val containerColor by animateColorAsState(
@@ -559,7 +879,7 @@ private fun SyncedLyricLineRow(
         } else {
             Color.Transparent
         },
-        animationSpec = tween(durationMillis = 240),
+        animationSpec = tween(durationMillis = 150),
         label = "LyricContainerColor",
     )
     val borderColor by animateColorAsState(
@@ -568,17 +888,17 @@ private fun SyncedLyricLineRow(
         } else {
             Color.Transparent
         },
-        animationSpec = tween(durationMillis = 240),
+        animationSpec = tween(durationMillis = 150),
         label = "LyricBorderColor",
     )
     val scale by animateFloatAsState(
         targetValue = if (isActive) 1.035f else 0.985f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
         label = "LyricLineScale",
     )
     val barAlpha by animateFloatAsState(
         targetValue = if (isActive) 1f else 0f,
-        animationSpec = tween(durationMillis = 220),
+        animationSpec = tween(durationMillis = 140),
         label = "LyricAccentBarAlpha",
     )
 

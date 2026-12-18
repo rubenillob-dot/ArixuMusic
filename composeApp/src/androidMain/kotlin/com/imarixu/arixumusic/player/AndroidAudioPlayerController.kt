@@ -104,11 +104,20 @@ class AndroidAudioPlayerController(
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _isPlaying.value = isPlaying
             if (isPlaying) {
+                syncPositionAndDuration()
                 startProgressUpdates()
             } else {
                 stopProgressUpdates()
                 syncPositionAndDuration()
             }
+        }
+
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            syncPositionAndDuration()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -543,6 +552,7 @@ class AndroidAudioPlayerController(
     }
 
     private companion object {
-        const val PROGRESS_POLL_INTERVAL_MS: Long = 250L
+        // Muestreo a 10 Hz (ligero en proceso con Media3) como ancla de baja latencia para interpolación de letras
+        const val PROGRESS_POLL_INTERVAL_MS: Long = 100L
     }
 }

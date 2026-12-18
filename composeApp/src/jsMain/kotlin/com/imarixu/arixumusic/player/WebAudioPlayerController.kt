@@ -4,6 +4,7 @@ import com.imarixu.arixumusic.core.security.UrlSecurityValidator
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.domain.player.AudioPlayerController
 import kotlinx.browser.document
+import kotlinx.browser.window
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -52,6 +53,7 @@ class WebAudioPlayerController : AudioPlayerController {
     private var pendingSeekMs: Long? = null
     private var playbackRequestId: Long = 0L
     private var listenersAttached: Boolean = false
+    private var progressTimerId: Int? = null
     private var isDisposed: Boolean = false
 
     private val onLoadStart: (Event) -> Unit = {
@@ -63,6 +65,8 @@ class WebAudioPlayerController : AudioPlayerController {
     private val onWaiting: (Event) -> Unit = {
         if (!isDisposed) {
             _isBuffering.value = true
+            stopProgressTimer()
+            syncCurrentTimeFromAudio()
         }
     }
 
@@ -70,6 +74,7 @@ class WebAudioPlayerController : AudioPlayerController {
         if (!isDisposed) {
             syncDurationFromAudio()
             applyPendingSeekIfReady()
+            syncCurrentTimeFromAudio()
         }
     }
 
@@ -78,6 +83,7 @@ class WebAudioPlayerController : AudioPlayerController {
             _isBuffering.value = false
             _errorMessage.value = null
             applyPendingSeekIfReady()
+            syncCurrentTimeFromAudio()
         }
     }
 
@@ -86,18 +92,43 @@ class WebAudioPlayerController : AudioPlayerController {
             _isBuffering.value = false
             _isPlaying.value = true
             _errorMessage.value = null
+            syncCurrentTimeFromAudio()
+            startProgressTimer()
         }
     }
 
     private val onPlay: (Event) -> Unit = {
         if (!isDisposed) {
             _isPlaying.value = true
+            _isBuffering.value = audio.readyState.toInt() < READY_STATE_HAVE_FUTURE_DATA
+            syncCurrentTimeFromAudio()
         }
     }
 
     private val onPause: (Event) -> Unit = {
         if (!isDisposed) {
             _isPlaying.value = false
+            stopProgressTimer()
+            syncCurrentTimeFromAudio()
+        }
+    }
+
+    private val onSeeking: (Event) -> Unit = {
+        if (!isDisposed) {
+            if (audio.readyState.toInt() < READY_STATE_HAVE_FUTURE_DATA) {
+                _isBuffering.value = true
+            }
+            syncCurrentTimeFromAudio()
+        }
+    }
+
+    private val onSeeked: (Event) -> Unit = {
+        if (!isDisposed) {
+            _isBuffering.value = false
+            syncCurrentTimeFromAudio()
+            if (!audio.paused && !audio.ended) {
+                startProgressTimer()
+            }
         }
     }
 
@@ -111,6 +142,7 @@ class WebAudioPlayerController : AudioPlayerController {
         if (!isDisposed) {
             _isPlaying.value = false
             _isBuffering.value = false
+            stopProgressTimer()
             val totalDuration = _duration.value
             if (totalDuration > 0L) {
                 _progress.value = totalDuration
@@ -123,6 +155,7 @@ class WebAudioPlayerController : AudioPlayerController {
         if (!isDisposed && loadedAudioUrl != null) {
             _isPlaying.value = false
             _isBuffering.value = false
+            stopProgressTimer()
             _errorMessage.value = mapMediaErrorMessage(audio.error?.code?.toInt())
         }
     }
@@ -131,7 +164,13 @@ class WebAudioPlayerController : AudioPlayerController {
         if (!isDisposed) {
             syncDurationFromAudio()
             syncCurrentTimeFromAudio()
-            _isPlaying.value = !audio.paused && !audio.ended
+            val actuallyPlaying = !audio.paused && !audio.ended
+            _isPlaying.value = actuallyPlaying
+            if (isDocumentHidden() || !actuallyPlaying) {
+                stopProgressTimer()
+            } else {
+                startProgressTimer()
+            }
         }
     }
 
@@ -149,6 +188,8 @@ class WebAudioPlayerController : AudioPlayerController {
         audio.addEventListener("playing", onPlaying)
         audio.addEventListener("play", onPlay)
         audio.addEventListener("pause", onPause)
+        audio.addEventListener("seeking", onSeeking)
+        audio.addEventListener("seeked", onSeeked)
         audio.addEventListener("timeupdate", onTimeUpdate)
         audio.addEventListener("ended", onEnded)
         audio.addEventListener("error", onError)
@@ -166,6 +207,8 @@ class WebAudioPlayerController : AudioPlayerController {
         audio.removeEventListener("playing", onPlaying)
         audio.removeEventListener("play", onPlay)
         audio.removeEventListener("pause", onPause)
+        audio.removeEventListener("seeking", onSeeking)
+        audio.removeEventListener("seeked", onSeeked)
         audio.removeEventListener("timeupdate", onTimeUpdate)
         audio.removeEventListener("ended", onEnded)
         audio.removeEventListener("error", onError)
@@ -188,6 +231,7 @@ class WebAudioPlayerController : AudioPlayerController {
         pendingSeekMs = null
 
         if (isDifferentSource) {
+            stopProgressTimer()
             audio.pause()
             loadedAudioUrl = safeTrack.audioUrl
             _progress.value = 0L
@@ -208,7 +252,9 @@ class WebAudioPlayerController : AudioPlayerController {
     override fun pause() {
         if (isDisposed) return
         playbackRequestId++
+        stopProgressTimer()
         audio.pause()
+        syncCurrentTimeFromAudio()
         _isPlaying.value = false
         _isBuffering.value = false
     }
@@ -248,6 +294,7 @@ class WebAudioPlayerController : AudioPlayerController {
             playbackRequestId++
             pendingSeekMs = null
             loadedAudioUrl = null
+            stopProgressTimer()
             audio.pause()
             audio.removeAttribute("src")
             audio.load()
@@ -270,6 +317,7 @@ class WebAudioPlayerController : AudioPlayerController {
         if (_currentTrack.value?.id != safeSelected.id || loadedAudioUrl != safeSelected.audioUrl) {
             playbackRequestId++
             pendingSeekMs = null
+            stopProgressTimer()
             audio.pause()
             loadedAudioUrl = safeSelected.audioUrl
             _currentTrack.value = safeSelected
@@ -290,6 +338,7 @@ class WebAudioPlayerController : AudioPlayerController {
         playbackRequestId++
         pendingSeekMs = null
         loadedAudioUrl = null
+        stopProgressTimer()
         detachListeners()
         audio.pause()
         audio.removeAttribute("src")
@@ -297,6 +346,29 @@ class WebAudioPlayerController : AudioPlayerController {
         _isPlaying.value = false
         _isBuffering.value = false
     }
+
+    private fun startProgressTimer() {
+        if (isDisposed || progressTimerId != null || isDocumentHidden()) return
+        progressTimerId = window.setInterval(
+            handler = {
+                if (isDisposed || audio.paused || audio.ended) {
+                    stopProgressTimer()
+                } else {
+                    syncCurrentTimeFromAudio()
+                }
+            },
+            timeout = PROGRESS_SYNC_INTERVAL_MS,
+        )
+    }
+
+    private fun stopProgressTimer() {
+        val id = progressTimerId ?: return
+        progressTimerId = null
+        window.clearInterval(id)
+    }
+
+    private fun isDocumentHidden(): Boolean =
+        js("typeof document !== 'undefined' && document.hidden === true") as Boolean
 
     private fun syncDurationFromAudio() {
         val rawSeconds = audio.duration
@@ -317,6 +389,7 @@ class WebAudioPlayerController : AudioPlayerController {
         if (audio.readyState.toInt() >= READY_STATE_HAVE_METADATA) {
             pendingSeekMs = null
             runCatching { audio.currentTime = targetMs / 1_000.0 }
+            syncCurrentTimeFromAudio()
         }
     }
 
@@ -343,5 +416,8 @@ class WebAudioPlayerController : AudioPlayerController {
 
     private companion object {
         const val READY_STATE_HAVE_METADATA: Int = 1
+        const val READY_STATE_HAVE_FUTURE_DATA: Int = 3
+        // Supera la cadencia gruesa de `timeupdate` (~250-350 ms) con muestreo de 100 ms solo mientras suena
+        const val PROGRESS_SYNC_INTERVAL_MS: Int = 100
     }
 }

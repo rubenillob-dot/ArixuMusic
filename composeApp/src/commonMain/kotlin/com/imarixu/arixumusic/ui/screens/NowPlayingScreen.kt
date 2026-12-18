@@ -98,6 +98,8 @@ fun NowPlayingScreen(
     onSelectQueueTrack: (Track) -> Unit = {},
     initialLyricsMode: Boolean = false,
     showLoreNote: Boolean = true,
+    lyricOffsetMs: Long = 0L,
+    onChangeLyricOffsetMs: ((Long) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val track = playbackMeta.currentTrack ?: return
@@ -206,6 +208,8 @@ fun NowPlayingScreen(
                                         isPlaying = playbackMeta.isPlaying,
                                         eraName = era?.name,
                                         queueCount = playbackMeta.queue.size,
+                                        lyricOffsetMs = lyricOffsetMs,
+                                        onChangeLyricOffsetMs = onChangeLyricOffsetMs,
                                         showLoreNote = showLoreNote,
                                         onCollapse = onCollapse,
                                         onSeekTo = onSeekTo,

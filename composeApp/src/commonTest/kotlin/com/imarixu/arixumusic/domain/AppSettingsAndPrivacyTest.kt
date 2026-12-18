@@ -45,6 +45,7 @@ class AppSettingsAndPrivacyTest {
         manager.setDefaultRepeatMode(RepeatMode.ALL)
         manager.setDataSaverMode(true)
         manager.setShowLyricsAndLoreByDefault(false)
+        manager.setLyricOffsetMs(750L)
         manager.setSaveRecentHistory(false)
 
         // Nueva instancia restaura los valores persistidos
@@ -54,7 +55,14 @@ class AppSettingsAndPrivacyTest {
         assertEquals(RepeatMode.ALL, restored.state.value.defaultRepeatMode)
         assertTrue(restored.state.value.dataSaverMode)
         assertFalse(restored.state.value.showLyricsAndLoreByDefault)
+        assertEquals(750L, restored.state.value.lyricOffsetMs)
         assertFalse(restored.state.value.saveRecentHistory)
+
+        // Limita el offset dentro del rango seguro
+        restored.setLyricOffsetMs(99_000L)
+        assertEquals(AppSettingsState.MAX_LYRIC_OFFSET_MS, restored.state.value.lyricOffsetMs)
+        restored.setLyricOffsetMs(-99_000L)
+        assertEquals(AppSettingsState.MIN_LYRIC_OFFSET_MS, restored.state.value.lyricOffsetMs)
 
         // Restauración a predeterminados
         restored.resetToDefaults()

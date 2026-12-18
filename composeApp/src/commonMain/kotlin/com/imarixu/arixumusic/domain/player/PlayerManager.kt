@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic.domain.player
 
+import com.imarixu.arixumusic.core.monotonicTimeMs
 import com.imarixu.arixumusic.core.security.InputSanitizer
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
 import com.imarixu.arixumusic.domain.model.PlaybackProgressState
@@ -30,6 +31,7 @@ class PlayerManager(
     private val scope: CoroutineScope,
     private val random: Random = Random.Default,
     private val restartTrackThresholdMs: Long = DEFAULT_RESTART_THRESHOLD_MS,
+    private val monotonicClockMs: () -> Long = ::monotonicTimeMs,
 ) {
     private val _state = MutableStateFlow(PlayerState())
     val state: StateFlow<PlayerState> = _state.asStateFlow()
@@ -42,12 +44,16 @@ class PlayerManager(
 
     private val collectorJobs = mutableListOf<Job>()
     private var autoplayNextEnabled: Boolean = true
+    private var seekGeneration: Long = 0L
 
     init {
         observeController()
     }
 
-    private fun updatePlayerState(transform: (PlayerState) -> PlayerState): PlayerState {
+    private fun updatePlayerState(
+        bumpSeekGeneration: Boolean = false,
+        transform: (PlayerState) -> PlayerState,
+    ): PlayerState {
         var latest = _state.value
         _state.update { current ->
             val updated = transform(current)
@@ -57,7 +63,25 @@ class PlayerManager(
         // Proyecta el estado más reciente de _state para evitar desfasajes en actualizaciones concurrentes
         val snapshot = _state.value
         _metaState.value = snapshot.toMetaState()
-        _progressState.value = snapshot.toProgressState()
+
+        val previousProgress = _progressState.value
+        val trackChanged = previousProgress.trackId != snapshot.currentTrack?.id
+        val progressChanged = previousProgress.progressMs != snapshot.progressMs ||
+            previousProgress.durationMs != snapshot.durationMs ||
+            previousProgress.isPlaying != snapshot.isPlaying ||
+            previousProgress.isBuffering != snapshot.isBuffering ||
+            trackChanged
+
+        if (bumpSeekGeneration || trackChanged) {
+            seekGeneration++
+        }
+
+        if (progressChanged || bumpSeekGeneration) {
+            _progressState.value = snapshot.toProgressState(
+                updatedAtMonotonicMs = monotonicClockMs(),
+                seekGeneration = seekGeneration,
+            )
+        }
         return latest
     }
 
@@ -74,7 +98,14 @@ class PlayerManager(
         }
         collectorJobs += scope.launch {
             controller.progress.collect { positionMs ->
-                updatePlayerState { it.copy(progressMs = positionMs.coerceAtLeast(0L)) }
+                val safePos = positionMs.coerceAtLeast(0L)
+                val prevPos = _state.value.progressMs
+                val isExternalDiscontinuity =
+                    (safePos < prevPos - EXTERNAL_SEEK_BACKWARD_TOLERANCE_MS) ||
+                        (safePos - prevPos > EXTERNAL_SEEK_FORWARD_THRESHOLD_MS)
+                updatePlayerState(bumpSeekGeneration = isExternalDiscontinuity) {
+                    it.copy(progressMs = safePos)
+                }
             }
         }
         collectorJobs += scope.launch {
@@ -229,7 +260,7 @@ class PlayerManager(
         } else {
             positionMs.coerceAtLeast(0L)
         }
-        updatePlayerState { it.copy(progressMs = clamped) }
+        updatePlayerState(bumpSeekGeneration = true) { it.copy(progressMs = clamped) }
         controller.seekTo(clamped)
     }
 
@@ -440,7 +471,7 @@ class PlayerManager(
     }
 
     private fun replayTrackFromStart(track: Track) {
-        updatePlayerState {
+        updatePlayerState(bumpSeekGeneration = true) {
             it.copy(
                 currentTrack = track,
                 progressMs = 0L,
@@ -524,5 +555,7 @@ class PlayerManager(
 
     companion object {
         const val DEFAULT_RESTART_THRESHOLD_MS: Long = 3_000L
+        private const val EXTERNAL_SEEK_BACKWARD_TOLERANCE_MS: Long = 250L
+        private const val EXTERNAL_SEEK_FORWARD_THRESHOLD_MS: Long = 1_500L
     }
 }

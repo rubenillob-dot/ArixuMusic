@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.imarixu.arixumusic.domain.lyrics.LyricsSyncClock
 import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.domain.settings.AppSettingsState
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
@@ -73,6 +74,7 @@ fun SettingsScreen(
     onSetAutoplayNext: (Boolean) -> Unit,
     onSetDefaultRepeatMode: (RepeatMode) -> Unit,
     onSetShowLyricsAndLoreByDefault: (Boolean) -> Unit,
+    onSetLyricOffsetMs: (Long) -> Unit = {},
     onSetDataSaverMode: (Boolean) -> Unit,
     onSetConfirmBeforeClearingData: (Boolean) -> Unit,
     onSetSaveRecentHistory: (Boolean) -> Unit,
@@ -235,6 +237,13 @@ fun SettingsScreen(
                     subtitle = "Muestra las notas de lore del directo y abre la experiencia de letras al expandir el reproductor.",
                     checked = settings.showLyricsAndLoreByDefault,
                     onCheckedChange = onSetShowLyricsAndLoreByDefault,
+                )
+
+                HorizontalDivider(color = ArixuColors.BorderSubtle)
+
+                LyricOffsetSettingsRow(
+                    offsetMs = settings.lyricOffsetMs,
+                    onSetOffsetMs = onSetLyricOffsetMs,
                 )
             }
         }
@@ -625,6 +634,104 @@ private fun SettingsSwitchRow(
                 uncheckedBorderColor = ArixuColors.BorderSubtle,
             ),
         )
+    }
+}
+
+@Composable
+private fun LyricOffsetSettingsRow(
+    offsetMs: Long,
+    onSetOffsetMs: (Long) -> Unit,
+) {
+    val label = LyricsSyncClock.formatOffsetLabel(offsetMs)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "Ajuste fino de letras (offset)",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = ArixuColors.TextPrimary,
+                )
+                Text(
+                    text = "Adelanta (+) o atrasa (−) el resaltado sincronizado de la letra respecto al audio.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = ArixuColors.TextSecondary,
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = if (offsetMs == 0L) ArixuColors.TextSecondary else ArixuColors.AccentActive,
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val step = AppSettingsState.LYRIC_OFFSET_STEP_MS
+            SettingsOffsetButton(
+                label = "−0.25s",
+                enabled = offsetMs > AppSettingsState.MIN_LYRIC_OFFSET_MS,
+                onClick = { onSetOffsetMs(AppSettingsState.clampLyricOffsetMs(offsetMs - step)) },
+                modifier = Modifier.weight(1f),
+            )
+            SettingsOffsetButton(
+                label = "Centrar (0.0s)",
+                enabled = offsetMs != 0L,
+                onClick = { onSetOffsetMs(0L) },
+                modifier = Modifier.weight(1.2f),
+            )
+            SettingsOffsetButton(
+                label = "+0.25s",
+                enabled = offsetMs < AppSettingsState.MAX_LYRIC_OFFSET_MS,
+                onClick = { onSetOffsetMs(AppSettingsState.clampLyricOffsetMs(offsetMs + step)) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsOffsetButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = RoundedCornerShape(10.dp),
+        color = if (enabled) ArixuColors.SurfaceElevated else ArixuColors.SurfaceElevated.copy(alpha = 0.5f),
+        border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp, horizontal = 6.dp),
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = if (enabled) ArixuColors.TextPrimary else ArixuColors.TextMuted,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

@@ -42,6 +42,7 @@ data class AppSettingsState(
     val autoplayNext: Boolean = true,
     val defaultRepeatMode: RepeatMode = RepeatMode.OFF,
     val showLyricsAndLoreByDefault: Boolean = true,
+    val lyricOffsetMs: Long = 0L,
     val streamingQuality: StreamingQualityOption = StreamingQualityOption.NORMAL,
     val confirmBeforeClearingData: Boolean = true,
     val saveRecentHistory: Boolean = true,
@@ -51,6 +52,13 @@ data class AppSettingsState(
         get() = streamingQuality == StreamingQualityOption.DATA_SAVER
 
     companion object {
+        const val MIN_LYRIC_OFFSET_MS: Long = -5_000L
+        const val MAX_LYRIC_OFFSET_MS: Long = 5_000L
+        const val LYRIC_OFFSET_STEP_MS: Long = 250L
+
         val Default: AppSettingsState = AppSettingsState()
+
+        fun clampLyricOffsetMs(offsetMs: Long): Long =
+            offsetMs.coerceIn(MIN_LYRIC_OFFSET_MS, MAX_LYRIC_OFFSET_MS)
     }
 }

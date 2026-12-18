@@ -259,6 +259,22 @@ class PlayerManagerTest {
         assertEquals(initialProgressEmissions + 5, progressEmissions)
         assertEquals(5_000L, manager.progressState.value.progressMs)
 
+        // Un seek explícito incrementa seekGeneration y conserva el trackId activo
+        val seekGenBefore = manager.progressState.value.seekGeneration
+        manager.seekTo(25_000L)
+        runCurrent()
+        assertTrue(manager.progressState.value.seekGeneration > seekGenBefore)
+        assertEquals(25_000L, manager.progressState.value.progressMs)
+        assertEquals(tracks[0].id, manager.progressState.value.trackId)
+
+        // Al cambiar de pista se reinicia el progreso a 0ms y se actualiza el trackId del progreso
+        val seekGenBeforeNext = manager.progressState.value.seekGeneration
+        manager.next()
+        runCurrent()
+        assertEquals(tracks[1].id, manager.progressState.value.trackId)
+        assertEquals(0L, manager.progressState.value.progressMs)
+        assertTrue(manager.progressState.value.seekGeneration > seekGenBeforeNext)
+
         metaJob.cancel()
         progressJob.cancel()
     }

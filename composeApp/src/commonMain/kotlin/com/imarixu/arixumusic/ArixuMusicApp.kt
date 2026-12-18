@@ -722,6 +722,7 @@ fun ArixuMusicApp(
                                             onSetAutoplayNext = settingsManager::setAutoplayNext,
                                             onSetDefaultRepeatMode = settingsManager::setDefaultRepeatMode,
                                             onSetShowLyricsAndLoreByDefault = settingsManager::setShowLyricsAndLoreByDefault,
+                                            onSetLyricOffsetMs = settingsManager::setLyricOffsetMs,
                                             onSetDataSaverMode = settingsManager::setDataSaverMode,
                                             onSetConfirmBeforeClearingData = settingsManager::setConfirmBeforeClearingData,
                                             onSetSaveRecentHistory = settingsManager::setSaveRecentHistory,
@@ -848,6 +849,8 @@ fun ArixuMusicApp(
                         onSelectQueueTrack = onSelectQueueTrack,
                         initialLyricsMode = settingsState.showLyricsAndLoreByDefault,
                         showLoreNote = settingsState.showLyricsAndLoreByDefault,
+                        lyricOffsetMs = settingsState.lyricOffsetMs,
+                        onChangeLyricOffsetMs = settingsManager::setLyricOffsetMs,
                     )
                 }
             }

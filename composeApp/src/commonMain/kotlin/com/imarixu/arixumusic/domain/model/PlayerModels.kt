@@ -76,12 +76,20 @@ data class PlaybackMetaState(
 
 /**
  * Proyección inmutable de alta frecuencia reservada únicamente para los composables hoja
- * que dibujan la barra de progreso y los contadores de tiempo.
+ * que dibujan la barra de progreso, contadores de tiempo y sincronización de letras.
+ *
+ * Incluye la marca monotónica de muestreo ([updatedAtMonotonicMs]) y el estado de reproducción/buffering
+ * para permitir interpolación suave entre ticks del reproductor sin recomponer las pantallas padre.
  */
 @Immutable
 data class PlaybackProgressState(
     val progressMs: Long = 0L,
     val durationMs: Long = 0L,
+    val trackId: String? = null,
+    val isPlaying: Boolean = false,
+    val isBuffering: Boolean = false,
+    val updatedAtMonotonicMs: Long = 0L,
+    val seekGeneration: Long = 0L,
 ) {
     val progressFraction: Float
         get() = if (durationMs > 0L) {
@@ -102,7 +110,15 @@ fun PlayerState.toMetaState(): PlaybackMetaState = PlaybackMetaState(
     errorMessage = errorMessage,
 )
 
-fun PlayerState.toProgressState(): PlaybackProgressState = PlaybackProgressState(
+fun PlayerState.toProgressState(
+    updatedAtMonotonicMs: Long = 0L,
+    seekGeneration: Long = 0L,
+): PlaybackProgressState = PlaybackProgressState(
     progressMs = progressMs,
     durationMs = durationMs,
+    trackId = currentTrack?.id,
+    isPlaying = isPlaying,
+    isBuffering = isBuffering,
+    updatedAtMonotonicMs = updatedAtMonotonicMs,
+    seekGeneration = seekGeneration,
 )

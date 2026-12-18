@@ -1,5 +1,15 @@
 package com.imarixu.arixumusic.core
 
+import kotlin.time.TimeSource
+
+private val monotonicOrigin = TimeSource.Monotonic.markNow()
+
+/**
+ * Devuelve un reloj monotónico multiplataforma en milisegundos (inmune a cambios de hora del sistema),
+ * utilizado para interpolar con precisión la posición de audio entre ticks del reproductor.
+ */
+fun monotonicTimeMs(): Long = monotonicOrigin.elapsedNow().inWholeMilliseconds
+
 /**
  * Devuelve la hora local actual en formato 24h (`0..23`) para calcular el saludo dinámico.
  */

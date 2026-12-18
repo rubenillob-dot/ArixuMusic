@@ -77,6 +77,17 @@ class AppSettingsManager(
         updateAndPersist { it.copy(showLyricsAndLoreByDefault = enabled) }
     }
 
+    fun setLyricOffsetMs(offsetMs: Long) {
+        val clamped = AppSettingsState.clampLyricOffsetMs(offsetMs)
+        updateAndPersist { it.copy(lyricOffsetMs = clamped) }
+    }
+
+    fun adjustLyricOffsetMs(deltaMs: Long) {
+        updateAndPersist { current ->
+            current.copy(lyricOffsetMs = AppSettingsState.clampLyricOffsetMs(current.lyricOffsetMs + deltaMs))
+        }
+    }
+
     fun setStreamingQuality(quality: StreamingQualityOption) {
         updateAndPersist { it.copy(streamingQuality = quality) }
     }
