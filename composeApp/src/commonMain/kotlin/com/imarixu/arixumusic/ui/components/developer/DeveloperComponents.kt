@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,7 +47,6 @@ private val TagPillShape = RoundedCornerShape(999.dp)
  * Tarjeta principal de presentación de **Rubén** como desarrollador y creador técnico
  * de ArixuMusic, adaptada automáticamente al modo oscuro y claro.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DeveloperProfileHeroCard(
     modifier: Modifier = Modifier,
@@ -183,20 +180,10 @@ fun DeveloperProfileHeroCard(
             }
 
             Text(
-                text = "Diseño, arquitectura multiplataforma y desarrollo de ${AppLinks.APP_NAME}, una app comunitaria creada con cariño para reunir, escuchar y disfrutar los temazos del canal de ${AppLinks.COMMUNITY_NAME} en Android y Web con una experiencia rápida, cuidada y privada.",
+                text = "Diseño y desarrollo de ${AppLinks.APP_NAME}, creada con cariño para reunir, escuchar y disfrutar los temazos del canal de ${AppLinks.COMMUNITY_NAME} con una experiencia rápida, cuidada y privada.",
                 style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
                 color = ArixuColors.TextSecondary,
             )
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                DeveloperTechChip(label = "Kotlin Multiplatform")
-                DeveloperTechChip(label = "Compose UI")
-                DeveloperTechChip(label = "Android & Web")
-                DeveloperTechChip(label = "Proyecto comunitario")
-            }
         }
     }
 }
@@ -494,26 +481,5 @@ fun DeveloperProjectNoteCard(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun DeveloperTechChip(
-    label: String,
-) {
-    Surface(
-        shape = TagPillShape,
-        color = ArixuColors.SurfaceElevated.copy(alpha = if (ArixuColors.IsDark) 0.85f else 0.95f),
-        border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Medium,
-            ),
-            color = ArixuColors.TextSecondary,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            maxLines = 1,
-        )
     }
 }
