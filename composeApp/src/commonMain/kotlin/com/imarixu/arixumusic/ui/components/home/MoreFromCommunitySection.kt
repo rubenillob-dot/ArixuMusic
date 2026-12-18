@@ -81,7 +81,7 @@ fun MoreFromCommunitySection(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = "VOCES DE LA COMUNIDAD",
+                    text = "AUTORES DE LA COMUNIDAD",
                     style = MaterialTheme.typography.labelSmall.copy(
                         letterSpacing = 1.3.sp,
                         fontWeight = FontWeight.Bold,

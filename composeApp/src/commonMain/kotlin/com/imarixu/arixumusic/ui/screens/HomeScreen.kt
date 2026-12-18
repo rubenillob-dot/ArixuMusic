@@ -53,7 +53,7 @@ import kotlinx.coroutines.delay
  * 1. Cabecera sobria con acento controlado y saludo dinámico según la hora.
  * 2. Índice rápido en 2 columnas con superficies de borde fino 1px.
  * 3. Carrusel editorial "Mixes de la Comunidad" con numeración y collages asimétricos sin duplicar título.
- * 4. Fichas de "Voces de la Comunidad" por autor.
+ * 4. Fichas de "Autores de la comunidad" por autor.
  * 5. Tracklist numerado de "Destacados del directo".
  */
 @Composable
