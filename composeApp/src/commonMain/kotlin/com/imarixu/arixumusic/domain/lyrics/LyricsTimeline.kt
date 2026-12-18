@@ -178,6 +178,15 @@ object LyricsTimelineParser {
         "velocidad", "bps", "bpm",
     )
 
+    /**
+     * Indica si [rawLyrics] contiene al menos una línea cantable real (descartando texto vacío
+     * o bloques compuestos únicamente por cabeceras/etiquetas sin letra).
+     */
+    fun hasSingableLyrics(rawLyrics: String?): Boolean {
+        if (rawLyrics.isNullOrBlank()) return false
+        return !parse(rawLyrics = rawLyrics, durationMs = 60_000L).isEmpty
+    }
+
     fun parse(
         rawLyrics: String?,
         durationMs: Long,

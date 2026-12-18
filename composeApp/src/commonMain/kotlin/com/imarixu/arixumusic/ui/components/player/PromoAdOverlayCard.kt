@@ -77,6 +77,7 @@ fun CommunityPromoAdView(
     onClose: () -> Unit,
     onNextAd: () -> Unit,
     onCollapsePlayer: () -> Unit,
+    onOpenQueue: (() -> Unit)? = null,
     headerModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
@@ -139,6 +140,32 @@ fun CommunityPromoAdView(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+
+            if (onOpenQueue != null) {
+                Surface(
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "Ver cola de reproducción",
+                            onClick = onOpenQueue,
+                        ),
+                    shape = CircleShape,
+                    color = Color(0xFF101014).copy(alpha = 0.72f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = ArixuIcons.QueueMusic,
+                            contentDescription = "Ver cola de reproducción",
+                            tint = Color.White.copy(alpha = 0.90f),
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
             }
 
             IconButton(onClick = onCollapsePlayer) {

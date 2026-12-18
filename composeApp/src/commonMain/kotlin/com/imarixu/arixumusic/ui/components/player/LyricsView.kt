@@ -127,8 +127,8 @@ fun LyricsView(
     val lyricists = remember(track.credits.lyricists) {
         track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
     }
-    val hasRawLyrics = remember(track.id, track.lyrics) {
-        !track.lyrics.isNullOrBlank()
+    val hasSingableLyrics = remember(track.id, track.lyrics) {
+        LyricsTimelineParser.hasSingableLyrics(track.lyrics)
     }
 
     Column(
@@ -176,7 +176,7 @@ fun LyricsView(
                 )
             }
 
-            if (onOpenQueue != null && hasRawLyrics) {
+            if (onOpenQueue != null && hasSingableLyrics) {
                 Surface(
                     modifier = Modifier
                         .padding(end = 6.dp)
@@ -202,41 +202,6 @@ fun LyricsView(
                 }
             }
 
-            if (onOpenPromoAd != null && hasRawLyrics) {
-                Surface(
-                    modifier = Modifier
-                        .padding(end = 4.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "Mostrar tarjeta promocional de la comunidad",
-                            onClick = onOpenPromoAd,
-                        ),
-                    shape = RoundedCornerShape(999.dp),
-                    color = EditorialCardBg.copy(alpha = 0.76f),
-                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.50f)),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Icon(
-                            imageVector = ArixuIcons.Sparkles,
-                            contentDescription = "Ver mini-anuncio de ImArixu",
-                            tint = accentColor,
-                            modifier = Modifier.size(13.dp),
-                        )
-                        Text(
-                            text = "Comunidad",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                        )
-                    }
-                }
-            }
-
             IconButton(onClick = onCollapse) {
                 Icon(
                     imageVector = ArixuIcons.ChevronDown,
@@ -247,7 +212,7 @@ fun LyricsView(
             }
         }
 
-        if (!hasRawLyrics) {
+        if (!hasSingableLyrics) {
             RichNoLyricsState(
                 track = track,
                 lyricists = lyricists,

@@ -2,10 +2,12 @@ package com.imarixu.arixumusic
 
 import com.imarixu.arixumusic.core.ImArixuLinks
 import com.imarixu.arixumusic.core.security.UrlSecurityValidator
+import com.imarixu.arixumusic.domain.lyrics.LyricsTimelineParser
 import com.imarixu.arixumusic.ui.components.player.CommunityPromoCatalog
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -92,5 +94,35 @@ class CommunityPromoCatalogTest {
         }
 
         assertTrue(seen.size >= 8, "La selección aleatoria debe repartirse entre las tarjetas del pack (vistas=${seen.size})")
+    }
+
+    @Test
+    fun autoPromoDisplaysOnlyWhenTrackHasNoSingableLyricsAndWasNotDismissed() {
+        assertFalse(LyricsTimelineParser.hasSingableLyrics(null))
+        assertFalse(LyricsTimelineParser.hasSingableLyrics("   \n  "))
+        assertFalse(LyricsTimelineParser.hasSingableLyrics("[Intro]\n[Instrumental]"))
+        assertTrue(LyricsTimelineParser.hasSingableLyrics("[Intro]\nCódigo Arixu en la tienda"))
+
+        // Sin letra y sin cerrar: muestra el anuncio automáticamente
+        assertTrue(
+            CommunityPromoCatalog.shouldShowAutoPromoInLyrics(
+                hasSingableLyrics = false,
+                dismissedForCurrentTrack = false,
+            ),
+        )
+        // Sin letra pero cerrado con X para esta pista: muestra el estado editorial sin letra
+        assertFalse(
+            CommunityPromoCatalog.shouldShowAutoPromoInLyrics(
+                hasSingableLyrics = false,
+                dismissedForCurrentTrack = true,
+            ),
+        )
+        // Con letra disponible: nunca muestra anuncio automático
+        assertFalse(
+            CommunityPromoCatalog.shouldShowAutoPromoInLyrics(
+                hasSingableLyrics = true,
+                dismissedForCurrentTrack = false,
+            ),
+        )
     }
 }

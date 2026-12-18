@@ -184,4 +184,14 @@ object CommunityPromoCatalog {
         val safeIndex = index.mod(ALL_ADS.size)
         return ALL_ADS[safeIndex]
     }
+
+    /**
+     * Determina si debe mostrarse automáticamente el mini-anuncio comunitario dentro de la vista
+     * de letras: únicamente cuando la pista no tiene letra cantable y el usuario no lo ha cerrado
+     * con `X` para esa pista.
+     */
+    fun shouldShowAutoPromoInLyrics(
+        hasSingableLyrics: Boolean,
+        dismissedForCurrentTrack: Boolean,
+    ): Boolean = !hasSingableLyrics && !dismissedForCurrentTrack
 }
