@@ -793,6 +793,74 @@ object ArixuIcons {
         }
     }
 
+    val QueueMusic: ImageVector by lazy {
+        icon("QueueMusic") {
+            moveTo(3f, 6f)
+            horizontalLineTo(15f)
+            verticalLineTo(8f)
+            horizontalLineTo(3f)
+            close()
+            moveTo(3f, 10f)
+            horizontalLineTo(15f)
+            verticalLineTo(12f)
+            horizontalLineTo(3f)
+            close()
+            moveTo(3f, 14f)
+            horizontalLineTo(11f)
+            verticalLineTo(16f)
+            horizontalLineTo(3f)
+            close()
+            moveTo(17f, 6f)
+            verticalLineTo(14.18f)
+            curveTo(16.69f, 14.07f, 16.35f, 14f, 16f, 14f)
+            curveTo(14.34f, 14f, 13f, 15.34f, 13f, 17f)
+            curveTo(13f, 18.66f, 14.34f, 20f, 16f, 20f)
+            curveTo(17.66f, 20f, 19f, 18.66f, 19f, 17f)
+            verticalLineTo(9f)
+            horizontalLineTo(22f)
+            verticalLineTo(6f)
+            horizontalLineTo(17f)
+            close()
+        }
+    }
+
+    val CenterFocus: ImageVector by lazy {
+        icon("CenterFocus") {
+            moveTo(12f, 8f)
+            curveTo(9.79f, 8f, 8f, 9.79f, 8f, 12f)
+            curveTo(8f, 14.21f, 9.79f, 16f, 12f, 16f)
+            curveTo(14.21f, 16f, 16f, 14.21f, 16f, 12f)
+            curveTo(16f, 9.79f, 14.21f, 8f, 12f, 8f)
+            close()
+            moveTo(12f, 14f)
+            curveTo(10.9f, 14f, 10f, 13.1f, 10f, 12f)
+            curveTo(10f, 10.9f, 10.9f, 10f, 12f, 10f)
+            curveTo(13.1f, 10f, 14f, 10.9f, 14f, 12f)
+            curveTo(14f, 13.1f, 13.1f, 14f, 12f, 14f)
+            close()
+            moveTo(11f, 2f)
+            horizontalLineTo(13f)
+            verticalLineTo(5f)
+            horizontalLineTo(11f)
+            close()
+            moveTo(11f, 19f)
+            horizontalLineTo(13f)
+            verticalLineTo(22f)
+            horizontalLineTo(11f)
+            close()
+            moveTo(2f, 11f)
+            horizontalLineTo(5f)
+            verticalLineTo(13f)
+            horizontalLineTo(2f)
+            close()
+            moveTo(19f, 11f)
+            horizontalLineTo(22f)
+            verticalLineTo(13f)
+            horizontalLineTo(19f)
+            close()
+        }
+    }
+
     private fun icon(
         name: String,
         block: PathBuilder.() -> Unit,

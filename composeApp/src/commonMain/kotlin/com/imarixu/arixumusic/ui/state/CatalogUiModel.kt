@@ -92,19 +92,42 @@ data class CatalogUiModel(
                 }
             }
 
-            val communityMixes = catalog.playlists.map { playlist ->
+            val usedMixLeadCovers = mutableSetOf<String>()
+            val usedMixCollageCovers = mutableSetOf<String>()
+            val communityMixes = catalog.playlists.mapIndexed { mixIndex, playlist ->
                 val tracks = playlistTracksById[playlist.id].orEmpty()
                 val accent = playlist.eraId?.let { eraAccentColors[it] } ?: ArixuColors.AccentCommunity
                 val eraName = playlist.eraId?.let { erasById[it]?.name } ?: "Comunidad"
-                val collageCovers = buildList {
-                    tracks.mapNotNull { it.coverUrl?.takeIf(String::isNotBlank) }
-                        .distinct()
-                        .take(3)
-                        .forEach(::add)
-                    if (isEmpty()) {
-                        playlist.coverUrl?.takeIf(String::isNotBlank)?.let(::add)
+                val trackCovers = tracks
+                    .mapNotNull { it.coverUrl.takeIf(String::isNotBlank) }
+                    .distinct()
+                val playlistCover = playlist.coverUrl.takeIf(String::isNotBlank)
+                val allCandidateCovers = buildList {
+                    // Alterna punto de partida y prioriza portadas aún no vistas para evitar collages repetitivos
+                    if (trackCovers.isNotEmpty()) {
+                        val rotated = if (mixIndex > 0 && trackCovers.size > 1) {
+                            val shift = (mixIndex * 2) % trackCovers.size
+                            trackCovers.drop(shift) + trackCovers.take(shift)
+                        } else {
+                            trackCovers
+                        }
+                        val unseenFirst = rotated.filter { it !in usedMixCollageCovers }
+                        val alreadySeen = rotated.filter { it in usedMixCollageCovers }
+                        addAll(unseenFirst)
+                        addAll(alreadySeen)
                     }
-                }
+                    if (playlistCover != null && playlistCover !in this) {
+                        if (playlistCover !in usedMixLeadCovers && isEmpty()) {
+                            add(0, playlistCover)
+                        } else {
+                            add(playlistCover)
+                        }
+                    }
+                }.distinct()
+
+                val collageCovers = allCandidateCovers.take(3)
+                collageCovers.firstOrNull()?.let(usedMixLeadCovers::add)
+                usedMixCollageCovers.addAll(collageCovers)
                 val topAuthors = tracks
                     .flatMap { it.credits.lyricists }
                     .map { it.trim() }

@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,17 +26,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
 private val TrackCardShape = RoundedCornerShape(10.dp)
 
 /**
- * Fila limpia estilo Spotify Dark para listar canciones comunitarias:
- * - Número opcional a la izquierda (para listas numeradas en `PlaylistDetailScreen`)
- * - Portada cuadrada nítida sin bordes pesados
- * - Título (en morado/acento cuando suena) + subtítulo limpio de autores
- * - Duración e icono de Arixu para favoritos a la derecha
+ * Fila editorial de tracklist para listar canciones comunitarias:
+ * - Numeración tabulada opcional (`01`, `02`...) a la izquierda.
+ * - Superficie limpia con borde fino de 1px al estar activa (`isCurrentTrack`).
+ * - Portada cuadrada nítida, título, créditos y duración alineados con icono de favorito Arixu.
  */
 @Composable
 fun TrackRowCard(
@@ -51,9 +52,14 @@ fun TrackRowCard(
     modifier: Modifier = Modifier,
 ) {
     val containerColor = if (isCurrentTrack) {
-        ArixuColors.SurfaceElevated
+        ArixuColors.Surface
     } else {
         Color.Transparent
+    }
+    val borderStroke = if (isCurrentTrack) {
+        BorderStroke(1.dp, accentColor.copy(alpha = 0.52f))
+    } else {
+        null
     }
 
     val subtitleText = remember(track.credits.lyricists, eraLabel) {
@@ -63,6 +69,9 @@ fun TrackRowCard(
     val formattedDuration = remember(track.durationSec) {
         formatTimeSeconds(track.durationSec)
     }
+    val formattedNumber = remember(trackNumber) {
+        trackNumber?.toString()?.padStart(2, '0')
+    }
 
     Surface(
         modifier = modifier
@@ -71,6 +80,7 @@ fun TrackRowCard(
             .clickable(onClick = onClick),
         shape = TrackCardShape,
         color = containerColor,
+        border = borderStroke,
     ) {
         Row(
             modifier = Modifier
@@ -78,14 +88,16 @@ fun TrackRowCard(
                 .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (trackNumber != null) {
+            if (formattedNumber != null) {
                 Box(
                     modifier = Modifier.width(26.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = trackNumber.toString(),
-                        style = MaterialTheme.typography.labelLarge,
+                        text = formattedNumber,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            letterSpacing = 0.5.sp,
+                        ),
                         fontWeight = if (isCurrentTrack) FontWeight.Bold else FontWeight.Medium,
                         color = if (isCurrentTrack) ArixuColors.AccentActive else ArixuColors.TextMuted,
                         textAlign = TextAlign.Center,
@@ -98,8 +110,8 @@ fun TrackRowCard(
                 title = track.title,
                 coverUrl = track.coverUrl,
                 accentColor = accentColor,
-                size = 48.dp,
-                cornerRadius = 6.dp,
+                size = 46.dp,
+                cornerRadius = 8.dp,
                 isPlayingIndicator = isCurrentTrack && isPlaying,
             )
 
@@ -112,7 +124,7 @@ fun TrackRowCard(
                 Text(
                     text = track.title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (isCurrentTrack) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = if (isCurrentTrack) FontWeight.Bold else FontWeight.SemiBold,
                     color = if (isCurrentTrack) ArixuColors.AccentActive else ArixuColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -120,7 +132,7 @@ fun TrackRowCard(
 
                 Text(
                     text = subtitleText,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = ArixuColors.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -141,7 +153,7 @@ fun TrackRowCard(
             ) {
                 ArixuFavoriteIcon(
                     isFavorite = isFavorite,
-                    size = 28.dp,
+                    size = 26.dp,
                 )
             }
         }

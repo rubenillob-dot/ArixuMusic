@@ -1,7 +1,7 @@
 package com.imarixu.arixumusic.ui.components.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,45 +9,41 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.domain.model.Playlist
-import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.state.CommunityMixUi
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
-private val MixCardShape = RoundedCornerShape(12.dp)
-private val MixCardWidth = 164.dp
-private val MixCardHeight = 180.dp
+private val EditorialMixCardShape = RoundedCornerShape(16.dp)
+private val EditorialMixCardWidth = 236.dp
 
 /**
- * Carrusel horizontal "Mixes de la Comunidad" estilo Spotify Daily Mixes:
- * tarjeta cuadrada con degradado basado en `Era.accentHex`, icono pequeño arriba a la izquierda,
- * título grande superpuesto, composición visual de portadas en la parte inferior y créditos debajo.
+ * Carrusel editorial "Mixes de la Comunidad":
+ * - Rompe el formato cuadrado genérico con tarjetas numeradas (`01`, `02`, `03`...) con borde de 1px.
+ * - Título único (sin duplicación interna/externa), collage asimétrico alternado por índice
+ *   y aire tipográfico limpio para los créditos de la comunidad.
  */
 @Composable
 fun CommunityMixesCarousel(
@@ -61,25 +57,50 @@ fun CommunityMixesCarousel(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = "Mixes de la Comunidad",
-            style = MaterialTheme.typography.titleLarge,
-            color = ArixuColors.TextPrimary,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "EDICIÓN COMUNITARIA",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        letterSpacing = 1.4.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = ArixuColors.AccentActive,
+                )
+                Text(
+                    text = "Mixes de la Comunidad",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = ArixuColors.TextPrimary,
+                )
+            }
+
+            Text(
+                text = "${mixes.size.toString().padStart(2, '0')} VOL.",
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
+                color = ArixuColors.TextMuted,
+            )
+        }
 
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            items(
+            itemsIndexed(
                 items = mixes,
-                key = { "mix-${it.playlist.id}" },
-                contentType = { "community_mix_card" },
-            ) { mix ->
-                CommunityMixCard(
+                key = { _, mix -> "mix-${mix.playlist.id}" },
+                contentType = { _, _ -> "community_mix_card" },
+            ) { index, mix ->
+                EditorialCommunityMixCard(
+                    issueNumber = index + 1,
                     mix = mix,
+                    invertAsymmetry = index % 2 == 1,
                     onClick = { onOpenPlaylist(mix.playlist) },
                 )
             }
@@ -88,149 +109,232 @@ fun CommunityMixesCarousel(
 }
 
 @Composable
-private fun CommunityMixCard(
+private fun EditorialCommunityMixCard(
+    issueNumber: Int,
     mix: CommunityMixUi,
+    invertAsymmetry: Boolean,
     onClick: () -> Unit,
 ) {
-    // Mezcla opaca sobre base morada oscura (#1A1130) para garantizar contraste > 4.5:1 con texto blanco
-    // tanto en modo oscuro como en modo claro e incluso sobre Eras luminosas como el cian (#00E5FF)
-    val cardBrush = remember(mix.accentColor) {
-        val baseDark = Color(0xFF1A1130)
-        Brush.verticalGradient(
-            colors = listOf(
-                lerp(baseDark, mix.accentColor, 0.42f),
-                lerp(baseDark, mix.accentColor, 0.24f),
-                Color(0xFF1D1336),
-            ),
-        )
-    }
+    val issueTag = issueNumber.toString().padStart(2, '0')
+    val tracksLabel = if (mix.trackCount == 1) "1 PISTA" else "${mix.trackCount} PISTAS"
+    val covers = mix.collageCoverUrls.ifEmpty { listOfNotNull(mix.playlist.coverUrl.takeIf(String::isNotBlank)) }
 
-    Column(
+    Surface(
         modifier = Modifier
-            .width(MixCardWidth)
-            .clip(MixCardShape)
+            .width(EditorialMixCardWidth)
+            .clip(EditorialMixCardShape)
             .clickable(onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        shape = EditorialMixCardShape,
+        color = ArixuColors.Surface,
+        border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .width(MixCardWidth)
-                .height(MixCardHeight)
-                .clip(MixCardShape)
-                .background(brush = cardBrush),
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 14.dp),
+            // Cabecera editorial: numeración + punto de Era + contador de pistas
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Esquina superior izquierda: icono discreto + etiqueta MIX
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
+                    Text(
+                        text = issueTag,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.0.sp,
+                        ),
+                        color = ArixuColors.TextPrimary,
+                    )
                     Box(
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(5.dp)
                             .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.35f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = ArixuIcons.MusicNote,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
+                            .background(mix.accentColor),
+                    )
                     Text(
-                        text = "MIX · ${mix.trackCount}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.90f),
+                        text = mix.eraName.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            letterSpacing = 0.8.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = ArixuColors.TextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.width(108.dp),
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = tracksLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.6.sp),
+                    color = ArixuColors.TextSecondary,
+                )
+            }
 
-                // Título grande superpuesto estilo Daily Mix
+            // Collage asimétrico alternado para evitar repetición monótona
+            AsymmetricMixCollage(
+                title = mix.playlist.title,
+                covers = covers,
+                accentColor = mix.accentColor,
+                invertOrder = invertAsymmetry,
+                issueTag = issueTag,
+            )
+
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = ArixuColors.BorderSubtle.copy(alpha = 0.7f),
+            )
+
+            // Bloque tipográfico limpio con título único (sin duplicación)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(18.dp)
+                            .height(2.5.dp)
+                            .clip(CircleShape)
+                            .background(mix.accentColor),
+                    )
+                    Text(
+                        text = "MIX $issueTag",
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.0.sp),
+                        color = ArixuColors.TextMuted,
+                    )
+                }
+
                 Text(
                     text = mix.playlist.title,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 17.sp,
-                        lineHeight = 20.sp,
+                        lineHeight = 21.sp,
                     ),
-                    color = Color.White,
-                    maxLines = 2,
+                    color = ArixuColors.TextPrimary,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
 
-                // Respiro mínimo garantizado entre el título y la fila inferior de miniaturas
-                Spacer(modifier = Modifier.height(14.dp))
-                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = mix.authorsSummary,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        lineHeight = 16.sp,
+                    ),
+                    color = ArixuColors.TextSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.height(32.dp),
+                )
+            }
+        }
+    }
+}
 
-                // Composición visual de portadas en la parte inferior
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    val covers = mix.collageCoverUrls
-                    if (covers.isNotEmpty()) {
-                        covers.take(3).forEachIndexed { idx, url ->
-                            val thumbSize = if (idx == 0) 44.dp else 38.dp
-                            CoverArtwork(
-                                title = mix.playlist.title,
-                                coverUrl = url,
-                                accentColor = mix.accentColor,
-                                size = thumbSize,
-                                cornerRadius = 6.dp,
-                                modifier = Modifier.border(
-                                    width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.25f),
-                                    shape = RoundedCornerShape(6.dp),
-                                ),
-                            )
-                        }
-                    } else {
-                        CoverArtwork(
-                            title = mix.playlist.title,
-                            coverUrl = mix.playlist.coverUrl,
-                            accentColor = mix.accentColor,
-                            size = 44.dp,
-                            cornerRadius = 6.dp,
-                        )
-                    }
-                }
+@Composable
+private fun AsymmetricMixCollage(
+    title: String,
+    covers: List<String>,
+    accentColor: Color,
+    invertOrder: Boolean,
+    issueTag: String,
+) {
+    val primaryCover = covers.getOrNull(0)
+    val secondaryCover = covers.getOrNull(1)
+    val tertiaryCover = covers.getOrNull(2)
+
+    val heroTile: @Composable () -> Unit = {
+        CoverArtwork(
+            title = title,
+            coverUrl = primaryCover,
+            accentColor = accentColor,
+            size = 132.dp,
+            cornerRadius = 12.dp,
+        )
+    }
+
+    val sideStack: @Composable () -> Unit = {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (secondaryCover != null) {
+                CoverArtwork(
+                    title = title,
+                    coverUrl = secondaryCover,
+                    accentColor = accentColor,
+                    size = 62.dp,
+                    cornerRadius = 10.dp,
+                )
+            } else {
+                EditorialAccentStamp(
+                    label = "#$issueTag",
+                    accentColor = accentColor,
+                )
             }
 
-            // Franja inferior de acento estilo Daily Mix de Spotify
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(4.dp)
-                    .background(mix.accentColor),
-            )
+            if (tertiaryCover != null) {
+                CoverArtwork(
+                    title = title,
+                    coverUrl = tertiaryCover,
+                    accentColor = accentColor,
+                    size = 62.dp,
+                    cornerRadius = 10.dp,
+                )
+            } else {
+                EditorialAccentStamp(
+                    label = "MIX",
+                    accentColor = accentColor,
+                )
+            }
         }
+    }
 
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (invertOrder) {
+            sideStack()
+            Spacer(modifier = Modifier.weight(1f))
+            heroTile()
+        } else {
+            heroTile()
+            Spacer(modifier = Modifier.weight(1f))
+            sideStack()
+        }
+    }
+}
+
+@Composable
+private fun EditorialAccentStamp(
+    label: String,
+    accentColor: Color,
+) {
+    Surface(
+        modifier = Modifier.size(62.dp),
+        shape = RoundedCornerShape(10.dp),
+        color = ArixuColors.SurfaceElevated,
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
             Text(
-                text = mix.playlist.title,
-                style = MaterialTheme.typography.titleSmall,
-                color = ArixuColors.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = mix.authorsSummary,
-                style = MaterialTheme.typography.bodyMedium,
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.0.sp,
+                ),
                 color = ArixuColors.TextSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
-
-        Spacer(modifier = Modifier.height(2.dp))
     }
 }

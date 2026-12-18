@@ -21,8 +21,10 @@ import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 
 /**
- * Paleta semántica inmutable que soporta tanto el tema oscuro morado estilo Twitch (`#180E2E`)
- * con acento lavanda como el tema claro de alto contraste alineado con la identidad de ArixuMusic (`#F5F1FC`).
+ * Paleta semántica inmutable con estética editorial/comunitaria propia:
+ * - Oscuro: negro profundo (`#050506`) con superficies sobrias (`#101014`), bordes finos de 1px
+ *   y morado (`#C084FC`) reservado únicamente como acento controlado.
+ * - Claro: blanco roto limpio (`#F7F7F9`) con tarjetas nítidas (`#FFFFFF`) y contraste alto.
  */
 @Immutable
 data class ArixuPalette(
@@ -43,15 +45,15 @@ data class ArixuPalette(
 
 val DarkArixuPalette = ArixuPalette(
     isDark = true,
-    background = Color(0xFF180E2E),
-    surface = Color(0xFF21143D),
-    surfaceElevated = Color(0xFF2B1A4E),
-    surfaceHighlight = Color(0xFF35215F),
-    surfacePressed = Color(0xFF422A73),
-    borderSubtle = Color(0xFF3F296B),
-    textPrimary = Color(0xFFFFFFFF),
-    textSecondary = Color(0xFFC8BCE0),
-    textMuted = Color(0xFFA596C4),
+    background = Color(0xFF050506),
+    surface = Color(0xFF101014),
+    surfaceElevated = Color(0xFF16161C),
+    surfaceHighlight = Color(0xFF1E1E26),
+    surfacePressed = Color(0xFF272732),
+    borderSubtle = Color(0xFF262630),
+    textPrimary = Color(0xFFF6F6F9),
+    textSecondary = Color(0xFFB3B3C2),
+    textMuted = Color(0xFF8C8C9E),
     accentActive = Color(0xFFC084FC),
     onAccentActive = Color(0xFF160A26),
     accentInfo = Color(0xFF00E5FF),
@@ -59,15 +61,15 @@ val DarkArixuPalette = ArixuPalette(
 
 val LightArixuPalette = ArixuPalette(
     isDark = false,
-    background = Color(0xFFF5F1FC),
+    background = Color(0xFFF7F7F9),
     surface = Color(0xFFFFFFFF),
-    surfaceElevated = Color(0xFFECE5F8),
-    surfaceHighlight = Color(0xFFE2D9F3),
-    surfacePressed = Color(0xFFD6C9EC),
-    borderSubtle = Color(0xFFD8CEEC),
-    textPrimary = Color(0xFF11131A),
-    textSecondary = Color(0xFF4F5468),
-    textMuted = Color(0xFF5C6176),
+    surfaceElevated = Color(0xFFEFEFF4),
+    surfaceHighlight = Color(0xFFE5E5EE),
+    surfacePressed = Color(0xFFD9D9E4),
+    borderSubtle = Color(0xFFDCDCE6),
+    textPrimary = Color(0xFF0E0E12),
+    textSecondary = Color(0xFF4B4B5B),
+    textMuted = Color(0xFF5D5D6F),
     accentActive = Color(0xFF8E44EC),
     onAccentActive = Color(0xFFFFFFFF),
     accentInfo = Color(0xFF007C91),

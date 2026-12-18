@@ -62,6 +62,8 @@ data class PlayerState(
 @Immutable
 data class PlaybackMetaState(
     val currentTrack: Track? = null,
+    val queue: List<Track> = emptyList(),
+    val currentIndex: Int = -1,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
     val repeatMode: RepeatMode = RepeatMode.OFF,
@@ -91,6 +93,8 @@ data class PlaybackProgressState(
 
 fun PlayerState.toMetaState(): PlaybackMetaState = PlaybackMetaState(
     currentTrack = currentTrack,
+    queue = queue,
+    currentIndex = currentIndex,
     isPlaying = isPlaying,
     isBuffering = isBuffering,
     repeatMode = repeatMode,

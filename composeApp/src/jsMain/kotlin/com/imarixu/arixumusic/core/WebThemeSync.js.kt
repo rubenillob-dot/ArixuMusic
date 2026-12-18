@@ -23,7 +23,7 @@ private fun applyJsDocumentTheme(bgHex: String, colorScheme: String) {
 }
 
 internal actual fun syncWebDocumentTheme(isDark: Boolean) {
-    val bgHex = if (isDark) "#180E2E" else "#F5F1FC"
+    val bgHex = if (isDark) "#050506" else "#F7F7F9"
     val colorScheme = if (isDark) "dark" else "light"
     applyJsDocumentTheme(bgHex = bgHex, colorScheme = colorScheme)
 }

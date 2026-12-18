@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -44,10 +45,10 @@ fun BottomNavBar(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = ArixuColors.Background.copy(alpha = 0.96f),
+        color = ArixuColors.Background.copy(alpha = 0.98f),
     ) {
         Column(modifier = Modifier.navigationBarsPadding()) {
-            HorizontalDivider(color = ArixuColors.BorderSubtle.copy(alpha = 0.55f))
+            HorizontalDivider(thickness = 1.dp, color = ArixuColors.BorderSubtle)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -58,7 +59,6 @@ fun BottomNavBar(
             ) {
                 MainTab.entries.forEach { tab ->
                     val isSelected = tab == selectedTab
-                    val isDark = ArixuColors.IsDark
                     val icon = when (tab) {
                         MainTab.HOME -> ArixuIcons.Home
                         MainTab.EXPLORE -> ArixuIcons.Search
@@ -80,28 +80,21 @@ fun BottomNavBar(
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
                             Box(
                                 modifier = Modifier
+                                    .width(20.dp)
+                                    .height(2.dp)
                                     .clip(NavActiveIndicatorShape)
-                                    .background(
-                                        if (isSelected) {
-                                            accentColor.copy(alpha = if (isDark) 0.18f else 0.14f)
-                                        } else {
-                                            Color.Transparent
-                                        },
-                                    )
-                                    .padding(horizontal = 14.dp, vertical = 3.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = contentColor,
-                                    modifier = Modifier.size(21.dp),
-                                )
-                            }
+                                    .background(if (isSelected) accentColor else Color.Transparent),
+                            )
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(21.dp),
+                            )
                             Text(
                                 text = tab.label,
                                 style = MaterialTheme.typography.labelMedium,

@@ -9,6 +9,12 @@ import kotlin.test.assertTrue
 
 class ArixuThemeContrastTest {
 
+    private fun contrastRatio(fg: Color, surface: Color): Float {
+        val l1 = maxOf(fg.luminance(), surface.luminance())
+        val l2 = minOf(fg.luminance(), surface.luminance())
+        return (l1 + 0.05f) / (l2 + 0.05f)
+    }
+
     @Test
     fun contrastingInkUsesDarkInkOnBrightAccents() {
         // Morado claro (modo oscuro), cian brillante y rosa luminoso obtienen mayor contraste WCAG con tinta oscura
@@ -33,22 +39,23 @@ class ArixuThemeContrastTest {
     }
 
     @Test
-    fun darkPaletteUsesTwitchPurpleBackgroundWithAccessibleContrast() {
-        val bg = DarkArixuPalette.background
-        // Verifica identidad morada tipo Twitch (canal azul dominante, rojo mayor que verde)
-        assertTrue(bg.blue > bg.red && bg.red > bg.green, "Dark background must be unmistakably purple")
-        assertEquals(Color(0xFF180E2E), bg)
+    fun darkAndLightEditorialPalettesMeetAccessibleContrast() {
+        val darkBg = DarkArixuPalette.background
+        val darkSurface = DarkArixuPalette.surface
+        assertEquals(Color(0xFF050506), darkBg)
+        assertEquals(Color(0xFF101014), darkSurface)
 
-        fun contrastRatio(fg: Color, surface: Color): Float {
-            val l1 = maxOf(fg.luminance(), surface.luminance())
-            val l2 = minOf(fg.luminance(), surface.luminance())
-            return (l1 + 0.05f) / (l2 + 0.05f)
-        }
-
-        assertTrue(contrastRatio(DarkArixuPalette.textPrimary, bg) >= 12f)
-        assertTrue(contrastRatio(DarkArixuPalette.textSecondary, bg) >= 7f)
+        assertTrue(contrastRatio(DarkArixuPalette.textPrimary, darkBg) >= 15f)
+        assertTrue(contrastRatio(DarkArixuPalette.textSecondary, darkBg) >= 8f)
         assertTrue(contrastRatio(DarkArixuPalette.textMuted, DarkArixuPalette.surfaceElevated) >= 4.5f)
         assertTrue(contrastRatio(DarkArixuPalette.accentActive, DarkArixuPalette.surfaceElevated) >= 4.5f)
+
+        val lightBg = LightArixuPalette.background
+        assertEquals(Color(0xFFF7F7F9), lightBg)
+        assertTrue(contrastRatio(LightArixuPalette.textPrimary, lightBg) >= 14f)
+        assertTrue(contrastRatio(LightArixuPalette.textSecondary, lightBg) >= 7f)
+        assertTrue(contrastRatio(LightArixuPalette.textMuted, LightArixuPalette.surfaceElevated) >= 4.5f)
+        assertTrue(contrastRatio(LightArixuPalette.accentActive, LightArixuPalette.surface) >= 4.5f)
     }
 
     @Test

@@ -52,6 +52,7 @@ import com.imarixu.arixumusic.ui.components.player.PlayerControlBar
 import com.imarixu.arixumusic.ui.components.player.PlayerDragHandle
 import com.imarixu.arixumusic.ui.components.player.PlayerHeroRow
 import com.imarixu.arixumusic.ui.components.player.PlayerProgressBar
+import com.imarixu.arixumusic.ui.components.player.PlayerQueueView
 import com.imarixu.arixumusic.ui.components.player.SwipeToDismissPlayerContainer
 import com.imarixu.arixumusic.ui.components.player.rememberSwipeToDismissPlayerState
 import com.imarixu.arixumusic.ui.components.player.verticalDismissDragGesture
@@ -65,6 +66,7 @@ private enum class PlayerContentMode {
     PANORAMIC,
     LYRICS,
     PROMO_AD,
+    QUEUE,
 }
 
 /**
@@ -93,6 +95,7 @@ fun NowPlayingScreen(
     onCycleRepeatMode: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onDismissError: () -> Unit,
+    onSelectQueueTrack: (Track) -> Unit = {},
     initialLyricsMode: Boolean = false,
     showLoreNote: Boolean = true,
     modifier: Modifier = Modifier,
@@ -102,7 +105,7 @@ fun NowPlayingScreen(
     val appIsDark = ArixuColors.IsDark
     val initialMode = if (initialLyricsMode) PlayerContentMode.LYRICS else PlayerContentMode.PANORAMIC
     var contentMode by rememberSaveable { mutableStateOf(initialMode) }
-    var previousModeBeforeAd by rememberSaveable { mutableStateOf(initialMode) }
+    var previousModeBeforeOverlay by rememberSaveable { mutableStateOf(initialMode) }
     var activePromoIndex by rememberSaveable {
         mutableStateOf(CommunityPromoCatalog.randomIndex())
     }
@@ -110,14 +113,27 @@ fun NowPlayingScreen(
 
     val openPromoAd: () -> Unit = {
         if (contentMode != PlayerContentMode.PROMO_AD) {
-            previousModeBeforeAd = contentMode
+            if (contentMode != PlayerContentMode.QUEUE) {
+                previousModeBeforeOverlay = contentMode
+            }
             activePromoIndex = CommunityPromoCatalog.randomIndex(excludingIndex = activePromoIndex)
             contentMode = PlayerContentMode.PROMO_AD
         }
     }
 
-    PlatformBackHandler(enabled = contentMode == PlayerContentMode.PROMO_AD) {
-        contentMode = previousModeBeforeAd
+    val openQueue: () -> Unit = {
+        if (contentMode != PlayerContentMode.QUEUE) {
+            if (contentMode != PlayerContentMode.PROMO_AD) {
+                previousModeBeforeOverlay = contentMode
+            }
+            contentMode = PlayerContentMode.QUEUE
+        }
+    }
+
+    PlatformBackHandler(
+        enabled = contentMode == PlayerContentMode.PROMO_AD || contentMode == PlayerContentMode.QUEUE,
+    ) {
+        contentMode = previousModeBeforeOverlay
     }
 
     SwipeToDismissPlayerContainer(
@@ -185,11 +201,16 @@ fun NowPlayingScreen(
                                 PlayerContentMode.LYRICS -> {
                                     LyricsView(
                                         track = track,
+                                        progressStateFlow = progressStateFlow,
                                         accentColor = accentColor,
                                         isPlaying = playbackMeta.isPlaying,
+                                        eraName = era?.name,
+                                        queueCount = playbackMeta.queue.size,
                                         showLoreNote = showLoreNote,
                                         onCollapse = onCollapse,
+                                        onSeekTo = onSeekTo,
                                         onOpenPromoAd = openPromoAd,
+                                        onOpenQueue = openQueue,
                                         headerModifier = Modifier.verticalDismissDragGesture(
                                             state = dismissState,
                                             enabled = true,
@@ -206,13 +227,30 @@ fun NowPlayingScreen(
                                         totalCount = CommunityPromoCatalog.ALL_ADS.size,
                                         isPlaying = playbackMeta.isPlaying,
                                         accentColor = accentColor,
-                                        onClose = { contentMode = previousModeBeforeAd },
+                                        onClose = { contentMode = previousModeBeforeOverlay },
                                         onNextAd = {
                                             activePromoIndex = CommunityPromoCatalog.randomIndex(
                                                 excludingIndex = activePromoIndex,
                                             )
                                         },
                                         onCollapsePlayer = onCollapse,
+                                        headerModifier = Modifier.verticalDismissDragGesture(
+                                            state = dismissState,
+                                            enabled = true,
+                                        ),
+                                    )
+                                }
+
+                                PlayerContentMode.QUEUE -> {
+                                    PlayerQueueView(
+                                        currentTrack = track,
+                                        queue = playbackMeta.queue,
+                                        accentColor = accentColor,
+                                        isPlaying = playbackMeta.isPlaying,
+                                        onSelectTrack = { selected ->
+                                            onSelectQueueTrack(selected)
+                                        },
+                                        onClose = { contentMode = previousModeBeforeOverlay },
                                         headerModifier = Modifier.verticalDismissDragGesture(
                                             state = dismissState,
                                             enabled = true,

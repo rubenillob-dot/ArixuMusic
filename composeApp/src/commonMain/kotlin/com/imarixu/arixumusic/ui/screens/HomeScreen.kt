@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,14 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.core.currentHourOfDay
 import com.imarixu.arixumusic.core.dynamicGreetingForHour
 import com.imarixu.arixumusic.domain.library.LibraryState
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.components.TrackRowCard
-import com.imarixu.arixumusic.ui.components.about.TwitchPurple
 import com.imarixu.arixumusic.ui.components.home.CommunityMixesCarousel
 import com.imarixu.arixumusic.ui.components.home.HomeQuickAccessGrid
 import com.imarixu.arixumusic.ui.components.home.HomeTopHeader
@@ -45,12 +49,12 @@ import com.imarixu.arixumusic.ui.theme.ArixuColors
 import kotlinx.coroutines.delay
 
 /**
- * Pantalla principal de ArixuMusic inspirada en la vista oscura de Spotify:
- * 1. Cabecera superior con degradado ambiental suave, saludo dinámico según la hora e icono de ajustes/info.
- * 2. Grid rápido de 2 columnas (6 tarjetas compactas: Favoritos, playlist destacada, colecciones y reciente).
- * 3. Carrusel horizontal "Mixes de la Comunidad" estilo Daily Mixes.
- * 4. Sección "Más de la Comunidad" con avatar circular y carrusel circular de autores.
- * 5. Selección compacta de temazos recientes listos para reproducir en un toque.
+ * Pantalla principal editorial de ArixuMusic:
+ * 1. Cabecera sobria con acento controlado y saludo dinámico según la hora.
+ * 2. Índice rápido en 2 columnas con superficies de borde fino 1px.
+ * 3. Carrusel editorial "Mixes de la Comunidad" con numeración y collages asimétricos sin duplicar título.
+ * 4. Fichas de "Voces de la Comunidad" por autor.
+ * 5. Tracklist numerado de "Destacados del directo".
  */
 @Composable
 fun HomeScreen(
@@ -83,12 +87,12 @@ fun HomeScreen(
 
     val featuredAccent = catalogUi.accentForEra(catalogUi.featuredEra?.id)
     val bgColor = ArixuColors.Background
+    val accentActive = ArixuColors.AccentActive
     val isDark = ArixuColors.IsDark
-    val ambientTopBrush = remember(bgColor, isDark) {
+    val editorialMistBrush = remember(bgColor, accentActive, isDark) {
         Brush.verticalGradient(
             colors = listOf(
-                TwitchPurple.copy(alpha = if (isDark) 0.36f else 0.16f),
-                TwitchPurple.copy(alpha = if (isDark) 0.14f else 0.05f),
+                accentActive.copy(alpha = if (isDark) 0.08f else 0.05f),
                 bgColor,
             ),
         )
@@ -100,12 +104,12 @@ fun HomeScreen(
             .fillMaxSize()
             .background(ArixuColors.Background),
     ) {
-        // Degradado ambiental suave en la zona superior
+        // Niebla superior mínima y controlada para mantener el negro profundo #050506 / blanco roto #F7F7F9
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(230.dp)
-                .background(brush = ambientTopBrush),
+                .height(140.dp)
+                .background(brush = editorialMistBrush),
         )
 
         LazyColumn(
@@ -117,6 +121,7 @@ fun HomeScreen(
             item(key = "home-top-header", contentType = "home_header") {
                 HomeTopHeader(
                     greeting = resolvedGreeting,
+                    totalTracksCount = catalogUi.catalog.tracks.size,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -165,30 +170,41 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Bottom,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "TRACKLIST · SELECCIÓN",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    letterSpacing = 1.3.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = ArixuColors.TextMuted,
+                            )
                             Text(
                                 text = "Destacados del directo",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = ArixuColors.TextPrimary,
                             )
-                            Text(
-                                text = "Pulsa cualquiera para escuchar al instante",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = ArixuColors.TextSecondary,
-                            )
                         }
 
-                        Text(
-                            text = "Ver todo",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = ArixuColors.AccentActive,
+                        Surface(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable(onClick = onOpenExplore)
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
+                                .clickable(onClick = onOpenExplore),
+                            shape = RoundedCornerShape(8.dp),
+                            color = ArixuColors.Surface,
+                            border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
+                        ) {
+                            Text(
+                                text = "Ver todo",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = ArixuColors.AccentActive,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
                     }
                 }
 
@@ -198,16 +214,25 @@ fun HomeScreen(
                     contentType = { _, _ -> "track_row" },
                 ) { index, track ->
                     val accent = catalogUi.accentForEra(track.eraId)
-                    TrackRowCard(
-                        track = track,
-                        accentColor = accent,
-                        isCurrentTrack = currentTrackId == track.id,
-                        isPlaying = isPlaying,
-                        isFavorite = track.id in libraryState.favoriteTrackIds,
-                        onClick = { onPlayTrackInContext(recentPreviewTracks, index) },
-                        onToggleFavorite = { onToggleFavoriteTrack(track.id) },
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
+                    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        TrackRowCard(
+                            track = track,
+                            accentColor = accent,
+                            isCurrentTrack = currentTrackId == track.id,
+                            isPlaying = isPlaying,
+                            isFavorite = track.id in libraryState.favoriteTrackIds,
+                            trackNumber = index + 1,
+                            onClick = { onPlayTrackInContext(recentPreviewTracks, index) },
+                            onToggleFavorite = { onToggleFavoriteTrack(track.id) },
+                        )
+                        if (index < recentPreviewTracks.lastIndex) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = ArixuColors.BorderSubtle.copy(alpha = 0.45f),
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                        }
+                    }
                 }
             }
 

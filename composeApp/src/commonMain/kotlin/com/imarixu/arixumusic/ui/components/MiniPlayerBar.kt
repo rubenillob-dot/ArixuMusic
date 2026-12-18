@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,12 +61,16 @@ fun MiniPlayerBar(
         track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
     }
     val isDark = ArixuColors.IsDark
-    val surfaceElevated = ArixuColors.SurfaceElevated
-    val tintedContainerColor = remember(accentColor, isDark, surfaceElevated) {
-        lerp(surfaceElevated, accentColor, if (isDark) 0.24f else 0.14f)
+    val surfaceColor = ArixuColors.Surface
+    val borderSubtle = ArixuColors.BorderSubtle
+    val tintedContainerColor = remember(accentColor, isDark, surfaceColor) {
+        lerp(surfaceColor, accentColor, if (isDark) 0.08f else 0.04f)
+    }
+    val containerBorder = remember(accentColor, borderSubtle, isDark) {
+        lerp(borderSubtle, accentColor, if (isDark) 0.30f else 0.22f)
     }
     val progressActive = ArixuColors.AccentActive
-    val progressTrack = ArixuColors.TextPrimary.copy(alpha = if (isDark) 0.22f else 0.14f)
+    val progressTrack = ArixuColors.TextPrimary.copy(alpha = if (isDark) 0.16f else 0.12f)
 
     Surface(
         modifier = modifier
@@ -75,7 +80,8 @@ fun MiniPlayerBar(
             .clickable(onClick = onOpenNowPlaying),
         shape = MiniPlayerShape,
         color = tintedContainerColor,
-        shadowElevation = 8.dp,
+        border = BorderStroke(1.dp, containerBorder),
+        shadowElevation = if (isDark) 6.dp else 3.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(

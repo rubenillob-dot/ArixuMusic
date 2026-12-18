@@ -1,7 +1,10 @@
 package com.imarixu.arixumusic.ui.components.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.components.ArixuFavoritesArtworkBox
@@ -30,19 +36,23 @@ import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.state.CatalogUiModel
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
-private val QuickTileShape = RoundedCornerShape(6.dp)
-private val QuickTileHeight = 56.dp
+private val QuickTileShape = RoundedCornerShape(12.dp)
+private val QuickTileHeight = 64.dp
 
 @Immutable
 private sealed interface QuickAccessItem {
     val id: String
     val title: String
     val subtitle: String
+    val tag: String
+    val dotColor: Color?
 
     data class Favorites(
         override val id: String = "quick-favorites",
         override val title: String = "Tus Favoritos",
         override val subtitle: String,
+        override val tag: String = "CRATE",
+        override val dotColor: Color? = null,
     ) : QuickAccessItem
 
     data class PlaylistTile(
@@ -51,6 +61,8 @@ private sealed interface QuickAccessItem {
         override val id: String = "quick-pl-${playlist.id}",
         override val title: String = playlist.title,
         override val subtitle: String,
+        override val tag: String = "LISTA",
+        override val dotColor: Color? = accentColor,
     ) : QuickAccessItem
 
     data class TrackTile(
@@ -59,12 +71,14 @@ private sealed interface QuickAccessItem {
         override val id: String = "quick-trk-${track.id}",
         override val title: String = track.title,
         override val subtitle: String,
+        override val tag: String = "PISTA",
+        override val dotColor: Color? = accentColor,
     ) : QuickAccessItem
 }
 
 /**
- * Grid rápido de 2 columnas (hasta 6 tarjetas compactas en 3 filas) estilo Spotify:
- * imagen cuadrada a la izquierda sin padding lateral y título + subtítulo breve a la derecha.
+ * Índice rápido de 2 columnas con estética editorial de borde fino (1px) y superficies sobrias:
+ * miniatura enmarcada con respiro interior, micro-etiqueta de tipo y acento controlado por Era.
  */
 @Composable
 fun HomeQuickAccessGrid(
@@ -83,7 +97,6 @@ fun HomeQuickAccessGrid(
                 ),
             )
 
-            // Playlist destacada primero, seguida del resto de playlists oficiales
             val orderedPlaylists = buildList {
                 catalogUi.featuredPlaylist?.let(::add)
                 catalogUi.catalog.playlists.forEach { pl ->
@@ -101,7 +114,6 @@ fun HomeQuickAccessGrid(
                 )
             }
 
-            // Completa hasta 6 tarjetas con el temazo más reciente/destacado
             val remaining = 6 - size
             if (remaining > 0) {
                 catalogUi.latestTracks.take(remaining).forEach { track ->
@@ -156,23 +168,29 @@ private fun QuickAccessTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val resolvedDotColor = item.dotColor ?: ArixuColors.AccentActive
+
     Surface(
         modifier = modifier
             .height(QuickTileHeight)
             .clip(QuickTileShape)
             .clickable(onClick = onClick),
         shape = QuickTileShape,
-        color = ArixuColors.SurfaceElevated,
+        color = ArixuColors.Surface,
+        border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 7.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             when (item) {
                 is QuickAccessItem.Favorites -> {
                     ArixuFavoritesArtworkBox(
-                        size = QuickTileHeight,
-                        cornerRadius = 0.dp,
+                        size = 50.dp,
+                        cornerRadius = 8.dp,
                         contentDescription = "Tus Favoritos",
                     )
                 }
@@ -182,8 +200,8 @@ private fun QuickAccessTile(
                         title = item.playlist.title,
                         coverUrl = item.playlist.coverUrl,
                         accentColor = item.accentColor,
-                        size = QuickTileHeight,
-                        cornerRadius = 0.dp,
+                        size = 50.dp,
+                        cornerRadius = 8.dp,
                     )
                 }
 
@@ -192,8 +210,8 @@ private fun QuickAccessTile(
                         title = item.track.title,
                         coverUrl = item.track.coverUrl,
                         accentColor = item.accentColor,
-                        size = QuickTileHeight,
-                        cornerRadius = 0.dp,
+                        size = 50.dp,
+                        cornerRadius = 8.dp,
                     )
                 }
             }
@@ -201,10 +219,29 @@ private fun QuickAccessTile(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-                    .padding(horizontal = 10.dp),
+                    .fillMaxHeight(),
                 verticalArrangement = Arrangement.Center,
             ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(resolvedDotColor),
+                    )
+                    Text(
+                        text = item.tag,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.sp,
+                            letterSpacing = 0.9.sp,
+                        ),
+                        color = ArixuColors.TextMuted,
+                        maxLines = 1,
+                    )
+                }
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall,
