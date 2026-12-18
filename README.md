@@ -1,12 +1,15 @@
 <div align="center">
 
-<img src="assets/branding/arixumusic-logo-claro.webp" alt="Logo de ArixuMusic" width="128" height="128" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/branding/arixumusic-logo-oscuro.webp" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/branding/arixumusic-logo-claro.webp" />
+  <img src="assets/branding/arixumusic-logo-claro.webp" alt="Logo de ArixuMusic" width="112" height="112" />
+</picture>
 
 # ArixuMusic
 
-**El reproductor musical comunitario de [ImArixu](https://www.twitch.tv/imarixu) y los Arixulitos**
-
-Escucha en un solo lugar los temazos, batallas y dedicatorias nacidas en directo, desde **Android** o directamente en tu navegador como **Web App instalable (PWA)**. Sin registro, sin anuncios y con privacidad local.
+**El reproductor musical comunitario de [ImArixu](https://www.twitch.tv/imarixu) y los Arixulitos.**  
+Temazos, batallas y dedicatorias nacidas en directo, disponibles en **Android** y como **Web App instalable (PWA)**.
 
 <p>
   <a href="https://rubenillob-dot.github.io/ArixuMusic/">
@@ -16,77 +19,40 @@ Escucha en un solo lugar los temazos, batallas y dedicatorias nacidas en directo
 
 <p>
   <img src="https://img.shields.io/badge/Plataformas-Android_%26_Web_(PWA)-7F52FF?style=flat-square" alt="Android y Web PWA" />
-  <img src="https://img.shields.io/badge/Catálogo-30_canciones_·_3_eras-FF4D8D?style=flat-square" alt="Catálogo de 30 canciones y 3 eras" />
+  <img src="https://img.shields.io/badge/Catálogo-29_canciones_·_3_eras-FF4D8D?style=flat-square" alt="Catálogo de 29 canciones y 3 eras" />
   <img src="https://img.shields.io/badge/Privacidad-100%25_local_·_Sin_registro-00B8D4?style=flat-square" alt="Privacidad local" />
 </p>
-
-[Qué es](#qué-es-arixumusic) ·
-[Catálogo](#catálogo-musical) ·
-[Qué incluye](#qué-incluye-la-app) ·
-[Privacidad](#privacidad-y-uso) ·
-[Comunidad y créditos](#comunidad-autoría-y-aviso-legal)
 
 </div>
 
 ---
 
-## Qué es ArixuMusic
+## Características
 
-**ArixuMusic** es un proyecto comunitario creado alrededor del canal de Twitch de **ImArixu** (Ariadna «Ari»). Su objetivo es reunir de forma ordenada y accesible las canciones, especiales y dinámicas musicales impulsadas por la comunidad en directo.
-
-Está pensada para disfrutarse cómodamente tanto en **Android** como desde cualquier navegador en móvil o escritorio mediante su **versión Web instalable (PWA)**, manteniendo siempre una experiencia limpia, rápida y coherente.
+- **Reproductor inmersivo:** vista panorámica con fondo adaptativo, mini-reproductor, cola, aleatorio, repetición y controles multimedia del sistema.
+- **Letras sincronizadas:** seguimiento en tiempo real con salto por verso, ajuste fino de sincronización y botón de recentrado.
+- **Explorar y Biblioteca:** buscador instantáneo por título, autor o letra, filtros por era, favoritos e historial reciente.
+- **Temas y control:** cambio inmediato entre modo **Oscuro, Claro o Sistema** sin cortar el audio, además de ahorro de datos.
+- **Privacidad total:** sin cuentas ni rastreo; tus favoritos, recientes y ajustes se guardan solo en tu dispositivo.
 
 ---
 
-## Catálogo musical
+## Catálogo
 
-Actualmente el catálogo reúne **30 canciones**, cada una acompañada de su **portada** y **letra completa** con los créditos de sus creadores, organizadas en **3 eras**:
+**29 canciones** con portada, créditos y letra completa, organizadas en **3 eras** y **4 playlists** (*Esenciales de ArixuMusic* + una por era):
 
-| Era | Canciones | Descripción |
+| Era | Temas | Contenido |
 | :--- | :---: | :--- |
-| **Operación Temazo** | 14 | Temazos originales creados por la comunidad para Operación Temazo. |
-| **Batalla de Arixulitos** | 11 | Tiraderas, barras y duelos musicales entre los miembros del chat. |
-| **Cumpleaños de Arixu** | 5 | Canciones homenaje y dedicatorias creadas para el cumpleaños de Ari. |
-
-Además, incluye **4 playlists** listas para escuchar:
-- **Esenciales de ArixuMusic** *(selección destacada de las tres eras)*
-- **Operación Temazo**
-- **Batalla de Arixulitos**
-- **Cumpleaños de Arixu**
+| **Operación Temazo** | 13 | Temazos originales creados por la comunidad. |
+| **Batalla de Arixulitos** | 11 | Tiraderas, barras y duelos musicales del chat. |
+| **Cumpleaños de Arixu** | 5 | Dedicatorias y homenajes especiales para Ari. |
 
 ---
 
-## Qué incluye la app
+## Comunidad y autoría
 
-### Reproductor inmersivo y letras
-- **Vista panorámica a pantalla completa:** al pulsar cualquier canción se abre el reproductor con su portada envolvente y ambientación de color según la Era.
-- **Letras y contexto del directo:** botón dedicado `LYRICS` para leer la letra completa, los créditos de autores y notas de *lore* sin interrumpir la música.
-- **Control cómodo y fluido:** gesto de deslizar hacia abajo para minimizar, mini-reproductor siempre visible, barra de progreso interactiva, modo aleatorio, modos de repetición y reproducción continua (*Autoplay*).
-- **Controles multimedia del dispositivo:** reproducción en segundo plano y control desde la notificación o pantalla de bloqueo en dispositivos compatibles.
+- **Canal oficial:** [twitch.tv/imarixu](https://www.twitch.tv/imarixu) · [Discord](https://discord.gg/Mnnwahbtd3) · [Todas las redes](https://solo.to/imarixu)
+- **Código de creador (Fortnite / Epic Games):** [`ARIXU`](https://www.fortnite.com/item-shop?creator-code=ARIXU)
+- **Diseño y desarrollo:** **Rubén** — [GitHub (`@rubenillob-dot`)](https://github.com/rubenillob-dot) · [Instagram (`@rubencillo.04`)](https://www.instagram.com/rubencillo.04)
 
-### Navegación y secciones
-- **Inicio:** saludo dinámico según la hora del día, accesos rápidos a tus favoritos y playlists, *Mixes de la Comunidad*, sección de autores y temazos listos en un toque.
-- **Explorar:** buscador instantáneo por título, autor o letra, con filtros por Era y estilo musical y reproducción directa de los resultados.
-- **Biblioteca y Recientes:** guarda tus canciones favoritas (con el sello visual de Arixu), tus playlists y revisa tu historial de escucha reciente.
-- **Acerca de ImArixu:** espacio dedicado al canal con estética Twitch, el código de creador **`ARIXU`** listo para copiar y acceso a todas las redes oficiales de la comunidad.
-- **Configuración y privacidad:** cambio instantáneo entre **tema Oscuro, Claro o Sistema** con acento morado claro (sin cortar la reproducción), ajustes de audio, modo ahorro de datos y gestión completa de tus datos guardados en el dispositivo.
-- **Información y legal:** créditos, política de respeto a la autoría y enlace para reportar incidencias o sugerencias.
-
----
-
-## Privacidad y uso
-
-- **Sin cuentas ni registro:** puedes abrir la app y escuchar música al instante.
-- **Sin anuncios ni seguimiento:** no se recopilan datos personales ni se envían estadísticas privadas.
-- **Control total en tu dispositivo:** tus favoritos, listas guardadas, historial reciente y preferencias se almacenan únicamente de forma local y puedes desactivarlos o borrarlos en cualquier momento desde *Configuración*.
-
----
-
-## Comunidad, autoría y aviso legal
-
-- **Twitch oficial:** [twitch.tv/imarixu](https://www.twitch.tv/imarixu)
-- **Código de creador (Fortnite / Epic Games):** `ARIXU`
-- **Comunidad y redes:** [Discord de Arixulitos](https://discord.gg/Mnnwahbtd3) · [Hub oficial en Solo.to](https://solo.to/imarixu)
-- **Diseño y desarrollo:** **Rubén** ([`@rubenillob-dot`](https://github.com/rubenillob-dot))
-
-> **Aviso legal:** ArixuMusic es una aplicación comunitaria independiente sin fines comerciales, creada únicamente para la escucha recreativa de las piezas surgidas en torno a la comunidad de ImArixu. La autoría creativa y las letras de cada canción pertenecen a los miembros acreditados en cada pista. Ante cualquier error de atribución o solicitud de retirada, se revisará y atenderá a la mayor brevedad.
+> **Aviso legal:** proyecto comunitario independiente sin fines comerciales para la escucha recreativa de las canciones de la comunidad de ImArixu. La autoría y las letras pertenecen a los creadores acreditados en cada pista.
