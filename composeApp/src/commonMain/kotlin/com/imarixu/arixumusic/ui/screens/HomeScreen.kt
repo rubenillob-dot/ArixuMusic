@@ -121,7 +121,6 @@ fun HomeScreen(
             item(key = "home-top-header", contentType = "home_header") {
                 HomeTopHeader(
                     greeting = resolvedGreeting,
-                    totalTracksCount = catalogUi.catalog.tracks.size,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }

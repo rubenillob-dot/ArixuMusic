@@ -29,15 +29,8 @@ import com.imarixu.arixumusic.ui.theme.ArixuColors
 @Composable
 fun HomeTopHeader(
     greeting: String,
-    totalTracksCount: Int = 0,
     modifier: Modifier = Modifier,
 ) {
-    val kicker = if (totalTracksCount > 0) {
-        "ARIXUMUSIC · ARCHIVO DEL DIRECTO ($totalTracksCount)"
-    } else {
-        "ARIXUMUSIC · ARCHIVO DEL DIRECTO"
-    }
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -61,12 +54,13 @@ fun HomeTopHeader(
                         .background(ArixuColors.AccentActive),
                 )
                 Text(
-                    text = kicker,
+                    text = "ARIXUMUSIC",
                     style = MaterialTheme.typography.labelSmall.copy(
                         letterSpacing = 1.2.sp,
                         fontWeight = FontWeight.Bold,
                     ),
                     color = ArixuColors.TextMuted,
+                    maxLines = 1,
                 )
             }
             Text(
