@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,6 +42,8 @@ import coil3.compose.setSingletonImageLoaderFactory
 import com.imarixu.arixumusic.core.PlatformBackHandler
 import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
 import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
+import com.imarixu.arixumusic.domain.i18n.AppStrings
+import com.imarixu.arixumusic.domain.i18n.LocalAppStrings
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
@@ -449,6 +452,11 @@ fun ArixuMusicApp(
         }
     }
 
+    val appStrings = remember(settingsState.appLanguage) {
+        AppStrings.forLanguage(settingsState.appLanguage)
+    }
+
+    CompositionLocalProvider(LocalAppStrings provides appStrings) {
     ArixuTheme(
         themeMode = settingsState.themeMode,
         dataSaverMode = settingsState.dataSaverMode,
@@ -720,6 +728,7 @@ fun ArixuMusicApp(
                                             onBack = popOverlay,
                                             onSetThemeMode = settingsManager::setThemeMode,
                                             onToggleDarkLight = onToggleTheme,
+                                            onSetAppLanguage = settingsManager::setAppLanguage,
                                             onSetAutoplayNext = settingsManager::setAutoplayNext,
                                             onSetDefaultRepeatMode = settingsManager::setDefaultRepeatMode,
                                             onSetShowLyricsAndLoreByDefault = settingsManager::setShowLyricsAndLoreByDefault,
@@ -856,6 +865,7 @@ fun ArixuMusicApp(
                 }
             }
         }
+    }
     }
 }
 

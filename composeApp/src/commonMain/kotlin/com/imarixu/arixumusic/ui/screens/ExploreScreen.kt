@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.domain.catalog.CatalogSearchFilter
+import com.imarixu.arixumusic.domain.i18n.LocalAppStrings
 import com.imarixu.arixumusic.domain.library.LibraryState
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.ui.components.ArixuIcons
@@ -70,6 +71,7 @@ fun ExploreScreen(
     onToggleFavoriteTrack: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalAppStrings.current
     val tracks = catalogUi.catalog.tracks
     val styles = catalogUi.availableStyles
     val filteredTracks by remember(tracks, filterState) {
@@ -105,7 +107,7 @@ fun ExploreScreen(
                     color = ArixuColors.TextMuted,
                 )
                 Text(
-                    text = "Explorar",
+                    text = strings.exploreTitle,
                     style = MaterialTheme.typography.headlineLarge,
                     color = ArixuColors.TextPrimary,
                 )
@@ -121,7 +123,7 @@ fun ExploreScreen(
                 shape = SearchFieldShape,
                 placeholder = {
                     Text(
-                        text = "Buscar por temazo, autor o era…",
+                        text = strings.exploreSearchPlaceholder,
                         color = ArixuColors.TextMuted,
                     )
                 },

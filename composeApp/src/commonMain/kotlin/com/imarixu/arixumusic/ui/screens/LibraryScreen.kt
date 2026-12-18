@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.imarixu.arixumusic.domain.i18n.LocalAppStrings
 import com.imarixu.arixumusic.domain.library.LibraryState
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
@@ -86,6 +87,7 @@ fun LibraryScreen(
     onSelectFilter: ((LibraryFilterTab) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalAppStrings.current
     var localFilter by remember(initialFilter) { mutableStateOf(initialFilter) }
     val activeFilter = selectedFilter ?: localFilter
     val updateFilter: (LibraryFilterTab) -> Unit = { tab ->
@@ -130,7 +132,7 @@ fun LibraryScreen(
                         color = ArixuColors.AccentActive,
                     )
                     Text(
-                        text = "Tu Biblioteca",
+                        text = strings.libraryTitle,
                         style = MaterialTheme.typography.headlineLarge,
                         color = ArixuColors.TextPrimary,
                     )
@@ -159,8 +161,14 @@ fun LibraryScreen(
                                 color = if (active) ArixuColors.AccentActive else ArixuColors.BorderSubtle,
                             ),
                         ) {
+                            val tabLabel = when (tab) {
+                                LibraryFilterTab.ALL -> strings.libraryFilterAll
+                                LibraryFilterTab.FAVORITES -> strings.libraryFilterFavorites
+                                LibraryFilterTab.PLAYLISTS -> strings.libraryFilterPlaylists
+                                LibraryFilterTab.RECENT -> strings.libraryFilterRecent
+                            }
                             Text(
-                                text = tab.label,
+                                text = tabLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                                 color = if (active) ArixuColors.OnAccentActive else ArixuColors.TextPrimary,

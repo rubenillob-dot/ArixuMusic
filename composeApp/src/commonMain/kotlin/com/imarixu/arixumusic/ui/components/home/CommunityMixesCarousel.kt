@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.imarixu.arixumusic.domain.i18n.LocalAppStrings
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.state.CommunityMixUi
@@ -74,7 +75,7 @@ fun CommunityMixesCarousel(
                     color = ArixuColors.AccentActive,
                 )
                 Text(
-                    text = "Mixes de la Comunidad",
+                    text = LocalAppStrings.current.homeCommunityMixesTitle,
                     style = MaterialTheme.typography.titleLarge,
                     color = ArixuColors.TextPrimary,
                 )

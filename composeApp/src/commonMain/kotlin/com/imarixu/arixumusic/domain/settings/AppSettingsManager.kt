@@ -59,6 +59,10 @@ class AppSettingsManager(
         updateAndPersist { it.copy(themeMode = mode) }
     }
 
+    fun setAppLanguage(language: AppLanguage) {
+        updateAndPersist { it.copy(appLanguage = language) }
+    }
+
     /** Alterna al instante entre modo oscuro y modo claro tomando como base si el tema activo es oscuro. */
     fun toggleDarkLight(currentlyDark: Boolean) {
         val next = if (currentlyDark) ThemeModeOption.LIGHT else ThemeModeOption.DARK

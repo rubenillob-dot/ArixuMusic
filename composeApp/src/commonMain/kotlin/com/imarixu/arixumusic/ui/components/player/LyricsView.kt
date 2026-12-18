@@ -77,6 +77,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.core.monotonicTimeMs
+import com.imarixu.arixumusic.domain.i18n.LocalAppStrings
 import com.imarixu.arixumusic.domain.lyrics.LyricLineState
 import com.imarixu.arixumusic.domain.lyrics.LyricsItem
 import com.imarixu.arixumusic.domain.lyrics.LyricsSyncClock
@@ -452,10 +453,11 @@ private fun SyncedLyricsBody(
         )
     }
 
+    val strings = LocalAppStrings.current
     val syncBadgeText = when (timeline.syncMode) {
-        LyricsSyncMode.TIMED_LRC -> "SINCRONIZADA"
-        LyricsSyncMode.TIMED_BLOCKS -> "BLOQUES CON MARCA"
-        LyricsSyncMode.ESTIMATED -> "RITMO ESTIMADO"
+        LyricsSyncMode.TIMED_LRC -> strings.lyricsSyncSynced
+        LyricsSyncMode.TIMED_BLOCKS -> strings.lyricsSyncBlocks
+        LyricsSyncMode.ESTIMATED -> strings.lyricsSyncEstimated
     }
     val offsetLabel = remember(lyricOffsetMs) { LyricsSyncClock.formatOffsetLabel(lyricOffsetMs) }
 
@@ -481,7 +483,7 @@ private fun SyncedLyricsBody(
                             .background(if (autoScrollEnabled) accentColor else Color.White.copy(alpha = 0.35f)),
                     )
                     Text(
-                        text = if (autoScrollEnabled) syncBadgeText else "EXPLORACIÓN MANUAL",
+                        text = if (autoScrollEnabled) syncBadgeText else strings.lyricsManualExplore,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 9.sp,
                             letterSpacing = 1.1.sp,
@@ -520,7 +522,7 @@ private fun SyncedLyricsBody(
                             ),
                         ) {
                             Text(
-                                text = if (lyricOffsetMs == 0L) "Ajuste ±" else "Sincro $offsetLabel",
+                                text = if (lyricOffsetMs == 0L) strings.lyricsAdjustOffset else "Sincro $offsetLabel",
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontSize = 9.sp,
                                     letterSpacing = 0.4.sp,
@@ -735,7 +737,7 @@ private fun SyncedLyricsBody(
                         modifier = Modifier.size(15.dp),
                     )
                     Text(
-                        text = "Recentrar",
+                        text = strings.lyricsRecenter,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,

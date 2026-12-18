@@ -39,6 +39,7 @@ enum class StreamingQualityOption(val label: String) {
 @Serializable
 data class AppSettingsState(
     val themeMode: ThemeModeOption = ThemeModeOption.DARK,
+    val appLanguage: AppLanguage = AppLanguage.Default,
     val autoplayNext: Boolean = true,
     val defaultRepeatMode: RepeatMode = RepeatMode.OFF,
     val showLyricsAndLoreByDefault: Boolean = true,

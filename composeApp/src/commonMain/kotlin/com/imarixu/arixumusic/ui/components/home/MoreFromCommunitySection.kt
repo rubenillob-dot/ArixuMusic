@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.imarixu.arixumusic.domain.i18n.LocalAppStrings
 import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.state.CommunityArtistUi
 import com.imarixu.arixumusic.ui.theme.ArixuColors
@@ -81,7 +82,7 @@ fun MoreFromCommunitySection(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = "AUTORES DE LA COMUNIDAD",
+                    text = LocalAppStrings.current.homeCommunityAuthorsLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
                         letterSpacing = 1.3.sp,
                         fontWeight = FontWeight.Bold,

@@ -1,10 +1,14 @@
 package com.imarixu.arixumusic.ui.screens
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -40,12 +45,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.imarixu.arixumusic.core.PlatformBackHandler
+import com.imarixu.arixumusic.domain.i18n.AppStrings
+import com.imarixu.arixumusic.domain.i18n.LocalAppStrings
 import com.imarixu.arixumusic.domain.lyrics.LyricsSyncClock
 import com.imarixu.arixumusic.domain.model.RepeatMode
+import com.imarixu.arixumusic.domain.settings.AppLanguage
 import com.imarixu.arixumusic.domain.settings.AppSettingsState
+import com.imarixu.arixumusic.domain.settings.LanguageGroup
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 import com.imarixu.arixumusic.ui.components.ArixuBrandLogo
 import com.imarixu.arixumusic.ui.components.ArixuIcons
+import com.imarixu.arixumusic.ui.components.LanguageFlagIcon
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
 private enum class PendingConfirmation {
@@ -72,6 +83,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onSetThemeMode: (ThemeModeOption) -> Unit,
     onToggleDarkLight: () -> Unit,
+    onSetAppLanguage: (AppLanguage) -> Unit = {},
     onSetAutoplayNext: (Boolean) -> Unit,
     onSetDefaultRepeatMode: (RepeatMode) -> Unit,
     onSetShowLyricsAndLoreByDefault: (Boolean) -> Unit,
@@ -89,9 +101,33 @@ fun SettingsScreen(
 ) {
     var pendingConfirm by remember { mutableStateOf<PendingConfirmation?>(null) }
     var feedbackBanner by remember { mutableStateOf<String?>(null) }
+    var isLanguageMenuOpen by remember { mutableStateOf(false) }
+    val strings = LocalAppStrings.current
+
+    PlatformBackHandler(enabled = isLanguageMenuOpen) {
+        isLanguageMenuOpen = false
+    }
+
+    Crossfade(
+        targetState = isLanguageMenuOpen,
+        animationSpec = tween(durationMillis = 180),
+        label = "SettingsOrLanguageSubMenu",
+        modifier = modifier.fillMaxSize(),
+    ) { showingLanguageMenu ->
+        if (showingLanguageMenu) {
+            LanguageSelectionSubScreen(
+                selectedLanguage = settings.appLanguage,
+                strings = strings,
+                onBack = { isLanguageMenuOpen = false },
+                onSelectLanguage = { language ->
+                    onSetAppLanguage(language)
+                },
+            )
+            return@Crossfade
+        }
 
     LazyColumn(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(ArixuColors.Background),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -108,18 +144,18 @@ fun SettingsScreen(
                 IconButton(onClick = onBack) {
                     Icon(
                         imageVector = ArixuIcons.ArrowBack,
-                        contentDescription = "Volver",
+                        contentDescription = strings.actionBack,
                         tint = ArixuColors.TextPrimary,
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Configuración y privacidad",
+                        text = strings.settingsTitle,
                         style = MaterialTheme.typography.headlineMedium,
                         color = ArixuColors.TextPrimary,
                     )
                     Text(
-                        text = "Todos los cambios se aplican al instante sin cortar la música",
+                        text = strings.settingsSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = ArixuColors.TextSecondary,
                     )
@@ -168,19 +204,25 @@ fun SettingsScreen(
         // 1. APARIENCIA
         item(key = "section-appearance") {
             SettingsSectionCard(
-                title = "Apariencia",
+                title = strings.settingsAppearance,
                 icon = if (isDarkTheme) ArixuIcons.Moon else ArixuIcons.Sun,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Tema visual",
+                        text = strings.settingsVisualTheme,
                         style = MaterialTheme.typography.titleSmall,
                         color = ArixuColors.TextPrimary,
                     )
                     SegmentedSelectorRow(
                         options = ThemeModeOption.entries,
                         selected = settings.themeMode,
-                        labelOf = { it.label },
+                        labelOf = { mode ->
+                            when (mode) {
+                                ThemeModeOption.DARK -> strings.settingsThemeDark
+                                ThemeModeOption.LIGHT -> strings.settingsThemeLight
+                                ThemeModeOption.SYSTEM -> strings.settingsThemeSystem
+                            }
+                        },
                         onSelect = onSetThemeMode,
                     )
                 }
@@ -188,7 +230,7 @@ fun SettingsScreen(
                 HorizontalDivider(color = ArixuColors.BorderSubtle)
 
                 SettingsSwitchRow(
-                    title = "Modo oscuro",
+                    title = strings.settingsDarkModeTitle,
                     subtitle = if (isDarkTheme) "Activo · Morado oscuro estilo Twitch" else "Desactivado · Modo claro activo",
                     checked = isDarkTheme,
                     onCheckedChange = { onToggleDarkLight() },
@@ -196,14 +238,85 @@ fun SettingsScreen(
             }
         }
 
-        // 2. REPRODUCCIÓN Y AUDIO
+        // 2. IDIOMA
+        item(key = "section-language") {
+            SettingsSectionCard(
+                title = strings.settingsLanguageSection,
+                icon = ArixuIcons.Language,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button) { isLanguageMenuOpen = true }
+                        .padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        LanguageFlagIcon(
+                            language = settings.appLanguage,
+                            width = 36.dp,
+                            height = 24.dp,
+                            cornerRadius = 6.dp,
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = settings.appLanguage.displayNameWithRegion,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = ArixuColors.TextPrimary,
+                            )
+                            Text(
+                                text = strings.settingsLanguageSubtitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = ArixuColors.TextSecondary,
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = ArixuColors.SurfaceElevated,
+                        border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = strings.settingsLanguageChangeAction,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = ArixuColors.AccentActive,
+                            )
+                            Icon(
+                                imageVector = ArixuIcons.ChevronRight,
+                                contentDescription = null,
+                                tint = ArixuColors.AccentActive,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. REPRODUCCIÓN Y AUDIO
         item(key = "section-playback") {
             SettingsSectionCard(
-                title = "Reproducción y audio",
+                title = strings.settingsPlaybackSection,
                 icon = ArixuIcons.MusicNote,
             ) {
                 SettingsSwitchRow(
-                    title = "Reproducción continua (Autoplay)",
+                    title = strings.settingsAutoplayTitle,
                     subtitle = "Avanza automáticamente al siguiente temazo al terminar la canción actual.",
                     checked = settings.autoplayNext,
                     onCheckedChange = onSetAutoplayNext,
@@ -213,7 +326,7 @@ fun SettingsScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Repetición predeterminada",
+                        text = strings.settingsRepeatDefault,
                         style = MaterialTheme.typography.titleSmall,
                         color = ArixuColors.TextPrimary,
                     )
@@ -222,9 +335,9 @@ fun SettingsScreen(
                         selected = settings.defaultRepeatMode,
                         labelOf = { mode ->
                             when (mode) {
-                                RepeatMode.OFF -> "Desactivada"
-                                RepeatMode.ALL -> "Toda la cola"
-                                RepeatMode.ONE -> "Una canción"
+                                RepeatMode.OFF -> strings.settingsRepeatOff
+                                RepeatMode.ALL -> strings.settingsRepeatAll
+                                RepeatMode.ONE -> strings.settingsRepeatOne
                             }
                         },
                         onSelect = onSetDefaultRepeatMode,
@@ -234,7 +347,7 @@ fun SettingsScreen(
                 HorizontalDivider(color = ArixuColors.BorderSubtle)
 
                 SettingsSwitchRow(
-                    title = "Mostrar letras y lore por defecto",
+                    title = strings.settingsShowLyricsTitle,
                     subtitle = "Muestra las notas de lore del directo y abre la experiencia de letras al expandir el reproductor.",
                     checked = settings.showLyricsAndLoreByDefault,
                     onCheckedChange = onSetShowLyricsAndLoreByDefault,
@@ -243,20 +356,21 @@ fun SettingsScreen(
                 HorizontalDivider(color = ArixuColors.BorderSubtle)
 
                 LyricOffsetSettingsRow(
+                    title = strings.settingsLyricOffsetTitle,
                     offsetMs = settings.lyricOffsetMs,
                     onSetOffsetMs = onSetLyricOffsetMs,
                 )
             }
         }
 
-        // 3. DATOS Y ALMACENAMIENTO
+        // 4. DATOS Y ALMACENAMIENTO
         item(key = "section-data") {
             SettingsSectionCard(
-                title = "Datos y almacenamiento",
+                title = strings.settingsDataSection,
                 icon = ArixuIcons.Refresh,
             ) {
                 SettingsSwitchRow(
-                    title = "Modo ahorro de datos",
+                    title = strings.settingsDataSaverTitle,
                     subtitle = if (settings.dataSaverMode) {
                         "Activo: reduce resolución de portadas y animaciones de carga."
                     } else {
@@ -269,7 +383,7 @@ fun SettingsScreen(
                 HorizontalDivider(color = ArixuColors.BorderSubtle)
 
                 SettingsSwitchRow(
-                    title = "Confirmar antes de limpiar",
+                    title = strings.settingsConfirmClearTitle,
                     subtitle = "Muestra un aviso antes de borrar tu historial reciente o datos locales.",
                     checked = settings.confirmBeforeClearingData,
                     onCheckedChange = onSetConfirmBeforeClearingData,
@@ -278,13 +392,13 @@ fun SettingsScreen(
                 HorizontalDivider(color = ArixuColors.BorderSubtle)
 
                 SettingsActionRow(
-                    title = "Limpiar historial reciente",
+                    title = strings.settingsClearRecentsTitle,
                     subtitle = if (recentsCount == 0) {
                         "Tu historial reciente ya está vacío."
                     } else {
                         "$recentsCount elementos recientes guardados."
                     },
-                    actionLabel = "Limpiar",
+                    actionLabel = strings.actionClear,
                     enabled = recentsCount > 0,
                     onClick = {
                         if (settings.confirmBeforeClearingData) {
@@ -299,9 +413,9 @@ fun SettingsScreen(
                 HorizontalDivider(color = ArixuColors.BorderSubtle)
 
                 SettingsActionRow(
-                    title = "Limpiar caché del catálogo",
+                    title = strings.settingsClearCacheTitle,
                     subtitle = "Fuerza una descarga limpia desde el servidor (v$catalogVersion · $totalTracksCount temazos).",
-                    actionLabel = "Actualizar",
+                    actionLabel = strings.actionUpdate,
                     onClick = {
                         onClearCatalogCacheAndRefresh()
                         feedbackBanner = "Caché limpiada y catálogo actualizado."
@@ -310,14 +424,14 @@ fun SettingsScreen(
             }
         }
 
-        // 4. PRIVACIDAD
+        // 5. PRIVACIDAD
         item(key = "section-privacy") {
             SettingsSectionCard(
-                title = "Privacidad",
+                title = strings.settingsPrivacySection,
                 icon = ArixuIcons.Shield,
             ) {
                 SettingsSwitchRow(
-                    title = "Guardar historial de recientes",
+                    title = strings.settingsSaveRecentsTitle,
                     subtitle = "Registra localmente las canciones reproducidas y playlists visitadas.",
                     checked = settings.saveRecentHistory,
                     onCheckedChange = onSetSaveRecentHistory,
@@ -326,7 +440,7 @@ fun SettingsScreen(
                 HorizontalDivider(color = ArixuColors.BorderSubtle)
 
                 SettingsSwitchRow(
-                    title = "Guardar favoritos localmente",
+                    title = strings.settingsSaveFavoritesTitle,
                     subtitle = "Conserva tus $favoritesCount favoritos y listas guardadas al cerrar la app.",
                     checked = settings.persistFavoritesLocally,
                     onCheckedChange = onSetPersistFavoritesLocally,
@@ -335,9 +449,9 @@ fun SettingsScreen(
                 HorizontalDivider(color = ArixuColors.BorderSubtle)
 
                 SettingsActionRow(
-                    title = "Borrar todos los datos locales",
+                    title = strings.settingsClearAllTitle,
                     subtitle = "Elimina favoritos, listas guardadas, historial reciente y caché de catálogo en este dispositivo.",
-                    actionLabel = "Borrar todo",
+                    actionLabel = strings.actionClear,
                     isDestructive = true,
                     onClick = {
                         if (settings.confirmBeforeClearingData) {
@@ -351,10 +465,10 @@ fun SettingsScreen(
             }
         }
 
-        // 5. INFORMACIÓN Y LEGAL
+        // 6. INFORMACIÓN Y LEGAL
         item(key = "section-about") {
             SettingsSectionCard(
-                title = "Acerca de",
+                title = strings.settingsAboutSection,
                 icon = ArixuIcons.Info,
             ) {
                 Row(
@@ -370,9 +484,9 @@ fun SettingsScreen(
                         contentDescription = "Logo de ArixuMusic",
                     )
                     SettingsActionRow(
-                        title = "Información, autoría y aviso legal",
+                        title = strings.settingsLegalInfoTitle,
                         subtitle = "Créditos de desarrollo, política frente al plagio y reporte de bugs por GitHub.",
-                        actionLabel = "Abrir",
+                        actionLabel = strings.actionOpen,
                         onClick = onOpenInfo,
                         modifier = Modifier.weight(1f),
                     )
@@ -413,7 +527,7 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(
-                        text = "Restaurar valores predeterminados",
+                        text = strings.settingsResetDefaults,
                         style = MaterialTheme.typography.labelLarge,
                         color = ArixuColors.TextPrimary,
                     )
@@ -457,6 +571,7 @@ fun SettingsScreen(
         item(key = "settings-bottom-spacer") {
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
     }
 
     pendingConfirm?.let { action ->
@@ -515,10 +630,181 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingConfirm = null }) {
-                    Text("Cancelar", color = ArixuColors.TextSecondary)
+                    Text(strings.actionCancel, color = ArixuColors.TextSecondary)
                 }
             },
         )
+    }
+}
+
+/**
+ * Menú dedicado de selección de idioma dentro de Ajustes, agrupado por familia lingüística
+ * y con bandera vectorial nítida al lado de cada opción.
+ */
+@Composable
+private fun LanguageSelectionSubScreen(
+    selectedLanguage: AppLanguage,
+    strings: AppStrings,
+    onBack: () -> Unit,
+    onSelectLanguage: (AppLanguage) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ArixuColors.Background),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        item(key = "language-top-bar") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 60.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = ArixuIcons.ArrowBack,
+                        contentDescription = strings.actionBack,
+                        tint = ArixuColors.TextPrimary,
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.languageScreenTitle,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = ArixuColors.TextPrimary,
+                    )
+                    Text(
+                        text = strings.languageScreenSubtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ArixuColors.TextSecondary,
+                    )
+                }
+            }
+        }
+
+        LanguageGroup.entries.forEach { group ->
+            val groupLanguages = AppLanguage.byGroup(group)
+            item(key = "language-group-${group.name}") {
+                SettingsSectionCard(
+                    title = strings.groupLabel(group),
+                    icon = ArixuIcons.Language,
+                ) {
+                    groupLanguages.forEachIndexed { idx, language ->
+                        if (idx > 0) {
+                            HorizontalDivider(color = ArixuColors.BorderSubtle)
+                        }
+                        LanguageOptionRow(
+                            language = language,
+                            selected = language == selectedLanguage,
+                            activeLabel = strings.languageActiveBadge,
+                            onSelect = { onSelectLanguage(language) },
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "language-bottom-spacer") {
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun LanguageOptionRow(
+    language: AppLanguage,
+    selected: Boolean,
+    activeLabel: String,
+    onSelect: () -> Unit,
+) {
+    val rowShape = RoundedCornerShape(12.dp)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(rowShape)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onSelect,
+            ),
+        shape = rowShape,
+        color = if (selected) {
+            ArixuColors.AccentActive.copy(alpha = if (ArixuColors.IsDark) 0.14f else 0.10f)
+        } else {
+            Color.Transparent
+        },
+        border = if (selected) {
+            BorderStroke(1.dp, ArixuColors.AccentActive.copy(alpha = 0.55f))
+        } else {
+            null
+        },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            LanguageFlagIcon(
+                language = language,
+                width = 36.dp,
+                height = 24.dp,
+                cornerRadius = 5.dp,
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    text = language.displayNameWithRegion,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    color = ArixuColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = language.regionLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ArixuColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            if (selected) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = activeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = ArixuColors.AccentActive,
+                    )
+                    Surface(
+                        shape = CircleShape,
+                        color = ArixuColors.AccentActive,
+                        modifier = Modifier.size(22.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = ArixuIcons.Check,
+                                contentDescription = activeLabel,
+                                tint = ArixuColors.OnAccentActive,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -666,6 +952,7 @@ private fun SettingsSwitchRow(
 
 @Composable
 private fun LyricOffsetSettingsRow(
+    title: String,
     offsetMs: Long,
     onSetOffsetMs: (Long) -> Unit,
 ) {
@@ -683,7 +970,7 @@ private fun LyricOffsetSettingsRow(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = "Ajuste fino de letras (offset)",
+                    text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = ArixuColors.TextPrimary,
                 )

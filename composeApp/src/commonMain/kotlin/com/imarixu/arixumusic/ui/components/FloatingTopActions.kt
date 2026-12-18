@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.imarixu.arixumusic.domain.i18n.LocalAppStrings
 import com.imarixu.arixumusic.ui.components.about.TwitchPurple
 import com.imarixu.arixumusic.ui.navigation.ArixuOverlayRoute
 import com.imarixu.arixumusic.ui.navigation.MainTab
@@ -120,6 +121,7 @@ fun FloatingTopActions(
     modifier: Modifier = Modifier,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val strings = LocalAppStrings.current
     val themePresentation = remember(isDarkTheme) {
         resolveThemeTogglePresentation(isDarkTheme = isDarkTheme)
     }
@@ -217,7 +219,7 @@ fun FloatingTopActions(
                 ) {
                     DropdownMenuItem(
                         text = {
-                            val label = if (recentsCount > 0) "Recientes ($recentsCount)" else "Recientes"
+                            val label = if (recentsCount > 0) "${strings.menuRecents} ($recentsCount)" else strings.menuRecents
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.bodyLarge,
@@ -241,7 +243,7 @@ fun FloatingTopActions(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = if (isDarkTheme) "Cambiar a modo claro" else "Cambiar a modo oscuro",
+                                text = if (isDarkTheme) strings.menuSwitchToLight else strings.menuSwitchToDark,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = ArixuColors.TextPrimary,
                             )
@@ -263,7 +265,7 @@ fun FloatingTopActions(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = "Acerca de",
+                                text = strings.menuAbout,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = ArixuColors.TextPrimary,
                             )
@@ -285,7 +287,7 @@ fun FloatingTopActions(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = "Configuración y privacidad",
+                                text = strings.menuSettings,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = ArixuColors.TextPrimary,
                             )
@@ -307,7 +309,7 @@ fun FloatingTopActions(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = "Información y legal",
+                                text = strings.menuInfoLegal,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = ArixuColors.TextPrimary,
                             )
@@ -329,7 +331,7 @@ fun FloatingTopActions(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = "Desarrollador",
+                                text = strings.menuDeveloper,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = ArixuColors.TextPrimary,
                             )
@@ -353,7 +355,7 @@ fun FloatingTopActions(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = "Actualizar catálogo",
+                                text = strings.menuRefreshCatalog,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = ArixuColors.TextSecondary,
                             )

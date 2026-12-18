@@ -35,7 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.core.currentHourOfDay
-import com.imarixu.arixumusic.core.dynamicGreetingForHour
+import com.imarixu.arixumusic.domain.i18n.LocalAppStrings
 import com.imarixu.arixumusic.domain.library.LibraryState
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
@@ -83,7 +83,8 @@ fun HomeScreen(
             delay(60_000L)
         }
     }
-    val resolvedGreeting = greeting ?: dynamicGreetingForHour(localHour)
+    val strings = LocalAppStrings.current
+    val resolvedGreeting = greeting ?: strings.greetingForHour(localHour)
 
     val featuredAccent = catalogUi.accentForEra(catalogUi.featuredEra?.id)
     val bgColor = ArixuColors.Background
@@ -181,7 +182,7 @@ fun HomeScreen(
                                 color = ArixuColors.TextMuted,
                             )
                             Text(
-                                text = "Destacados del directo",
+                                text = strings.homeFeaturedSectionTitle,
                                 style = MaterialTheme.typography.titleLarge,
                                 color = ArixuColors.TextPrimary,
                             )
@@ -196,7 +197,7 @@ fun HomeScreen(
                             border = BorderStroke(1.dp, ArixuColors.BorderSubtle),
                         ) {
                             Text(
-                                text = "Ver todo",
+                                text = strings.homeSeeAll,
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.SemiBold,
                                 ),

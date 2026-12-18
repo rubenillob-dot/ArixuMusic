@@ -4,12 +4,15 @@ import com.imarixu.arixumusic.data.local.InMemoryKeyValueStorage
 import com.imarixu.arixumusic.data.local.LocalAppSettings
 import com.imarixu.arixumusic.data.local.LocalUserPreferences
 import com.imarixu.arixumusic.data.repository.MockCatalogRepository
+import com.imarixu.arixumusic.domain.i18n.AppStrings
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.domain.player.FakeAudioPlayerController
 import com.imarixu.arixumusic.domain.player.PlayerManager
+import com.imarixu.arixumusic.domain.settings.AppLanguage
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.domain.settings.AppSettingsState
+import com.imarixu.arixumusic.domain.settings.LanguageGroup
 import com.imarixu.arixumusic.domain.settings.StreamingQualityOption
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,6 +44,7 @@ class AppSettingsAndPrivacyTest {
 
         // Alternancia de tema y modificación de ajustes
         manager.toggleDarkLight(currentlyDark = true)
+        manager.setAppLanguage(AppLanguage.CA_VAL)
         manager.setAutoplayNext(false)
         manager.setDefaultRepeatMode(RepeatMode.ALL)
         manager.setDataSaverMode(true)
@@ -51,6 +55,7 @@ class AppSettingsAndPrivacyTest {
         // Nueva instancia restaura los valores persistidos
         val restored = AppSettingsManager(localSettings = store)
         assertEquals(ThemeModeOption.LIGHT, restored.state.value.themeMode)
+        assertEquals(AppLanguage.CA_VAL, restored.state.value.appLanguage)
         assertFalse(restored.state.value.autoplayNext)
         assertEquals(RepeatMode.ALL, restored.state.value.defaultRepeatMode)
         assertTrue(restored.state.value.dataSaverMode)
@@ -133,5 +138,27 @@ class AppSettingsAndPrivacyTest {
         runCurrent()
         assertEquals(tracks[1].id, manager.state.value.currentTrack?.id)
         assertTrue(manager.state.value.isPlaying)
+    }
+
+    @Test
+    fun supportsAllRequestedLanguageVariantsAndTranslations() {
+        assertEquals(9, AppLanguage.entries.size)
+        assertEquals(2, AppLanguage.byGroup(LanguageGroup.SPANISH).size)
+        assertEquals(3, AppLanguage.byGroup(LanguageGroup.ENGLISH).size)
+        assertEquals(4, AppLanguage.byGroup(LanguageGroup.OTHER).size)
+
+        AppLanguage.entries.forEach { language ->
+            val strings = AppStrings.forLanguage(language)
+            assertTrue(strings.tabHome.isNotBlank(), "tabHome vacío para $language")
+            assertTrue(strings.settingsLanguageSection.isNotBlank(), "settingsLanguageSection vacío para $language")
+            assertTrue(strings.greetingForHour(10).isNotBlank(), "Saludo vacío para $language")
+            assertTrue(language.displayNameWithRegion.isNotBlank(), "Nombre vacío para $language")
+        }
+
+        // Comprueba variantes regionales diferenciadas
+        assertEquals("Favorites", AppStrings.forLanguage(AppLanguage.EN_US).libraryFilterFavorites)
+        assertEquals("Favourites", AppStrings.forLanguage(AppLanguage.EN_GB).libraryFilterFavorites)
+        assertEquals("G'day, Arixulito", AppStrings.forLanguage(AppLanguage.EN_AU).greetingForHour(9))
+        assertEquals("Bon dia, Arixulito", AppStrings.forLanguage(AppLanguage.CA_VAL).greetingForHour(9))
     }
 }

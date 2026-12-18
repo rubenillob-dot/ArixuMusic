@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.imarixu.arixumusic.domain.i18n.LocalAppStrings
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
@@ -43,6 +44,7 @@ fun BottomNavBar(
     onSelectTab: (MainTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val strings = LocalAppStrings.current
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = ArixuColors.Background.copy(alpha = 0.98f),
@@ -95,8 +97,13 @@ fun BottomNavBar(
                                 tint = contentColor,
                                 modifier = Modifier.size(21.dp),
                             )
+                            val tabLabel = when (tab) {
+                                MainTab.HOME -> strings.tabHome
+                                MainTab.EXPLORE -> strings.tabExplore
+                                MainTab.LIBRARY -> strings.tabLibrary
+                            }
                             Text(
-                                text = tab.label,
+                                text = tabLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = contentColor,
