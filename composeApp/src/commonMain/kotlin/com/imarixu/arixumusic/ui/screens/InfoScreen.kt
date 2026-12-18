@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.core.AppLinks
+import com.imarixu.arixumusic.ui.components.ArixuBrandLogo
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.copySafeTextToClipboard
 import com.imarixu.arixumusic.ui.components.openSafeExternalUrl
@@ -220,20 +221,31 @@ fun InfoScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    text = "${AppLinks.APP_NAME} · Desarrollada por ${AppLinks.DEVELOPER_NAME}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ArixuColors.TextMuted,
+                ArixuBrandLogo(
+                    size = 28.dp,
+                    cornerRadius = 8.dp,
+                    elevated = true,
+                    contentDescription = "Logo de ${AppLinks.APP_NAME}",
                 )
-                Text(
-                    text = AppLinks.DEVELOPER_GITHUB_URL,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ArixuColors.TextMuted,
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = "${AppLinks.APP_NAME} · Desarrollada por ${AppLinks.DEVELOPER_NAME}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ArixuColors.TextMuted,
+                    )
+                    Text(
+                        text = AppLinks.DEVELOPER_GITHUB_URL,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ArixuColors.TextMuted,
+                    )
+                }
             }
         }
 

@@ -44,6 +44,7 @@ import com.imarixu.arixumusic.domain.lyrics.LyricsSyncClock
 import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.domain.settings.AppSettingsState
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
+import com.imarixu.arixumusic.ui.components.ArixuBrandLogo
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
@@ -356,12 +357,26 @@ fun SettingsScreen(
                 title = "Acerca de",
                 icon = ArixuIcons.Info,
             ) {
-                SettingsActionRow(
-                    title = "Información, autoría y aviso legal",
-                    subtitle = "Créditos de desarrollo, política frente al plagio y reporte de bugs por GitHub.",
-                    actionLabel = "Abrir",
-                    onClick = onOpenInfo,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ArixuBrandLogo(
+                        size = 42.dp,
+                        cornerRadius = 11.dp,
+                        elevated = true,
+                        accentBorder = true,
+                        contentDescription = "Logo de ArixuMusic",
+                    )
+                    SettingsActionRow(
+                        title = "Información, autoría y aviso legal",
+                        subtitle = "Créditos de desarrollo, política frente al plagio y reporte de bugs por GitHub.",
+                        actionLabel = "Abrir",
+                        onClick = onOpenInfo,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
 
@@ -410,20 +425,32 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp),
+                    .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = "ArixuMusic · Comunidad ImArixu",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ArixuColors.TextMuted,
+                ArixuBrandLogo(
+                    size = 34.dp,
+                    cornerRadius = 10.dp,
+                    elevated = true,
+                    contentDescription = "Logo de ArixuMusic",
                 )
-                Text(
-                    text = "Catálogo v$catalogVersion · $totalTracksCount pistas disponibles",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = ArixuColors.TextMuted,
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = "ArixuMusic · Comunidad ImArixu",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ArixuColors.TextSecondary,
+                    )
+                    Text(
+                        text = "Catálogo v$catalogVersion · $totalTracksCount pistas disponibles",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ArixuColors.TextMuted,
+                    )
+                }
             }
         }
 
@@ -743,9 +770,10 @@ private fun SettingsActionRow(
     enabled: Boolean = true,
     isDestructive: Boolean = false,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {

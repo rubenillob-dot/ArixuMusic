@@ -47,6 +47,7 @@ import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.domain.repository.CatalogLoadState
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
+import com.imarixu.arixumusic.ui.components.ArixuBrandLogo
 import com.imarixu.arixumusic.ui.components.BottomNavBar
 import com.imarixu.arixumusic.ui.components.CompactConnectionErrorBanner
 import com.imarixu.arixumusic.ui.components.FloatingTopActions
@@ -868,6 +869,13 @@ private fun CatalogLoadingView(modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            ArixuBrandLogo(
+                size = 58.dp,
+                cornerRadius = 16.dp,
+                elevated = true,
+                accentBorder = true,
+                contentDescription = "Logo de ArixuMusic",
+            )
             CircularProgressIndicator(color = ArixuColors.AccentActive)
             Text(
                 text = "Cargando catálogo de ArixuMusic...",

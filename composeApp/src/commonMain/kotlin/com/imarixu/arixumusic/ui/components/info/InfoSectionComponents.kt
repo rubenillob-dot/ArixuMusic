@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.core.AppLinks
+import com.imarixu.arixumusic.ui.components.ArixuBrandLogo
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 
@@ -75,23 +76,15 @@ fun InfoHeroCard(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = ArixuColors.AccentActive.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, ArixuColors.AccentActive.copy(alpha = 0.45f)),
-                    modifier = Modifier.size(44.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = ArixuIcons.MusicNote,
-                            contentDescription = null,
-                            tint = ArixuColors.AccentActive,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
+                ArixuBrandLogo(
+                    size = 52.dp,
+                    cornerRadius = 14.dp,
+                    elevated = true,
+                    accentBorder = true,
+                    contentDescription = "Logo de ${AppLinks.APP_NAME}",
+                )
 
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(

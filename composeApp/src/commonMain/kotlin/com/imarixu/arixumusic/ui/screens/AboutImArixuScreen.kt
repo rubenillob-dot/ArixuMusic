@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.core.ImArixuLinks
+import com.imarixu.arixumusic.ui.components.ArixuBrandLogo
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.copySafeTextToClipboard
 import com.imarixu.arixumusic.ui.components.openSafeExternalUrl
@@ -211,6 +212,27 @@ fun AboutImArixuScreen(
                             )
                         }
                     }
+                }
+            }
+
+            item(key = "about-brand-footer") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ArixuBrandLogo(
+                        size = 24.dp,
+                        cornerRadius = 7.dp,
+                        contentDescription = "Logo de ArixuMusic",
+                    )
+                    Text(
+                        text = "ArixuMusic · Comunidad ${ImArixuLinks.COMMUNITY_NAME}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ArixuColors.TextMuted,
+                    )
                 }
             }
 
