@@ -404,6 +404,9 @@ fun ArixuMusicApp(
     val onSeekTo = remember<(Long) -> Unit>(playerManager) {
         playerManager::seekTo
     }
+    val onSetVolume = remember<(Float) -> Unit>(playerManager) {
+        playerManager::setVolume
+    }
     val onSelectQueueTrack = remember<(Track) -> Unit>(playerManager) {
         { selected ->
             if (playerManager.state.value.currentTrack?.id != selected.id) {
@@ -862,6 +865,8 @@ fun ArixuMusicApp(
                         onCycleRepeatMode = onCycleRepeatMode,
                         onSeekTo = onSeekTo,
                         onDismissError = onDismissError,
+                        volumeStateFlow = playerManager.volumeState,
+                        onSetVolume = onSetVolume,
                         onSelectQueueTrack = onSelectQueueTrack,
                         initialLyricsMode = settingsState.showLyricsAndLoreByDefault,
                         showLoreNote = settingsState.showLyricsAndLoreByDefault,

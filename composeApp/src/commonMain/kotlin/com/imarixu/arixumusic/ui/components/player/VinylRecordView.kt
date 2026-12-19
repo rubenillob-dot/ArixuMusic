@@ -1,9 +1,11 @@
 package com.imarixu.arixumusic.ui.components.player
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -18,13 +20,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,14 +43,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
@@ -58,17 +58,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.imarixu.arixumusic.domain.model.Era
+import com.imarixu.arixumusic.domain.model.PlaybackMetaState
+import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.domain.model.Track
+import com.imarixu.arixumusic.ui.components.ArixuFavoriteIcon
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 
 /**
- * Opciones rápidas del selector visual de `NowPlayingScreen` en vertical:
- * - [STANDARD]: portada panorámica editorial.
- * - [VINYL]: tocadiscos minimalista con vinilo giratorio.
- * - [LYRICS]: vista de letras sincronizadas (o lore/anuncio si no hay letra).
+ * Pestañas del selector visual minimalista (`Portada` · `Vinilo` · `Letras`) compartido
+ * entre el modo vertical y el modo horizontal / Sideways.
  */
 enum class PlayerVisualTab(val label: String) {
     STANDARD("Portada"),
@@ -77,10 +79,10 @@ enum class PlayerVisualTab(val label: String) {
 }
 
 /**
- * Lógica pura y determinista del giro del disco de vinilo:
+ * Matemáticas puras y deterministas del giro del vinilo:
  * - Gira únicamente cuando `isPlaying && !isBuffering`.
- * - Mantiene una cadencia sobria (`22°/s`, ~16,4 s por vuelta) evitando efecto mareante o de juguete.
- * - Limita cada salto de fotograma (`MAX_FRAME_DELTA_SECONDS`) para evitar saltos bruscos tras pausas del sistema.
+ * - Cadencia sobria y elegante (`22°/s`, ~16,4 s por vuelta).
+ * - Clamping por fotograma (`0.05 s`) para evitar saltos tras cambios de foco o pausas del sistema.
  */
 object VinylRotationMath {
     const val DEFAULT_DEGREES_PER_SECOND: Float = 22f
@@ -117,9 +119,9 @@ object VinylRotationMath {
 }
 
 /**
- * Mantiene el ángulo de giro del vinilo (`0f..360f`) en un `State<Float>` leído exclusivamente en fase
- * `graphicsLayer` (sin recomposiciones por fotograma). Al pausar, congela la rotación al instante en el
- * ángulo exacto sin saltar a `0°` y reanuda suavemente desde ese mismo punto.
+ * Mantiene el ángulo de giro del vinilo (`0f..360f`) en un `State<Float>` leído únicamente en
+ * `graphicsLayer` (0 recomposiciones por fotograma). Al pausar, congela al instante en el ángulo
+ * exacto y reanuda suavemente desde ese mismo punto sin cortes ni reinicios.
  */
 @Composable
 fun rememberVinylSpinAngle(
@@ -149,14 +151,92 @@ fun rememberVinylSpinAngle(
 }
 
 /**
- * Disco de vinilo editorial y sobrio con:
- * - Cuerpo mate oscuro con micro-surcos concéntricos sutiles y cortes de pista realistas.
- * - Etiqueta central circular con la portada del temazo y orificio/eje metálico de precisión.
- * - Brillo radial anisotrópico fijo en el espacio (el disco y la portada giran debajo del reflejo).
- * - Brazo/aguja minimalista opcional posicionado en la esquina superior derecha sin tapar la portada ni textos.
+ * Selector minimalista y de bajo perfil (`Portada` · `Vinilo` · `Letras`):
+ * pastilla translúcida ligera con subrayado de acento sutil en la opción activa para no competir
+ * con el vinilo sangrado ni sobrecargar la cabecera.
  */
 @Composable
-fun VinylTurntableArtwork(
+fun PlayerVisualModeSwitcher(
+    selectedTab: PlayerVisualTab,
+    onSelectTab: (PlayerVisualTab) -> Unit,
+    compact: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val pillShape = RoundedCornerShape(999.dp)
+    Surface(
+        modifier = modifier,
+        shape = pillShape,
+        color = Color.Black.copy(alpha = 0.28f),
+        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 3.dp, vertical = 2.5.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PlayerVisualTab.entries.forEach { tab ->
+                val active = tab == selectedTab
+                val bgColor by animateColorAsState(
+                    targetValue = if (active) Color.White.copy(alpha = 0.15f) else Color.Transparent,
+                    animationSpec = tween(180, easing = FastOutSlowInEasing),
+                    label = "MinimalTabBg_${tab.name}",
+                )
+                val textColor by animateColorAsState(
+                    targetValue = if (active) Color.White else Color.White.copy(alpha = 0.62f),
+                    animationSpec = tween(180, easing = FastOutSlowInEasing),
+                    label = "MinimalTabInk_${tab.name}",
+                )
+                val indicatorColor by animateColorAsState(
+                    targetValue = if (active) ArixuColors.AccentActive else Color.Transparent,
+                    animationSpec = tween(180, easing = FastOutSlowInEasing),
+                    label = "MinimalTabIndicator_${tab.name}",
+                )
+
+                Column(
+                    modifier = Modifier
+                        .clip(pillShape)
+                        .background(bgColor)
+                        .selectable(
+                            selected = active,
+                            role = Role.Tab,
+                            onClick = { onSelectTab(tab) },
+                        )
+                        .padding(
+                            horizontal = if (compact) 8.dp else 11.dp,
+                            vertical = if (compact) 4.dp else 5.dp,
+                        ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = tab.label,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = if (compact) 9.5.sp else 10.5.sp,
+                            letterSpacing = 0.3.sp,
+                        ),
+                        color = textColor,
+                        maxLines = 1,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(if (compact) 12.dp else 14.dp)
+                            .height(1.75.dp)
+                            .clip(CircleShape)
+                            .background(indicatorColor),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Disco de vinilo editorial de gran formato con surcos sutiles, etiqueta central con la portada
+ * del temazo, eje metálico discreto y brillo anisotrópico fijo (sin brazo/aguja blanca invasiva).
+ */
+@Composable
+fun VinylDiscPlatter(
     title: String,
     coverUrl: String,
     accentColor: Color,
@@ -164,121 +244,141 @@ fun VinylTurntableArtwork(
     isBuffering: Boolean,
     rotationDegreesState: State<Float>,
     discSize: Dp,
-    showTonearm: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val activeAccent = ArixuColors.AccentActive
     val shouldSpin = VinylRotationMath.shouldSpin(isPlaying = isPlaying, isBuffering = isBuffering)
-    val tonearmAngle by animateFloatAsState(
-        targetValue = VinylRotationMath.targetTonearmDegrees(isPlaying = isPlaying, isBuffering = isBuffering),
-        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
-        label = "VinylTonearmAngle",
-    )
     val labelSize = discSize * 0.44f
-    val spindleOuterSize = (discSize * 0.088f).coerceIn(12.dp, 22.dp)
-    val spindleInnerSize = (spindleOuterSize * 0.44f).coerceAtLeast(5.dp)
-    val stageWidth = if (showTonearm) discSize + (discSize * 0.14f).coerceIn(18.dp, 36.dp) else discSize
+    val spindleOuterSize = (discSize * 0.082f).coerceIn(13.dp, 26.dp)
+    val spindleInnerSize = (spindleOuterSize * 0.44f).coerceAtLeast(6.dp)
 
     Box(
         modifier = modifier
-            .size(width = stageWidth, height = discSize),
+            .size(discSize)
+            .shadow(elevation = 22.dp, shape = CircleShape, clip = false),
         contentAlignment = Alignment.Center,
     ) {
-        // Halo ambiental muy controlado tintado con el color de la Era y el acento del tema activo
+        // Capa giratoria (surcos + portada circular) animada exclusivamente en graphicsLayer
         Box(
             modifier = Modifier
-                .size(discSize + 36.dp)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            accentColor.copy(alpha = if (shouldSpin) 0.22f else 0.12f),
-                            activeAccent.copy(alpha = if (shouldSpin) 0.08f else 0.04f),
-                            Color.Transparent,
-                        ),
-                    ),
-                ),
-        )
-
-        // Disco de vinilo centrado (desplazado ligeramente a la izquierda si lleva brazo a la derecha)
-        Box(
-            modifier = Modifier
-                .align(if (showTonearm) Alignment.CenterStart else Alignment.Center)
-                .size(discSize)
-                .shadow(elevation = 18.dp, shape = CircleShape, clip = false),
+                .fillMaxSize()
+                .graphicsLayer {
+                    rotationZ = rotationDegreesState.value
+                },
             contentAlignment = Alignment.Center,
         ) {
-            // Capa giratoria: surcos + etiqueta central con portada
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        rotationZ = rotationDegreesState.value
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                VinylGroovesCanvas(
-                    accentColor = accentColor,
-                    themeAccent = activeAccent,
-                    modifier = Modifier.fillMaxSize(),
-                )
-
-                // Collar oscuro de salida (run-out groove) + etiqueta circular con la portada
-                Box(
-                    modifier = Modifier
-                        .size(labelSize + 8.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF0A0B0E))
-                        .border(1.dp, activeAccent.copy(alpha = 0.42f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CoverArtwork(
-                        title = title,
-                        coverUrl = coverUrl,
-                        accentColor = accentColor,
-                        size = labelSize,
-                        cornerRadius = labelSize / 2,
-                        isPlayingIndicator = false,
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
-                    )
-                }
-
-                // Orificio y eje metálico central
-                Box(
-                    modifier = Modifier
-                        .size(spindleOuterSize)
-                        .clip(CircleShape)
-                        .background(Color(0xFF1D1F27))
-                        .border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(spindleInnerSize)
-                            .clip(CircleShape)
-                            .background(Color(0xFF07080B)),
-                    )
-                }
-            }
-
-            // Capa fija en espacio de cámara: brillo radial/anisotrópico controlado y bisel exterior nítido
-            VinylFixedSheenOverlay(
-                accentColor = activeAccent,
+            VinylGroovesCanvas(
+                accentColor = accentColor,
+                themeAccent = activeAccent,
+                isSpinning = shouldSpin,
                 modifier = Modifier.fillMaxSize(),
             )
+
+            // Anillo de salida oscuro + etiqueta circular con la portada real del temazo
+            Box(
+                modifier = Modifier
+                    .size(labelSize + 10.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF090A0E))
+                    .border(1.dp, activeAccent.copy(alpha = 0.36f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                CoverArtwork(
+                    title = title,
+                    coverUrl = coverUrl,
+                    accentColor = accentColor,
+                    size = labelSize,
+                    cornerRadius = labelSize / 2,
+                    isPlayingIndicator = false,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
+                )
+            }
+
+            // Orificio y eje metálico central de precisión
+            Box(
+                modifier = Modifier
+                    .size(spindleOuterSize)
+                    .clip(CircleShape)
+                    .background(Color(0xFF1A1C24))
+                    .border(1.dp, Color.White.copy(alpha = 0.32f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(spindleInnerSize)
+                        .clip(CircleShape)
+                        .background(Color(0xFF07080B)),
+                )
+            }
         }
 
-        // Brazo / aguja minimalista opcional en la esquina superior derecha (nunca tapa la portada)
-        if (showTonearm) {
-            MinimalistTonearm(
-                rotationDegrees = tonearmAngle,
-                isEngaged = shouldSpin,
-                accentColor = activeAccent,
+        // Brillo radial/anisotrópico fijo en el espacio + bisel fino exterior
+        VinylFixedSheenOverlay(
+            accentColor = activeAccent,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+/**
+ * Escenario de **vinilo gigante con recorte/sangrado editorial** en la zona superior de la vista vertical:
+ * el disco sobresale suavemente por el borde superior y los laterales, dejando su etiqueta central
+ * protagonista y un arco inferior limpio para la barra de progreso curva.
+ */
+@Composable
+fun GiantBleedVinylHero(
+    title: String,
+    coverUrl: String,
+    accentColor: Color,
+    isPlaying: Boolean,
+    isBuffering: Boolean,
+    rotationDegreesState: State<Float>,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .clipToBounds(),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        // Gran formato sangrado: ligeramente más ancho que la pantalla en móvil para lograr el recorte editorial
+        val discSize = minOf(maxWidth * 1.08f, maxHeight * 1.24f, 448.dp).coerceAtLeast(240.dp)
+        // Desplazamiento vertical hacia arriba para que sangre por el borde superior manteniendo centrada la etiqueta
+        val upwardBleed = (discSize - maxHeight).coerceAtLeast(0.dp) * 0.72f
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize(),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            // Halo sutil detrás del vinilo
+            Box(
+                modifier = Modifier
+                    .size(discSize * 0.92f)
+                    .offset(y = -upwardBleed)
+                    .background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                accentColor.copy(alpha = if (isPlaying) 0.24f else 0.14f),
+                                Color.Transparent,
+                            ),
+                        ),
+                    ),
+            )
+
+            VinylDiscPlatter(
+                title = title,
+                coverUrl = coverUrl,
+                accentColor = accentColor,
+                isPlaying = isPlaying,
+                isBuffering = isBuffering,
+                rotationDegreesState = rotationDegreesState,
                 discSize = discSize,
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = (discSize * 0.03f).coerceAtLeast(4.dp)),
+                    .padding(bottom = 10.dp)
+                    .offset(y = -upwardBleed),
             )
         }
     }
@@ -288,20 +388,20 @@ fun VinylTurntableArtwork(
 private fun VinylGroovesCanvas(
     accentColor: Color,
     themeAccent: Color,
+    isSpinning: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier = modifier) {
         val center = Offset(size.width / 2f, size.height / 2f)
         val radius = size.minDimension / 2f
 
-        // Base de vinilo negro mate profundo con ligera gradación tonal
         drawCircle(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0.0f to Color(0xFF16171E),
-                    0.46f to Color(0xFF0F1015),
+                    0.0f to Color(0xFF171820),
+                    0.46f to Color(0xFF101118),
                     0.78f to Color(0xFF0A0B0F),
-                    0.96f to Color(0xFF14151C),
+                    0.95f to Color(0xFF15161E),
                     1.0f to Color(0xFF08090C),
                 ),
                 center = center,
@@ -311,39 +411,36 @@ private fun VinylGroovesCanvas(
             center = center,
         )
 
-        // Micro-surcos concéntricos discretos entre el 50% y el 95% del radio
-        val grooveCount = 19
-        val minFrac = 0.50f
-        val maxFrac = 0.95f
+        val grooveCount = 24
+        val minFrac = 0.49f
+        val maxFrac = 0.96f
         for (i in 0 until grooveCount) {
             val t = i.toFloat() / (grooveCount - 1).toFloat()
             val grooveRadius = radius * (minFrac + (maxFrac - minFrac) * t)
-            val isTrackSeparator = i == 6 || i == 13
+            val isTrackSeparator = i == 7 || i == 15
             val strokeColor = when {
-                isTrackSeparator -> Color.Black.copy(alpha = 0.42f)
-                i % 3 == 0 -> Color.White.copy(alpha = 0.065f)
-                else -> Color.White.copy(alpha = 0.035f)
+                isTrackSeparator -> Color.Black.copy(alpha = 0.46f)
+                i % 3 == 0 -> Color.White.copy(alpha = 0.06f)
+                else -> Color.White.copy(alpha = 0.032f)
             }
             drawCircle(
                 color = strokeColor,
                 radius = grooveRadius,
                 center = center,
-                style = Stroke(width = if (isTrackSeparator) 1.4.dp.toPx() else 0.65.dp.toPx()),
+                style = Stroke(width = if (isTrackSeparator) 1.5.dp.toPx() else 0.65.dp.toPx()),
             )
         }
 
-        // Marca microscópica de rotación en el surco exterior para que el giro se perciba con elegancia
-        val markerAngleOffset = radius * 0.87f
+        // Sutil punto índice en el surco para percibir el giro incluso con portadas simétricas
         drawCircle(
-            color = accentColor.copy(alpha = 0.22f),
-            radius = 1.6.dp.toPx(),
-            center = Offset(center.x + markerAngleOffset, center.y),
+            color = accentColor.copy(alpha = if (isSpinning) 0.24f else 0.14f),
+            radius = 1.8.dp.toPx(),
+            center = Offset(center.x + radius * 0.88f, center.y),
         )
 
-        // Filete sutil junto al anillo de salida
         drawCircle(
-            color = themeAccent.copy(alpha = 0.16f),
-            radius = radius * 0.485f,
+            color = themeAccent.copy(alpha = 0.15f),
+            radius = radius * 0.48f,
             center = center,
             style = Stroke(width = 0.8.dp.toPx()),
         )
@@ -359,7 +456,6 @@ private fun VinylFixedSheenOverlay(
         val center = Offset(size.width / 2f, size.height / 2f)
         val radius = size.minDimension / 2f
 
-        // Reflejo anisotrópico doble (luz editorial limpia a ~35° y ~215°)
         drawCircle(
             brush = Brush.sweepGradient(
                 colorStops = arrayOf(
@@ -375,13 +471,12 @@ private fun VinylFixedSheenOverlay(
                 ),
                 center = center,
             ),
-            radius = radius * 0.965f,
+            radius = radius * 0.97f,
             center = center,
         )
 
-        // Bisel fino exterior de precisión (1 dp)
         drawCircle(
-            color = Color.White.copy(alpha = 0.15f),
+            color = Color.White.copy(alpha = 0.14f),
             radius = radius - 0.75.dp.toPx(),
             center = center,
             style = Stroke(width = 1.dp.toPx()),
@@ -389,329 +484,167 @@ private fun VinylFixedSheenOverlay(
     }
 }
 
-@Composable
-private fun MinimalistTonearm(
-    rotationDegrees: Float,
-    isEngaged: Boolean,
-    accentColor: Color,
-    discSize: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val armLength = (discSize * 0.56f).coerceIn(82.dp, 162.dp)
-    val pivotBoxSize = (discSize * 0.16f).coerceIn(26.dp, 38.dp)
-
-    Box(
-        modifier = modifier
-            .size(width = pivotBoxSize + 14.dp, height = armLength + pivotBoxSize * 0.5f),
-        contentAlignment = Alignment.TopCenter,
-    ) {
-        // Brazo pivotante con origen exactamente en el centro de la base metálica superior
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    rotationZ = rotationDegrees
-                    transformOrigin = TransformOrigin(0.58f, 0.11f)
-                },
-        ) {
-            val pivot = Offset(size.width * 0.58f, size.height * 0.11f)
-            val elbow = Offset(pivot.x - size.width * 0.04f, size.height * 0.74f)
-            val tip = Offset(elbow.x - size.width * 0.24f, size.height * 0.90f)
-
-            // Sombra sutil del brazo
-            drawLine(
-                color = Color.Black.copy(alpha = 0.42f),
-                start = pivot + Offset(2f, 3f),
-                end = elbow + Offset(2f, 3f),
-                strokeWidth = 3.2.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-
-            // Varilla metálica principal (aluminio cepillado sobrio)
-            drawLine(
-                color = Color(0xFFD6D8E2),
-                start = pivot,
-                end = elbow,
-                strokeWidth = 2.4.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-            // Tramo angulado hacia la cápsula
-            drawLine(
-                color = Color(0xFFD6D8E2),
-                start = elbow,
-                end = tip,
-                strokeWidth = 2.2.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-
-            // Cápsula / aguja geométrica minimalista
-            val cartWidth = 6.5.dp.toPx()
-            val cartHeight = 12.dp.toPx()
-            drawRoundRect(
-                color = Color(0xFF22242E),
-                topLeft = Offset(tip.x - cartWidth / 2f, tip.y - cartHeight * 0.35f),
-                size = Size(cartWidth, cartHeight),
-                cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
-            )
-            drawRoundRect(
-                color = if (isEngaged) accentColor.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.35f),
-                topLeft = Offset(tip.x - cartWidth / 2f, tip.y - cartHeight * 0.35f),
-                size = Size(cartWidth, cartHeight),
-                cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx()),
-                style = Stroke(width = 1.dp.toPx()),
-            )
-        }
-
-        // Base circular del pivote (fija en el chasis)
-        Canvas(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 2.dp)
-                .size(pivotBoxSize),
-        ) {
-            val c = Offset(size.width * 0.58f, size.height * 0.50f)
-            val outerR = size.minDimension * 0.44f
-            drawCircle(
-                color = Color(0xFF171820),
-                radius = outerR,
-                center = c,
-            )
-            drawCircle(
-                color = Color.White.copy(alpha = 0.24f),
-                radius = outerR,
-                center = c,
-                style = Stroke(width = 1.dp.toPx()),
-            )
-            drawCircle(
-                color = if (isEngaged) accentColor else Color.White.copy(alpha = 0.36f),
-                radius = outerR * 0.34f,
-                center = c,
-            )
-        }
-    }
-}
-
 /**
- * Selector segmentado compacto y sobrio (`Portada | Vinilo | Letras`) con borde fino de 1 dp
- * y transición nítida al cambiar de modo visual sin cortar la música.
+ * Vista vertical editorial unificada para los modos **`Vinilo`** y **`Portada`**:
+ * - Zona superior: vinilo gigante sangrado + barra de progreso curva (en `Vinilo`) o portada enmarcada
+ *   de gran formato + barra fina integrada (en `Portada`).
+ * - Zona media: título centrado, artista/comunidad, contexto de Era y fila limpia de acciones secundarias
+ *   (favorito Arixu, nota de lore expandible o acceso rápido a comunidad).
+ * - Zona inferior de 3 columnas inspirada en la referencia:
+ *   - Izquierda: **Slider de volumen vertical** (`+` / `-`) sincronizado con el volumen real.
+ *   - Centro: **Cápsula semitransparente** de controles principales (`Anterior · Play/Pausa · Siguiente`).
+ *   - Derecha: **Columna lateral compacta** (`Letras · Cola · Aleatorio · Repetir`).
  */
 @Composable
-fun PlayerVisualModeSwitcher(
-    selectedTab: PlayerVisualTab,
-    onSelectTab: (PlayerVisualTab) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val pillShape = RoundedCornerShape(999.dp)
-    Surface(
-        modifier = modifier,
-        shape = pillShape,
-        color = ArixuColors.Surface.copy(alpha = 0.66f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-    ) {
-        Row(
-            modifier = Modifier.padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PlayerVisualTab.entries.forEach { tab ->
-                val active = tab == selectedTab
-                val bgColor by animateColorAsState(
-                    targetValue = if (active) ArixuColors.AccentActive else Color.Transparent,
-                    animationSpec = tween(180, easing = FastOutSlowInEasing),
-                    label = "VisualTabBg_${tab.name}",
-                )
-                val textColor by animateColorAsState(
-                    targetValue = if (active) ArixuColors.OnAccentActive else Color.White.copy(alpha = 0.80f),
-                    animationSpec = tween(180, easing = FastOutSlowInEasing),
-                    label = "VisualTabInk_${tab.name}",
-                )
-
-                Box(
-                    modifier = Modifier
-                        .clip(pillShape)
-                        .background(bgColor)
-                        .selectable(
-                            selected = active,
-                            role = Role.Tab,
-                            onClick = { onSelectTab(tab) },
-                        )
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            letterSpacing = 0.4.sp,
-                        ),
-                        color = textColor,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Vista vertical dedicada al estilo **Vinilo** dentro de `NowPlayingScreen`:
- * - Barra superior con colapsar, selector rápido `Portada | Vinilo | Letras` y acceso a cola/promo/Sideways.
- * - Disco de vinilo centrado con aguja minimalista y rotación vinculada a `isPlaying`.
- * - Título, autores/comunidad, etiqueta de Era y ficha de lore compacta opcional debajo,
- *   dejando libres los controles inferiores.
- */
-@Composable
-fun VinylPlayerBody(
+fun VerticalEditorialPlayerBody(
+    isVinylMode: Boolean,
     track: Track,
     era: Era?,
+    playbackMeta: PlaybackMetaState,
+    progressStateFlow: StateFlow<PlaybackProgressState>,
+    volumeStateFlow: StateFlow<Float>,
     accentColor: Color,
-    isPlaying: Boolean,
-    isBuffering: Boolean,
+    isFavorite: Boolean,
     rotationDegreesState: State<Float>,
-    isShortLandscape: Boolean,
     showLoreNote: Boolean,
-    showSidewaysToggle: Boolean,
-    onCollapse: () -> Unit,
-    onSelectVisualTab: (PlayerVisualTab) -> Unit,
-    onOpenPromoAd: (() -> Unit)?,
+    hasSingableLyrics: Boolean,
+    isShortHeight: Boolean,
+    onToggleFavorite: () -> Unit,
+    onPrevious: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onSetVolume: (Float) -> Unit,
+    onOpenLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
-    onEnableSideways: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeatMode: () -> Unit,
+    onOpenPromoAd: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val lyricistsText = remember(track.credits.lyricists) {
         track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
     }
-    val secondaryMeta = remember(era?.name, track.credits.featuredIn, track.style) {
+    val contextLabel = remember(era?.name, track.credits.featuredIn, track.style) {
         listOfNotNull(
             era?.name?.takeIf { it.isNotBlank() },
             track.credits.featuredIn?.takeIf { it.isNotBlank() } ?: track.style.takeIf { it.isNotBlank() },
         ).distinct().joinToString(" · ")
     }
+    var showInlineLore by remember(track.id) { mutableStateOf(false) }
+    val hasLore = showLoreNote && !track.loreNote.isNullOrBlank()
+    val railHeight = if (isShortHeight) 124.dp else 146.dp
 
     Column(
         modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.SpaceBetween,
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Barra superior con selector rápido Portada | Vinilo | Letras
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = ArixuColors.Surface.copy(alpha = 0.52f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-                modifier = Modifier.size(38.dp),
-            ) {
-                IconButton(onClick = onCollapse) {
-                    Icon(
-                        imageVector = ArixuIcons.ChevronDown,
-                        contentDescription = "Minimizar reproductor",
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-
-            PlayerVisualModeSwitcher(
-                selectedTab = PlayerVisualTab.VINYL,
-                onSelectTab = onSelectVisualTab,
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (showSidewaysToggle) {
-                    Surface(
-                        shape = CircleShape,
-                        color = ArixuColors.Surface.copy(alpha = 0.52f),
-                        border = BorderStroke(1.dp, ArixuColors.AccentActive.copy(alpha = 0.55f)),
-                        modifier = Modifier.size(38.dp),
-                    ) {
-                        IconButton(onClick = onEnableSideways) {
-                            Icon(
-                                imageVector = ArixuIcons.SplitLayout,
-                                contentDescription = "Activar vista horizontal Sideways",
-                                tint = ArixuColors.AccentActive,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
-
-                Surface(
-                    shape = CircleShape,
-                    color = ArixuColors.Surface.copy(alpha = 0.52f),
-                    border = BorderStroke(
-                        1.dp,
-                        if (onOpenPromoAd != null) accentColor.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.16f),
-                    ),
-                    modifier = Modifier.size(38.dp),
-                ) {
-                    if (onOpenPromoAd != null) {
-                        IconButton(onClick = onOpenPromoAd) {
-                            Icon(
-                                imageVector = ArixuIcons.Sparkles,
-                                contentDescription = "Ver tarjeta promocional de ImArixu",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    } else {
-                        IconButton(onClick = onOpenQueue) {
-                            Icon(
-                                imageVector = ArixuIcons.QueueMusic,
-                                contentDescription = "Ver cola de reproducción",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Escenario central del disco de vinilo con proporción adaptativa
-        BoxWithConstraints(
+        // 1. Escenario visual protagonista (Vinilo sangrado + progreso curvo, o Portada enmarcada + barra fina)
+        Column(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .padding(vertical = if (isShortLandscape) 4.dp else 10.dp),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Bottom,
         ) {
-            val discSize = minOf(maxWidth * 0.74f, maxHeight * 0.88f, 300.dp).coerceAtLeast(132.dp)
-            VinylTurntableArtwork(
-                title = track.title,
-                coverUrl = track.coverUrl,
-                accentColor = accentColor,
-                isPlaying = isPlaying,
-                isBuffering = isBuffering,
-                rotationDegreesState = rotationDegreesState,
-                discSize = discSize,
-                showTonearm = discSize >= 152.dp,
-            )
+            if (isVinylMode) {
+                GiantBleedVinylHero(
+                    title = track.title,
+                    coverUrl = track.coverUrl,
+                    accentColor = accentColor,
+                    isPlaying = playbackMeta.isPlaying,
+                    isBuffering = playbackMeta.isBuffering,
+                    rotationDegreesState = rotationDegreesState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                )
+
+                CurvedVinylProgressBar(
+                    trackId = track.id,
+                    fallbackDurationSec = track.durationSec,
+                    progressStateFlow = progressStateFlow,
+                    activeColor = ArixuColors.AccentActive,
+                    onSeekTo = onSeekTo,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp),
+                )
+            } else {
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val coverSize = minOf(maxWidth * 0.84f, maxHeight * 0.88f, 320.dp).coerceAtLeast(164.dp)
+                    val coverRadius = 22.dp
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .size(coverSize + 48.dp)
+                                .background(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(
+                                            accentColor.copy(alpha = 0.28f),
+                                            Color.Transparent,
+                                        ),
+                                    ),
+                                ),
+                        )
+                        CoverArtwork(
+                            title = track.title,
+                            coverUrl = track.coverUrl,
+                            accentColor = accentColor,
+                            size = coverSize,
+                            cornerRadius = coverRadius,
+                            isPlayingIndicator = playbackMeta.isPlaying,
+                            modifier = Modifier
+                                .shadow(elevation = 20.dp, shape = RoundedCornerShape(coverRadius))
+                                .border(
+                                    width = 1.dp,
+                                    color = Color.White.copy(alpha = 0.22f),
+                                    shape = RoundedCornerShape(coverRadius),
+                                ),
+                        )
+                    }
+                }
+
+                PlayerProgressBar(
+                    trackId = track.id,
+                    fallbackDurationSec = track.durationSec,
+                    progressStateFlow = progressStateFlow,
+                    activeColor = ArixuColors.AccentActive,
+                    onSeekTo = onSeekTo,
+                    compact = isShortHeight,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 4.dp),
+                )
+            }
         }
 
-        // Información editorial limpia debajo del disco (nunca solapada por el brazo)
+        Spacer(modifier = Modifier.height(if (isShortHeight) 4.dp else 8.dp))
+
+        // 2. Identidad del temazo (centrada y editorial) + fila de acciones secundarias limpia
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = if (isShortLandscape) 2.dp else 8.dp),
+                .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            if (secondaryMeta.isNotBlank()) {
+            if (contextLabel.isNotBlank()) {
                 Text(
-                    text = secondaryMeta.uppercase(),
+                    text = contextLabel.uppercase(),
                     style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 9.5.sp,
                         letterSpacing = 1.1.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    color = ArixuColors.AccentActive.copy(alpha = 0.92f),
+                    color = ArixuColors.AccentActive.copy(alpha = 0.90f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
@@ -721,10 +654,12 @@ fun VinylPlayerBody(
             Text(
                 text = track.title,
                 style = MaterialTheme.typography.headlineMedium.copy(
+                    fontSize = if (isShortHeight) 19.sp else 22.sp,
+                    lineHeight = if (isShortHeight) 24.sp else 27.sp,
                     fontWeight = FontWeight.ExtraBold,
                 ),
                 color = Color.White,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
@@ -734,62 +669,183 @@ fun VinylPlayerBody(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Medium,
                 ),
-                color = Color.White.copy(alpha = 0.80f),
+                color = Color.White.copy(alpha = 0.76f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
 
-            if (showLoreNote && !isShortLandscape) {
-                track.loreNote?.takeIf { it.isNotBlank() }?.let { lore ->
-                    Spacer(modifier = Modifier.height(4.dp))
-                    VinylCompactLorePill(
-                        loreNote = lore,
-                        accentColor = accentColor,
+            // Fila secundaria discreta: favorito Arixu + lore/comunidad
+            Row(
+                modifier = Modifier.padding(top = if (isShortHeight) 4.dp else 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(role = Role.Button, onClick = onToggleFavorite),
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (isFavorite) {
+                        ArixuColors.AccentActive.copy(alpha = 0.18f)
+                    } else {
+                        Color.White.copy(alpha = 0.08f)
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        if (isFavorite) ArixuColors.AccentActive.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        ArixuFavoriteIcon(
+                            isFavorite = isFavorite,
+                            size = 20.dp,
+                            activeAccentColor = ArixuColors.AccentActive,
+                        )
+                        Text(
+                            text = if (isFavorite) "Favorito" else "Me gusta",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = Color.White.copy(alpha = 0.90f),
+                        )
+                    }
+                }
+
+                if (hasLore) {
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(role = Role.Button) { showInlineLore = !showInlineLore },
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (showInlineLore) {
+                            accentColor.copy(alpha = 0.22f)
+                        } else {
+                            Color.White.copy(alpha = 0.08f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (showInlineLore) accentColor.copy(alpha = 0.60f) else Color.White.copy(alpha = 0.14f),
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                imageVector = ArixuIcons.Sparkles,
+                                contentDescription = null,
+                                tint = accentColor,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = "Lore",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = Color.White.copy(alpha = 0.88f),
+                            )
+                        }
+                    }
+                } else if (!hasSingableLyrics && onOpenPromoAd != null) {
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(role = Role.Button, onClick = onOpenPromoAd),
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.White.copy(alpha = 0.08f),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.36f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                imageVector = ArixuIcons.Sparkles,
+                                contentDescription = null,
+                                tint = accentColor,
+                                modifier = Modifier.size(13.dp),
+                            )
+                            Text(
+                                text = "Comunidad",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = Color.White.copy(alpha = 0.88f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = showInlineLore && hasLore,
+                enter = fadeIn(tween(160)),
+                exit = fadeOut(tween(140)),
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { showInlineLore = false },
+                    shape = RoundedCornerShape(12.dp),
+                    color = ArixuColors.Surface.copy(alpha = 0.70f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                ) {
+                    Text(
+                        text = "«${track.loreNote.orEmpty()}»",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.88f),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun VinylCompactLorePill(
-    loreNote: String,
-    accentColor: Color,
-) {
-    var expanded by remember(loreNote) { mutableStateOf(false) }
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { expanded = !expanded },
-        shape = RoundedCornerShape(12.dp),
-        color = ArixuColors.Surface.copy(alpha = 0.56f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-    ) {
+        Spacer(modifier = Modifier.height(if (isShortHeight) 8.dp else 14.dp))
+
+        // 3. Zona inferior de 3 bloques simétricos:
+        //    [Volumen vertical]  —  [Cápsula Anterior·Play·Siguiente]  —  [Columna Letras·Cola·Aleatorio·Repetir]
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 18.dp, vertical = if (isShortHeight) 4.dp else 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = ArixuIcons.Sparkles,
-                contentDescription = null,
-                tint = accentColor,
-                modifier = Modifier
-                    .padding(top = 1.dp)
-                    .size(14.dp),
+            VerticalVolumeSlider(
+                volumeStateFlow = volumeStateFlow,
+                onSetVolume = onSetVolume,
+                height = railHeight,
             )
-            Text(
-                text = loreNote,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.86f),
-                maxLines = if (expanded) 6 else 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+
+            PlaybackCapsuleControls(
+                playbackMeta = playbackMeta,
+                onPrevious = onPrevious,
+                onTogglePlayPause = onTogglePlayPause,
+                onNext = onNext,
+                compact = isShortHeight,
+            )
+
+            SecondaryActionsRail(
+                isLyricsActive = false,
+                shuffleEnabled = playbackMeta.shuffleEnabled,
+                repeatMode = playbackMeta.repeatMode,
+                onToggleLyrics = onOpenLyrics,
+                onOpenQueue = onOpenQueue,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeatMode = onCycleRepeatMode,
+                height = railHeight,
             )
         }
     }

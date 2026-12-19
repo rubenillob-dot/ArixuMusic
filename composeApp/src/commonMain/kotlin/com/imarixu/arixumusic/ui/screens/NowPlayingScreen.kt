@@ -36,24 +36,25 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.core.PlatformBackHandler
 import com.imarixu.arixumusic.domain.lyrics.LyricsTimelineParser
 import com.imarixu.arixumusic.domain.model.Era
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
 import com.imarixu.arixumusic.domain.model.PlaybackProgressState
+import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.domain.model.Track
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
+import com.imarixu.arixumusic.ui.components.ArixuFavoriteIcon
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.player.CommunityPromoAdView
 import com.imarixu.arixumusic.ui.components.player.CommunityPromoCatalog
 import com.imarixu.arixumusic.ui.components.player.LyricsView
+import com.imarixu.arixumusic.ui.components.player.PlaybackCapsuleControls
 import com.imarixu.arixumusic.ui.components.player.PlayerBackdrop
-import com.imarixu.arixumusic.ui.components.player.PlayerControlBar
-import com.imarixu.arixumusic.ui.components.player.PlayerDragHandle
-import com.imarixu.arixumusic.ui.components.player.PlayerHeroRow
 import com.imarixu.arixumusic.ui.components.player.PlayerLayoutBreakpoints
 import com.imarixu.arixumusic.ui.components.player.PlayerLayoutMode
 import com.imarixu.arixumusic.ui.components.player.PlayerProgressBar
@@ -62,7 +63,7 @@ import com.imarixu.arixumusic.ui.components.player.PlayerVisualModeSwitcher
 import com.imarixu.arixumusic.ui.components.player.PlayerVisualTab
 import com.imarixu.arixumusic.ui.components.player.SidewaysPlayerLayout
 import com.imarixu.arixumusic.ui.components.player.SwipeToDismissPlayerContainer
-import com.imarixu.arixumusic.ui.components.player.VinylPlayerBody
+import com.imarixu.arixumusic.ui.components.player.VerticalEditorialPlayerBody
 import com.imarixu.arixumusic.ui.components.player.rememberSwipeToDismissPlayerState
 import com.imarixu.arixumusic.ui.components.player.rememberVinylSpinAngle
 import com.imarixu.arixumusic.ui.components.player.verticalDismissDragGesture
@@ -73,6 +74,7 @@ import com.imarixu.arixumusic.ui.theme.LocalArixuLastDarkPreset
 import com.imarixu.arixumusic.ui.theme.LocalArixuThemePreset
 import com.imarixu.arixumusic.ui.theme.LocalDataSaverMode
 import com.imarixu.arixumusic.ui.theme.parseAccentHex
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 private enum class PlayerContentMode {
@@ -83,16 +85,18 @@ private enum class PlayerContentMode {
     QUEUE,
 }
 
+private val DefaultVolumeFlow: StateFlow<Float> = MutableStateFlow(0.8f)
+
 /**
- * Vista panorámica e inmersiva de reproducción de ArixuMusic:
- * - **Fondo envolvente:** portada del temazo a pantalla completa (`PlayerBackdrop`) con viñeta
- *   y degradado oscuro sutilmente tintado según `Era.accentHex`.
- * - **Bloque principal inferior-medio (`PlayerHeroRow`):** carátula cuadrada redondeada a la izquierda
- *   y título grande en negrita + autores/créditos (y `loreNote` compacto) a la derecha.
- * - **Alternancia fluida con `LYRICS` y mini-anuncio comunitario:** cambia a `LyricsView` o a
- *   `CommunityPromoAdView` (con botón `X` de cierre inmediato) manteniendo el fondo y el dock inferior
- *   fijo (`PlayerProgressBar` + `PlayerControlBar`) sin interrumpir la reproducción.
- * - **Responsive:** se adapta automáticamente a pantallas móviles verticales y a vistas apaisadas/escritorio.
+ * Pantalla de reproducción editorial de ArixuMusic en vertical y horizontal (**Sideways**):
+ * - **Selector minimalista `Portada` · `Vinilo` · `Letras`** en la cabecera segura (vertical y horizontal)
+ *   para alternar estilos visuales sin cortar ni reiniciar la pista.
+ * - **Fondo reactivo a la portada:** atmósfera orgánica suavizada y blooms cromáticos adaptados al tema activo.
+ * - **Modo Vinilo (vertical):** vinilo gigante sangrado en la zona superior con surcos y portada central,
+ *   barra de progreso curva integrada, identidad centrada, slider vertical de volumen a la izquierda,
+ *   cápsula semitransparente de controles al centro y columna lateral de acciones a la derecha.
+ * - **Modo Sideways (horizontal / escritorio):** portada o vinilo giratorio a la izquierda; selector minimalista,
+ *   metadatos, letras sincronizadas (o estado sin letra / mini-anuncio con `X` / cola) y controles en cápsula a la derecha.
  */
 @Composable
 fun NowPlayingScreen(
@@ -109,6 +113,8 @@ fun NowPlayingScreen(
     onCycleRepeatMode: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onDismissError: () -> Unit,
+    volumeStateFlow: StateFlow<Float> = DefaultVolumeFlow,
+    onSetVolume: (Float) -> Unit = {},
     onSelectQueueTrack: (Track) -> Unit = {},
     initialLyricsMode: Boolean = false,
     initialVinylMode: Boolean = false,
@@ -216,7 +222,6 @@ fun NowPlayingScreen(
             maxHeight = maxHeight,
             manualSidewaysOverride = manualSidewaysOverride,
         )
-        // Si el usuario rota físicamente el dispositivo o cruza el breakpoint, se restablece el modo automático
         var lastAutoSideways by rememberSaveable { mutableStateOf(layoutSpec.isAutoSideways) }
         LaunchedEffect(layoutSpec.isAutoSideways) {
             if (lastAutoSideways != layoutSpec.isAutoSideways) {
@@ -224,10 +229,8 @@ fun NowPlayingScreen(
                 manualSidewaysOverride = null
             }
         }
-        val isWideLayout = maxWidth >= 600.dp
-        val isShortLandscape = maxHeight < 500.dp
-        val horizontalPadding = if (isWideLayout) 32.dp else 20.dp
 
+        val isShortPortrait = maxHeight < 710.dp
         val currentThemePreset = LocalArixuThemePreset.current
         val preferredDarkPreset = LocalArixuLastDarkPreset.current
         val activeFontPreset = LocalArixuFontPreset.current
@@ -239,7 +242,6 @@ fun NowPlayingScreen(
                 (contentMode == PlayerContentMode.PANORAMIC || contentMode == PlayerContentMode.VINYL),
             modifier = Modifier.fillMaxSize(),
         ) {
-            // MaterialTheme oscuro completo conservando el vibe oscuro elegido y la familia tipográfica activa
             ArixuTheme(
                 themeMode = ThemeModeOption.DARK,
                 themePreset = playerDarkPreset,
@@ -248,7 +250,7 @@ fun NowPlayingScreen(
                 dataSaverMode = LocalDataSaverMode.current,
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    // 1. Portada envolvente a pantalla completa con escudo de toques para no filtrar clics al Scaffold inferior
+                    // 1. Fondo reactivo a la portada + blooms orgánicos + escudo de toques
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -261,14 +263,16 @@ fun NowPlayingScreen(
                         PlayerBackdrop(
                             coverUrl = track.coverUrl,
                             accentColor = accentColor,
-                            isLyricsMode = contentMode != PlayerContentMode.PANORAMIC,
+                            isLyricsMode = contentMode == PlayerContentMode.LYRICS,
                             appIsDarkTheme = appIsDark,
                             isSideways = layoutSpec.isSideways,
+                            isVinylMode = contentMode == PlayerContentMode.VINYL ||
+                                (layoutSpec.isSideways && isVinylStyleEnabled),
                             themeBaseBackground = ArixuColors.Background,
                         )
                     }
 
-                    // 2. Contenido protegido por safe areas / display cutouts (móviles apaisados y Web)
+                    // 2. Contenido principal protegido por safe areas / display cutouts
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -285,6 +289,14 @@ fun NowPlayingScreen(
                         ) { activeLayoutMode ->
                             when (activeLayoutMode) {
                                 PlayerLayoutMode.SIDEWAYS -> {
+                                    val selectedTab = when (contentMode) {
+                                        PlayerContentMode.VINYL -> PlayerVisualTab.VINYL
+                                        PlayerContentMode.PANORAMIC -> PlayerVisualTab.STANDARD
+                                        PlayerContentMode.LYRICS,
+                                        PlayerContentMode.PROMO_AD,
+                                        PlayerContentMode.QUEUE,
+                                        -> PlayerVisualTab.LYRICS
+                                    }
                                     val isShowingLyricsInRightPane =
                                         contentMode != PlayerContentMode.QUEUE &&
                                             contentMode != PlayerContentMode.PROMO_AD
@@ -294,17 +306,19 @@ fun NowPlayingScreen(
                                         track = track,
                                         playbackMeta = playbackMeta,
                                         progressStateFlow = progressStateFlow,
+                                        volumeStateFlow = volumeStateFlow,
                                         era = era,
                                         accentColor = accentColor,
                                         isFavorite = isFavorite,
-                                        isLyricsHighlighted = isShowingLyricsInRightPane,
-                                        isVinylMode = isVinylStyleEnabled || contentMode == PlayerContentMode.VINYL,
+                                        selectedVisualTab = selectedTab,
+                                        isVinylArtwork = isVinylStyleEnabled || contentMode == PlayerContentMode.VINYL,
                                         vinylRotationDegreesState = vinylRotationDegrees,
                                         isQueueOpen = contentMode == PlayerContentMode.QUEUE,
                                         isPromoOpen = contentMode == PlayerContentMode.PROMO_AD ||
                                             (isShowingLyricsInRightPane && showAutoPromoInLyrics),
                                         showPromoAction = !hasSingableLyrics,
                                         onCollapse = onCollapse,
+                                        onSelectVisualTab = selectVisualTab,
                                         onToggleFavorite = onToggleFavorite,
                                         onToggleShuffle = onToggleShuffle,
                                         onPrevious = onPrevious,
@@ -312,32 +326,7 @@ fun NowPlayingScreen(
                                         onNext = onNext,
                                         onCycleRepeatMode = onCycleRepeatMode,
                                         onSeekTo = onSeekTo,
-                                        onToggleLyrics = {
-                                            if (!isShowingLyricsInRightPane) {
-                                                contentMode = PlayerContentMode.LYRICS
-                                            } else if (showAutoPromoInLyrics) {
-                                                dismissedPromoTrackId = track.id
-                                            } else {
-                                                contentMode = if (contentMode == PlayerContentMode.LYRICS) {
-                                                    if (isVinylStyleEnabled) {
-                                                        PlayerContentMode.VINYL
-                                                    } else {
-                                                        PlayerContentMode.PANORAMIC
-                                                    }
-                                                } else {
-                                                    PlayerContentMode.LYRICS
-                                                }
-                                            }
-                                        },
-                                        onToggleVinylMode = {
-                                            val nextVinyl = !(isVinylStyleEnabled || contentMode == PlayerContentMode.VINYL)
-                                            isVinylStyleEnabled = nextVinyl
-                                            if (contentMode == PlayerContentMode.VINYL && !nextVinyl) {
-                                                contentMode = PlayerContentMode.PANORAMIC
-                                            } else if (contentMode == PlayerContentMode.PANORAMIC && nextVinyl) {
-                                                contentMode = PlayerContentMode.VINYL
-                                            }
-                                        },
+                                        onSetVolume = onSetVolume,
                                         onToggleQueue = toggleQueue,
                                         onOpenPromoAd = if (!hasSingableLyrics) {
                                             {
@@ -354,9 +343,7 @@ fun NowPlayingScreen(
                                         } else {
                                             null
                                         },
-                                        onToggleSidewaysLayout = {
-                                            manualSidewaysOverride = false
-                                        },
+                                        onToggleSidewaysLayout = { manualSidewaysOverride = false },
                                         errorBanner = playbackMeta.errorMessage?.let { errorMsg ->
                                             {
                                                 PlayerErrorBanner(
@@ -487,224 +474,241 @@ fun NowPlayingScreen(
                                 }
 
                                 PlayerLayoutMode.PORTRAIT -> {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(
-                                                horizontal = horizontalPadding,
-                                                vertical = if (isShortLandscape) 4.dp else 8.dp,
-                                            ),
-                                        verticalArrangement = Arrangement.SpaceBetween,
-                                    ) {
-                                        // Asa visual superior arrastrable en todos los modos (normal, letras y tarjeta promo)
-                                        PlayerDragHandle(state = dismissState)
+                                    val selectedPortraitTab = when (contentMode) {
+                                        PlayerContentMode.VINYL -> PlayerVisualTab.VINYL
+                                        PlayerContentMode.PANORAMIC -> PlayerVisualTab.STANDARD
+                                        PlayerContentMode.LYRICS,
+                                        PlayerContentMode.PROMO_AD,
+                                        PlayerContentMode.QUEUE,
+                                        -> PlayerVisualTab.LYRICS
+                                    }
 
+                                    Box(modifier = Modifier.fillMaxSize()) {
+                                        // Contenido vertical: el vinilo sangra hasta el borde superior bajo la cabecera flotante
                                         Crossfade(
                                             targetState = contentMode,
                                             animationSpec = tween(durationMillis = 220),
-                                            label = "NowPlayingBackdropCrossfade",
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .fillMaxWidth(),
+                                            label = "PortraitPlayerContentCrossfade",
+                                            modifier = Modifier.fillMaxSize(),
                                         ) { mode ->
                                             when (mode) {
-                                                PlayerContentMode.LYRICS -> {
-                                                    Crossfade(
-                                                        targetState = showAutoPromoInLyrics,
-                                                        animationSpec = tween(durationMillis = 200),
-                                                        label = "LyricsOrNoLyricsPromoCrossfade",
-                                                        modifier = Modifier.fillMaxSize(),
-                                                    ) { showingAutoPromo ->
-                                                        if (showingAutoPromo) {
-                                                            val activeAd = CommunityPromoCatalog.adAt(activePromoIndex)
-                                                            CommunityPromoAdView(
-                                                                track = track,
-                                                                promoAd = activeAd,
-                                                                currentIndex = activePromoIndex.mod(CommunityPromoCatalog.ALL_ADS.size),
-                                                                totalCount = CommunityPromoCatalog.ALL_ADS.size,
-                                                                isPlaying = playbackMeta.isPlaying,
-                                                                accentColor = accentColor,
-                                                                onClose = { dismissedPromoTrackId = track.id },
-                                                                onNextAd = {
-                                                                    activePromoIndex = CommunityPromoCatalog.randomIndex(
-                                                                        excludingIndex = activePromoIndex,
-                                                                    )
-                                                                },
-                                                                onCollapsePlayer = onCollapse,
-                                                                onOpenQueue = openQueue,
-                                                                headerModifier = Modifier.verticalDismissDragGesture(
-                                                                    state = dismissState,
-                                                                    enabled = true,
+                                                PlayerContentMode.VINYL,
+                                                PlayerContentMode.PANORAMIC,
+                                                -> {
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .fillMaxSize()
+                                                            .padding(
+                                                                top = if (mode == PlayerContentMode.VINYL) 0.dp else 52.dp,
+                                                                bottom = 6.dp,
+                                                            ),
+                                                    ) {
+                                                        VerticalEditorialPlayerBody(
+                                                            isVinylMode = mode == PlayerContentMode.VINYL,
+                                                            track = track,
+                                                            era = era,
+                                                            playbackMeta = playbackMeta,
+                                                            progressStateFlow = progressStateFlow,
+                                                            volumeStateFlow = volumeStateFlow,
+                                                            accentColor = accentColor,
+                                                            isFavorite = isFavorite,
+                                                            rotationDegreesState = vinylRotationDegrees,
+                                                            showLoreNote = showLoreNote,
+                                                            hasSingableLyrics = hasSingableLyrics,
+                                                            isShortHeight = isShortPortrait,
+                                                            onToggleFavorite = onToggleFavorite,
+                                                            onPrevious = onPrevious,
+                                                            onTogglePlayPause = onTogglePlayPause,
+                                                            onNext = onNext,
+                                                            onSeekTo = onSeekTo,
+                                                            onSetVolume = onSetVolume,
+                                                            onOpenLyrics = { selectVisualTab(PlayerVisualTab.LYRICS) },
+                                                            onOpenQueue = openQueue,
+                                                            onToggleShuffle = onToggleShuffle,
+                                                            onCycleRepeatMode = onCycleRepeatMode,
+                                                            onOpenPromoAd = if (!hasSingableLyrics) openPromoAd else null,
+                                                            modifier = Modifier.weight(1f),
+                                                        )
+
+                                                        playbackMeta.errorMessage?.let { errorMsg ->
+                                                            Box(
+                                                                modifier = Modifier.padding(
+                                                                    horizontal = 16.dp,
+                                                                    vertical = 4.dp,
                                                                 ),
-                                                            )
-                                                        } else {
-                                                            LyricsView(
-                                                                track = track,
-                                                                progressStateFlow = progressStateFlow,
-                                                                accentColor = accentColor,
-                                                                isPlaying = playbackMeta.isPlaying,
-                                                                eraName = era?.name,
-                                                                queueCount = playbackMeta.queue.size,
-                                                                lyricOffsetMs = lyricOffsetMs,
-                                                                onChangeLyricOffsetMs = onChangeLyricOffsetMs,
-                                                                showLoreNote = showLoreNote,
-                                                                onCollapse = onCollapse,
-                                                                onSeekTo = onSeekTo,
-                                                                onOpenPromoAd = if (!hasSingableLyrics) {
-                                                                    {
-                                                                        dismissedPromoTrackId = null
-                                                                        activePromoIndex = CommunityPromoCatalog.randomIndex(
-                                                                            excludingIndex = activePromoIndex,
-                                                                        )
-                                                                    }
-                                                                } else {
-                                                                    null
-                                                                },
-                                                                onOpenQueue = openQueue,
-                                                                onOpenVinylMode = { selectVisualTab(PlayerVisualTab.VINYL) },
-                                                                onEnableSideways = if (layoutSpec.isSidewaysEligible) {
-                                                                    { manualSidewaysOverride = true }
-                                                                } else {
-                                                                    null
-                                                                },
-                                                                headerModifier = Modifier.verticalDismissDragGesture(
-                                                                    state = dismissState,
-                                                                    enabled = true,
-                                                                ),
-                                                            )
+                                                            ) {
+                                                                PlayerErrorBanner(
+                                                                    message = errorMsg,
+                                                                    onDismiss = onDismissError,
+                                                                )
+                                                            }
                                                         }
                                                     }
                                                 }
 
-                                                PlayerContentMode.PROMO_AD -> {
-                                                    val activeAd = CommunityPromoCatalog.adAt(activePromoIndex)
-                                                    CommunityPromoAdView(
-                                                        track = track,
-                                                        promoAd = activeAd,
-                                                        currentIndex = activePromoIndex.mod(CommunityPromoCatalog.ALL_ADS.size),
-                                                        totalCount = CommunityPromoCatalog.ALL_ADS.size,
-                                                        isPlaying = playbackMeta.isPlaying,
-                                                        accentColor = accentColor,
-                                                        onClose = { contentMode = previousModeBeforeOverlay },
-                                                        onNextAd = {
-                                                            activePromoIndex = CommunityPromoCatalog.randomIndex(
-                                                                excludingIndex = activePromoIndex,
+                                                PlayerContentMode.LYRICS,
+                                                PlayerContentMode.PROMO_AD,
+                                                PlayerContentMode.QUEUE,
+                                                -> {
+                                                    Column(
+                                                        modifier = Modifier
+                                                            .fillMaxSize()
+                                                            .padding(
+                                                                start = 18.dp,
+                                                                end = 18.dp,
+                                                                top = 52.dp,
+                                                                bottom = 10.dp,
+                                                            ),
+                                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                    ) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .fillMaxWidth(),
+                                                        ) {
+                                                            when (mode) {
+                                                                PlayerContentMode.QUEUE -> {
+                                                                    PlayerQueueView(
+                                                                        currentTrack = track,
+                                                                        queue = playbackMeta.queue,
+                                                                        accentColor = accentColor,
+                                                                        isPlaying = playbackMeta.isPlaying,
+                                                                        onSelectTrack = onSelectQueueTrack,
+                                                                        onClose = { contentMode = previousModeBeforeOverlay },
+                                                                        headerModifier = Modifier.verticalDismissDragGesture(
+                                                                            state = dismissState,
+                                                                            enabled = true,
+                                                                        ),
+                                                                    )
+                                                                }
+
+                                                                PlayerContentMode.PROMO_AD -> {
+                                                                    val activeAd = CommunityPromoCatalog.adAt(activePromoIndex)
+                                                                    CommunityPromoAdView(
+                                                                        track = track,
+                                                                        promoAd = activeAd,
+                                                                        currentIndex = activePromoIndex.mod(CommunityPromoCatalog.ALL_ADS.size),
+                                                                        totalCount = CommunityPromoCatalog.ALL_ADS.size,
+                                                                        isPlaying = playbackMeta.isPlaying,
+                                                                        accentColor = accentColor,
+                                                                        onClose = { contentMode = previousModeBeforeOverlay },
+                                                                        onNextAd = {
+                                                                            activePromoIndex = CommunityPromoCatalog.randomIndex(
+                                                                                excludingIndex = activePromoIndex,
+                                                                            )
+                                                                        },
+                                                                        onCollapsePlayer = onCollapse,
+                                                                        onOpenQueue = openQueue,
+                                                                        showHeader = false,
+                                                                    )
+                                                                }
+
+                                                                else -> {
+                                                                    Crossfade(
+                                                                        targetState = showAutoPromoInLyrics,
+                                                                        animationSpec = tween(durationMillis = 200),
+                                                                        label = "PortraitLyricsOrPromoCrossfade",
+                                                                        modifier = Modifier.fillMaxSize(),
+                                                                    ) { showingAutoPromo ->
+                                                                        if (showingAutoPromo) {
+                                                                            val activeAd = CommunityPromoCatalog.adAt(activePromoIndex)
+                                                                            CommunityPromoAdView(
+                                                                                track = track,
+                                                                                promoAd = activeAd,
+                                                                                currentIndex = activePromoIndex.mod(CommunityPromoCatalog.ALL_ADS.size),
+                                                                                totalCount = CommunityPromoCatalog.ALL_ADS.size,
+                                                                                isPlaying = playbackMeta.isPlaying,
+                                                                                accentColor = accentColor,
+                                                                                onClose = { dismissedPromoTrackId = track.id },
+                                                                                onNextAd = {
+                                                                                    activePromoIndex = CommunityPromoCatalog.randomIndex(
+                                                                                        excludingIndex = activePromoIndex,
+                                                                                    )
+                                                                                },
+                                                                                onCollapsePlayer = onCollapse,
+                                                                                onOpenQueue = openQueue,
+                                                                                showHeader = false,
+                                                                            )
+                                                                        } else {
+                                                                            LyricsView(
+                                                                                track = track,
+                                                                                progressStateFlow = progressStateFlow,
+                                                                                accentColor = accentColor,
+                                                                                isPlaying = playbackMeta.isPlaying,
+                                                                                eraName = era?.name,
+                                                                                queueCount = playbackMeta.queue.size,
+                                                                                lyricOffsetMs = lyricOffsetMs,
+                                                                                onChangeLyricOffsetMs = onChangeLyricOffsetMs,
+                                                                                showLoreNote = showLoreNote,
+                                                                                showHeader = false,
+                                                                                onCollapse = onCollapse,
+                                                                                onSeekTo = onSeekTo,
+                                                                                onOpenPromoAd = if (!hasSingableLyrics) {
+                                                                                    {
+                                                                                        dismissedPromoTrackId = null
+                                                                                        activePromoIndex = CommunityPromoCatalog.randomIndex(
+                                                                                            excludingIndex = activePromoIndex,
+                                                                                        )
+                                                                                    }
+                                                                                } else {
+                                                                                    null
+                                                                                },
+                                                                                onOpenQueue = openQueue,
+                                                                            )
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+
+                                                        playbackMeta.errorMessage?.let { errorMsg ->
+                                                            PlayerErrorBanner(
+                                                                message = errorMsg,
+                                                                onDismiss = onDismissError,
                                                             )
-                                                        },
-                                                        onCollapsePlayer = onCollapse,
-                                                        onOpenQueue = openQueue,
-                                                        headerModifier = Modifier.verticalDismissDragGesture(
-                                                            state = dismissState,
-                                                            enabled = true,
-                                                        ),
-                                                    )
-                                                }
+                                                        }
 
-                                                PlayerContentMode.QUEUE -> {
-                                                    PlayerQueueView(
-                                                        currentTrack = track,
-                                                        queue = playbackMeta.queue,
-                                                        accentColor = accentColor,
-                                                        isPlaying = playbackMeta.isPlaying,
-                                                        onSelectTrack = { selected ->
-                                                            onSelectQueueTrack(selected)
-                                                        },
-                                                        onClose = { contentMode = previousModeBeforeOverlay },
-                                                        headerModifier = Modifier.verticalDismissDragGesture(
-                                                            state = dismissState,
-                                                            enabled = true,
-                                                        ),
-                                                    )
-                                                }
+                                                        // Dock inferior unificado en Lyrics / Cola / Promo con la misma cápsula
+                                                        PlayerProgressBar(
+                                                            trackId = track.id,
+                                                            fallbackDurationSec = track.durationSec,
+                                                            progressStateFlow = progressStateFlow,
+                                                            activeColor = ArixuColors.AccentActive,
+                                                            onSeekTo = onSeekTo,
+                                                            compact = true,
+                                                        )
 
-                                                PlayerContentMode.VINYL -> {
-                                                    VinylPlayerBody(
-                                                        track = track,
-                                                        era = era,
-                                                        accentColor = accentColor,
-                                                        isPlaying = playbackMeta.isPlaying,
-                                                        isBuffering = playbackMeta.isBuffering,
-                                                        rotationDegreesState = vinylRotationDegrees,
-                                                        isShortLandscape = isShortLandscape,
-                                                        showLoreNote = showLoreNote,
-                                                        showSidewaysToggle = layoutSpec.isSidewaysEligible,
-                                                        onCollapse = onCollapse,
-                                                        onSelectVisualTab = selectVisualTab,
-                                                        onOpenPromoAd = if (!hasSingableLyrics) openPromoAd else null,
-                                                        onOpenQueue = openQueue,
-                                                        onEnableSideways = { manualSidewaysOverride = true },
-                                                    )
-                                                }
-
-                                                PlayerContentMode.PANORAMIC -> {
-                                                    PanoramicPlayerBody(
-                                                        track = track,
-                                                        era = era,
-                                                        accentColor = accentColor,
-                                                        isPlaying = playbackMeta.isPlaying,
-                                                        isWideLayout = isWideLayout,
-                                                        isShortLandscape = isShortLandscape,
-                                                        showLoreNote = showLoreNote,
-                                                        showSidewaysToggle = layoutSpec.isSidewaysEligible,
-                                                        onCollapse = onCollapse,
-                                                        onSelectVisualTab = selectVisualTab,
-                                                        onOpenPromoAd = if (!hasSingableLyrics) openPromoAd else null,
-                                                        onOpenQueue = openQueue,
-                                                        onEnableSideways = { manualSidewaysOverride = true },
-                                                    )
+                                                        PortraitCompactCapsuleDock(
+                                                            playbackMeta = playbackMeta,
+                                                            isFavorite = isFavorite,
+                                                            isQueueOpen = mode == PlayerContentMode.QUEUE,
+                                                            onToggleFavorite = onToggleFavorite,
+                                                            onPrevious = onPrevious,
+                                                            onTogglePlayPause = onTogglePlayPause,
+                                                            onNext = onNext,
+                                                            onToggleQueue = toggleQueue,
+                                                            onCycleRepeatMode = onCycleRepeatMode,
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
 
-                                        playbackMeta.errorMessage?.let { errorMsg ->
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            PlayerErrorBanner(
-                                                message = errorMsg,
-                                                onDismiss = onDismissError,
-                                            )
-                                        }
-
-                                        Column(
+                                        // Cabecera superior minimalista flotante (respetando safe areas sin tapar barra de estado)
+                                        PortraitMinimalTopHeader(
+                                            selectedTab = selectedPortraitTab,
+                                            showSidewaysToggle = layoutSpec.isSidewaysEligible,
+                                            isQueueOpen = contentMode == PlayerContentMode.QUEUE,
+                                            onCollapse = onCollapse,
+                                            onSelectTab = selectVisualTab,
+                                            onToggleQueue = toggleQueue,
+                                            onEnableSideways = { manualSidewaysOverride = true },
                                             modifier = Modifier
+                                                .align(Alignment.TopCenter)
                                                 .fillMaxWidth()
-                                                .padding(
-                                                    top = if (isShortLandscape) 4.dp else 10.dp,
-                                                    bottom = if (isShortLandscape) 2.dp else 6.dp,
-                                                ),
-                                            verticalArrangement = Arrangement.spacedBy(if (isShortLandscape) 4.dp else 8.dp),
-                                        ) {
-                                            PlayerProgressBar(
-                                                trackId = track.id,
-                                                fallbackDurationSec = track.durationSec,
-                                                progressStateFlow = progressStateFlow,
-                                                activeColor = ArixuColors.AccentActive,
-                                                onSeekTo = onSeekTo,
-                                            )
-
-                                            PlayerControlBar(
-                                                playbackMeta = playbackMeta,
-                                                isFavorite = isFavorite,
-                                                isLyricsVisible = contentMode == PlayerContentMode.LYRICS,
-                                                activeColor = ArixuColors.AccentActive,
-                                                onToggleFavorite = onToggleFavorite,
-                                                onToggleShuffle = onToggleShuffle,
-                                                onPrevious = onPrevious,
-                                                onTogglePlayPause = onTogglePlayPause,
-                                                onNext = onNext,
-                                                onCycleRepeatMode = onCycleRepeatMode,
-                                                onToggleLyrics = {
-                                                    contentMode = if (contentMode == PlayerContentMode.LYRICS) {
-                                                        if (isVinylStyleEnabled) {
-                                                            PlayerContentMode.VINYL
-                                                        } else {
-                                                            PlayerContentMode.PANORAMIC
-                                                        }
-                                                    } else {
-                                                        PlayerContentMode.LYRICS
-                                                    }
-                                                },
-                                            )
-                                        }
+                                                .verticalDismissDragGesture(state = dismissState, enabled = true)
+                                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                                        )
                                     }
                                 }
                             }
@@ -717,136 +721,175 @@ fun NowPlayingScreen(
 }
 
 @Composable
-private fun PanoramicPlayerBody(
-    track: Track,
-    era: Era?,
-    accentColor: Color,
-    isPlaying: Boolean,
-    isWideLayout: Boolean,
-    isShortLandscape: Boolean,
-    showLoreNote: Boolean,
-    showSidewaysToggle: Boolean = false,
+private fun PortraitMinimalTopHeader(
+    selectedTab: PlayerVisualTab,
+    showSidewaysToggle: Boolean,
+    isQueueOpen: Boolean,
     onCollapse: () -> Unit,
-    onSelectVisualTab: (PlayerVisualTab) -> Unit = {},
-    onOpenPromoAd: (() -> Unit)?,
-    onOpenQueue: () -> Unit,
-    onEnableSideways: () -> Unit = {},
+    onSelectTab: (PlayerVisualTab) -> Unit,
+    onToggleQueue: () -> Unit,
+    onEnableSideways: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.SpaceBetween,
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Barra superior discreta sobre la portada envolvente con selector rápido Portada | Vinilo | Letras
+        Surface(
+            shape = CircleShape,
+            color = Color.Black.copy(alpha = 0.30f),
+            border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.16f)),
+            modifier = Modifier.size(36.dp),
+        ) {
+            IconButton(onClick = onCollapse) {
+                Icon(
+                    imageVector = ArixuIcons.ChevronDown,
+                    contentDescription = "Minimizar reproductor",
+                    tint = Color.White,
+                    modifier = Modifier.size(21.dp),
+                )
+            }
+        }
+
+        PlayerVisualModeSwitcher(
+            selectedTab = selectedTab,
+            onSelectTab = onSelectTab,
+        )
+
+        if (showSidewaysToggle) {
+            Surface(
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.30f),
+                border = BorderStroke(0.75.dp, ArixuColors.AccentActive.copy(alpha = 0.55f)),
+                modifier = Modifier.size(36.dp),
+            ) {
+                IconButton(onClick = onEnableSideways) {
+                    Icon(
+                        imageVector = ArixuIcons.SplitLayout,
+                        contentDescription = "Activar vista horizontal Sideways",
+                        tint = ArixuColors.AccentActive,
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
+            }
+        } else {
+            Surface(
+                shape = CircleShape,
+                color = if (isQueueOpen) {
+                    ArixuColors.AccentActive.copy(alpha = 0.24f)
+                } else {
+                    Color.Black.copy(alpha = 0.30f)
+                },
+                border = BorderStroke(
+                    0.75.dp,
+                    if (isQueueOpen) ArixuColors.AccentActive.copy(alpha = 0.60f) else Color.White.copy(alpha = 0.16f),
+                ),
+                modifier = Modifier.size(36.dp),
+            ) {
+                IconButton(onClick = onToggleQueue) {
+                    Icon(
+                        imageVector = ArixuIcons.QueueMusic,
+                        contentDescription = if (isQueueOpen) "Cerrar cola" else "Ver cola",
+                        tint = if (isQueueOpen) ArixuColors.AccentActive else Color.White.copy(alpha = 0.90f),
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PortraitCompactCapsuleDock(
+    playbackMeta: PlaybackMetaState,
+    isFavorite: Boolean,
+    isQueueOpen: Boolean,
+    onToggleFavorite: () -> Unit,
+    onPrevious: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onToggleQueue: () -> Unit,
+    onCycleRepeatMode: () -> Unit,
+) {
+    val repeatActive = playbackMeta.repeatMode != RepeatMode.OFF
+    val repeatIcon = if (playbackMeta.repeatMode == RepeatMode.ONE) ArixuIcons.RepeatOne else ArixuIcons.Repeat
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = Color.White.copy(alpha = 0.08f),
+            border = BorderStroke(
+                1.dp,
+                if (isFavorite) ArixuColors.AccentActive.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+            ),
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onToggleFavorite),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                ArixuFavoriteIcon(
+                    isFavorite = isFavorite,
+                    size = 24.dp,
+                    activeAccentColor = ArixuColors.AccentActive,
+                )
+            }
+        }
+
+        PlaybackCapsuleControls(
+            playbackMeta = playbackMeta,
+            onPrevious = onPrevious,
+            onTogglePlayPause = onTogglePlayPause,
+            onNext = onNext,
+            compact = true,
+        )
+
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color.Black.copy(alpha = 0.34f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-                modifier = Modifier.size(38.dp),
+                color = if (repeatActive) ArixuColors.AccentActive.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.08f),
+                border = BorderStroke(
+                    1.dp,
+                    if (repeatActive) ArixuColors.AccentActive.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                ),
+                modifier = Modifier.size(36.dp),
             ) {
-                IconButton(onClick = onCollapse) {
+                IconButton(onClick = onCycleRepeatMode) {
                     Icon(
-                        imageVector = ArixuIcons.ChevronDown,
-                        contentDescription = "Minimizar reproductor",
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp),
+                        imageVector = repeatIcon,
+                        contentDescription = "Repetir",
+                        tint = if (repeatActive) ArixuColors.AccentActive else Color.White.copy(alpha = 0.80f),
+                        modifier = Modifier.size(17.dp),
                     )
                 }
             }
 
-            PlayerVisualModeSwitcher(
-                selectedTab = PlayerVisualTab.STANDARD,
-                onSelectTab = onSelectVisualTab,
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                shape = CircleShape,
+                color = if (isQueueOpen) ArixuColors.AccentActive.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.08f),
+                border = BorderStroke(
+                    1.dp,
+                    if (isQueueOpen) ArixuColors.AccentActive.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                ),
+                modifier = Modifier.size(36.dp),
             ) {
-                if (showSidewaysToggle) {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color.Black.copy(alpha = 0.34f),
-                        border = BorderStroke(1.dp, ArixuColors.AccentActive.copy(alpha = 0.55f)),
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        IconButton(onClick = onEnableSideways) {
-                            Icon(
-                                imageVector = ArixuIcons.SplitLayout,
-                                contentDescription = "Activar vista horizontal Sideways",
-                                tint = ArixuColors.AccentActive,
-                                modifier = Modifier.size(19.dp),
-                            )
-                        }
-                    }
-                }
-
-                Surface(
-                    shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.34f),
-                    border = BorderStroke(
-                        1.dp,
-                        if (onOpenPromoAd != null) accentColor.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.16f),
-                    ),
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    if (onOpenPromoAd != null) {
-                        IconButton(onClick = onOpenPromoAd) {
-                            Icon(
-                                imageVector = ArixuIcons.Sparkles,
-                                contentDescription = "Ver tarjeta promocional de ImArixu",
-                                tint = Color.White,
-                                modifier = Modifier.size(19.dp),
-                            )
-                        }
-                    } else {
-                        IconButton(onClick = onOpenQueue) {
-                            Icon(
-                                imageVector = ArixuIcons.QueueMusic,
-                                contentDescription = "Ver cola de reproducción",
-                                tint = Color.White,
-                                modifier = Modifier.size(19.dp),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Zona inferior-media: insignia sutil de Era + carátula cuadrada + título grande y créditos
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = if (isShortLandscape) 4.dp else 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            era?.name?.takeIf { it.isNotBlank() }?.let { eraName ->
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color.Black.copy(alpha = 0.36f),
-                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
-                ) {
-                    Text(
-                        text = eraName.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White.copy(alpha = 0.90f),
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                IconButton(onClick = onToggleQueue) {
+                    Icon(
+                        imageVector = ArixuIcons.QueueMusic,
+                        contentDescription = "Cola de reproducción",
+                        tint = if (isQueueOpen) ArixuColors.AccentActive else Color.White.copy(alpha = 0.80f),
+                        modifier = Modifier.size(17.dp),
                     )
                 }
             }
-
-            PlayerHeroRow(
-                track = track,
-                accentColor = accentColor,
-                isPlaying = isPlaying,
-                isWideLayout = isWideLayout,
-                showLoreNote = showLoreNote && !isShortLandscape,
-            )
         }
     }
 }

@@ -42,6 +42,10 @@ class PlayerManager(
     private val _progressState = MutableStateFlow(PlaybackProgressState())
     val progressState: StateFlow<PlaybackProgressState> = _progressState.asStateFlow()
 
+    /** Volumen reactivo aislado en su propio flujo para evitar recomponer el reproductor al arrastrar. */
+    val volumeState: StateFlow<Float>
+        get() = controller.volume
+
     private val collectorJobs = mutableListOf<Job>()
     private var autoplayNextEnabled: Boolean = true
     private var seekGeneration: Long = 0L
@@ -262,6 +266,16 @@ class PlayerManager(
         }
         updatePlayerState(bumpSeekGeneration = true) { it.copy(progressMs = clamped) }
         controller.seekTo(clamped)
+    }
+
+    /** Ajusta el volumen de salida en `[0f, 1f]` de forma continua sin interrumpir el audio. */
+    fun setVolume(volume: Float) {
+        controller.setVolume(volume.coerceIn(0f, 1f))
+    }
+
+    /** Incrementa o reduce el volumen actual en [delta] dentro de `[0f, 1f]`. */
+    fun adjustVolume(delta: Float) {
+        setVolume(controller.volume.value + delta)
     }
 
     /**

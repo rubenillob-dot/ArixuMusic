@@ -278,4 +278,30 @@ class PlayerManagerTest {
         metaJob.cancel()
         progressJob.cancel()
     }
+
+    @Test
+    fun volumeControlClampsRangeAndDoesNotInterruptPlayback() = runTest {
+        val tracks = repository.getCatalog().tracks.take(2)
+        val controller = FakeAudioPlayerController()
+        val manager = PlayerManager(controller = controller, scope = backgroundScope)
+
+        manager.playQueue(tracks, startIndex = 0)
+        runCurrent()
+        assertTrue(manager.state.value.isPlaying)
+        assertEquals(1f, manager.volumeState.value)
+
+        manager.setVolume(0.45f)
+        assertEquals(0.45f, manager.volumeState.value, absoluteTolerance = 0.001f)
+        assertTrue(manager.state.value.isPlaying)
+
+        manager.adjustVolume(-0.20f)
+        assertEquals(0.25f, manager.volumeState.value, absoluteTolerance = 0.001f)
+
+        manager.setVolume(2.5f)
+        assertEquals(1f, manager.volumeState.value, absoluteTolerance = 0.001f)
+
+        manager.setVolume(-0.4f)
+        assertEquals(0f, manager.volumeState.value, absoluteTolerance = 0.001f)
+        assertTrue(manager.state.value.isPlaying)
+    }
 }

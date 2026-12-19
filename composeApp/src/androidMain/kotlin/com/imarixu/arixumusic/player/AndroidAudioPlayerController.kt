@@ -1,9 +1,14 @@
 package com.imarixu.arixumusic.player
 
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
 import android.net.Uri
 import androidx.core.content.ContextCompat
+import kotlin.math.roundToInt
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -65,6 +70,8 @@ class AndroidAudioPlayerController(
     }
 
     private val appContext = context.applicationContext
+    private val audioManager: AudioManager? =
+        runCatching { appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }.getOrNull()
     private val ownsScope = externalScope == null
     private val scope = externalScope ?: CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -83,6 +90,9 @@ class AndroidAudioPlayerController(
     private val _duration = MutableStateFlow(0L)
     override val duration: StateFlow<Long> = _duration.asStateFlow()
 
+    private val _volume = MutableStateFlow(readSystemMediaVolume())
+    override val volume: StateFlow<Float> = _volume.asStateFlow()
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     override val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
@@ -94,7 +104,20 @@ class AndroidAudioPlayerController(
     private var progressJob: Job? = null
     private var isConnecting = false
     private var isListenerAttached = false
+    private var isVolumeReceiverRegistered = false
     private var isDisposed = false
+
+    private val volumeReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (!isDisposed) {
+                _volume.value = readSystemMediaVolume()
+            }
+        }
+    }
+
+    init {
+        registerVolumeObserver()
+    }
 
     private val tracksById = linkedMapOf<String, Track>()
     private val pendingState = PendingCommandState()
@@ -319,6 +342,25 @@ class AndroidAudioPlayerController(
         }
     }
 
+    override fun setVolume(volume: Float) {
+        if (isDisposed) return
+        val clamped = volume.coerceIn(0f, 1f)
+        _volume.value = clamped
+        val manager = audioManager
+        if (manager != null) {
+            val applied = runCatching {
+                val maxIndex = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                val targetIndex = (clamped * maxIndex).roundToInt().coerceIn(0, maxIndex)
+                manager.setStreamVolume(AudioManager.STREAM_MUSIC, targetIndex, 0)
+            }.isSuccess
+            if (!applied) {
+                mediaController?.volume = clamped
+            }
+        } else {
+            mediaController?.volume = clamped
+        }
+    }
+
     override fun setQueue(tracks: List<Track>, startIndex: Int) {
         if (isDisposed) return
         val requestedTrackId = tracks.getOrNull(startIndex.coerceIn(0, tracks.lastIndex.coerceAtLeast(0)))?.id
@@ -384,6 +426,7 @@ class AndroidAudioPlayerController(
         if (isDisposed) return
         isDisposed = true
         isConnecting = false
+        unregisterVolumeObserver()
         stopProgressUpdates()
         pendingState.clear()
         tracksById.clear()
@@ -496,6 +539,7 @@ class AndroidAudioPlayerController(
     private fun syncFullStateFromController(controller: MediaController) {
         _isPlaying.value = controller.isPlaying
         _isBuffering.value = controller.playbackState == Player.STATE_BUFFERING
+        _volume.value = readSystemMediaVolume()
         controller.currentMediaItem?.mediaId?.let { id ->
             tracksById[id]?.let { _currentTrack.value = it }
         }
@@ -503,6 +547,40 @@ class AndroidAudioPlayerController(
         if (controller.isPlaying) {
             startProgressUpdates()
         }
+    }
+
+    private fun readSystemMediaVolume(): Float {
+        val manager = audioManager ?: return 1f
+        return runCatching {
+            val max = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+            if (max <= 0) {
+                1f
+            } else {
+                val current = manager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                (current.toFloat() / max.toFloat()).coerceIn(0f, 1f)
+            }
+        }.getOrDefault(1f)
+    }
+
+    private fun registerVolumeObserver() {
+        if (isVolumeReceiverRegistered) return
+        runCatching {
+            ContextCompat.registerReceiver(
+                appContext,
+                volumeReceiver,
+                IntentFilter(ACTION_VOLUME_CHANGED),
+                ContextCompat.RECEIVER_EXPORTED,
+            )
+            isVolumeReceiverRegistered = true
+        }
+    }
+
+    private fun unregisterVolumeObserver() {
+        if (!isVolumeReceiverRegistered) return
+        runCatching {
+            appContext.unregisterReceiver(volumeReceiver)
+        }
+        isVolumeReceiverRegistered = false
     }
 
     private fun findMediaItemIndex(controller: MediaController, trackId: String): Int {
@@ -554,5 +632,6 @@ class AndroidAudioPlayerController(
     private companion object {
         // Muestreo a 10 Hz (ligero en proceso con Media3) como ancla de baja latencia para interpolación de letras
         const val PROGRESS_POLL_INTERVAL_MS: Long = 100L
+        const val ACTION_VOLUME_CHANGED: String = "android.media.VOLUME_CHANGED_ACTION"
     }
 }

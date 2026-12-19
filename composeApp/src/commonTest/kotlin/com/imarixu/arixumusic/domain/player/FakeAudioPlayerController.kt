@@ -30,6 +30,9 @@ class FakeAudioPlayerController : AudioPlayerController {
     private val _duration = MutableStateFlow(0L)
     override val duration: StateFlow<Long> = _duration.asStateFlow()
 
+    private val _volume = MutableStateFlow(1f)
+    override val volume: StateFlow<Float> = _volume.asStateFlow()
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     override val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
@@ -70,6 +73,10 @@ class FakeAudioPlayerController : AudioPlayerController {
         val clamped = positionMs.coerceAtLeast(0L)
         _progress.value = clamped
         seekHistory += clamped
+    }
+
+    override fun setVolume(volume: Float) {
+        _volume.value = volume.coerceIn(0f, 1f)
     }
 
     override fun setQueue(tracks: List<Track>, startIndex: Int) {

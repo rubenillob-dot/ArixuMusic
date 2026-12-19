@@ -43,6 +43,11 @@ class WebAudioPlayerController : AudioPlayerController {
     private val _duration = MutableStateFlow(0L)
     override val duration: StateFlow<Long> = _duration.asStateFlow()
 
+    private val _volume = MutableStateFlow(
+        if (audio.muted) 0f else audio.volume.toFloat().coerceIn(0f, 1f),
+    )
+    override val volume: StateFlow<Float> = _volume.asStateFlow()
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     override val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
@@ -160,6 +165,13 @@ class WebAudioPlayerController : AudioPlayerController {
         }
     }
 
+    private val onVolumeChange: (Event) -> Unit = {
+        if (!isDisposed) {
+            val nextVol = if (audio.muted) 0f else audio.volume.toFloat().coerceIn(0f, 1f)
+            _volume.value = nextVol
+        }
+    }
+
     private val onVisibilityChange: (Event) -> Unit = {
         if (!isDisposed) {
             syncDurationFromAudio()
@@ -193,6 +205,7 @@ class WebAudioPlayerController : AudioPlayerController {
         audio.addEventListener("timeupdate", onTimeUpdate)
         audio.addEventListener("ended", onEnded)
         audio.addEventListener("error", onError)
+        audio.addEventListener("volumechange", onVolumeChange)
         document.addEventListener("visibilitychange", onVisibilityChange)
         listenersAttached = true
     }
@@ -212,6 +225,7 @@ class WebAudioPlayerController : AudioPlayerController {
         audio.removeEventListener("timeupdate", onTimeUpdate)
         audio.removeEventListener("ended", onEnded)
         audio.removeEventListener("error", onError)
+        audio.removeEventListener("volumechange", onVolumeChange)
         document.removeEventListener("visibilitychange", onVisibilityChange)
         listenersAttached = false
     }
@@ -285,6 +299,16 @@ class WebAudioPlayerController : AudioPlayerController {
             runCatching { audio.currentTime = clampedMs / 1_000.0 }
         } else {
             pendingSeekMs = clampedMs
+        }
+    }
+
+    override fun setVolume(volume: Float) {
+        if (isDisposed) return
+        val clamped = volume.coerceIn(0f, 1f)
+        _volume.value = clamped
+        runCatching {
+            audio.volume = clamped.toDouble()
+            audio.muted = clamped <= 0.001f
         }
     }
 

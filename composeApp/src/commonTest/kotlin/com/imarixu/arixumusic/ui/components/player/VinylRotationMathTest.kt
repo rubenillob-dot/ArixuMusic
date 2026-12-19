@@ -1,5 +1,6 @@
 package com.imarixu.arixumusic.ui.components.player
 
+import androidx.compose.ui.geometry.Offset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -63,5 +64,22 @@ class VinylRotationMathTest {
             VinylRotationMath.advanceAngle(currentDegrees = 217.4f, deltaNanos = 0L),
             absoluteTolerance = 0.001f,
         )
+    }
+
+    @Test
+    fun curvedProgressArcMapsEndpointsCenterAndClampedPositionsAccurately() {
+        assertEquals(0f, CurvedProgressMath.fractionFromHorizontalPosition(xPx = 10f, widthPx = 300f, horizontalInsetPx = 20f))
+        assertEquals(1f, CurvedProgressMath.fractionFromHorizontalPosition(xPx = 290f, widthPx = 300f, horizontalInsetPx = 20f))
+        assertEquals(0.5f, CurvedProgressMath.fractionFromHorizontalPosition(xPx = 150f, widthPx = 300f, horizontalInsetPx = 20f), absoluteTolerance = 0.001f)
+
+        // El centro del arco (50%) cae exactamente en 90° (punto más bajo del vinilo)
+        assertEquals(90f, CurvedProgressMath.angleDegreesForFraction(0.5f), absoluteTolerance = 0.001f)
+        val bottomPoint = CurvedProgressMath.pointOnArc(
+            center = Offset(100f, 0f),
+            radius = 50f,
+            angleDegrees = 90f,
+        )
+        assertEquals(100f, bottomPoint.x, absoluteTolerance = 0.01f)
+        assertEquals(50f, bottomPoint.y, absoluteTolerance = 0.01f)
     }
 }
