@@ -57,11 +57,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,6 +77,7 @@ import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
+import kotlin.math.roundToInt
 
 /**
  * Pestañas del selector visual minimalista (`Portada` · `Vinilo` · `Letras`) compartido
@@ -398,16 +401,17 @@ fun ReferenceVinylPlayerStage(
             )
         }
 
-        val discDiameterDp = with(density) { (geometry.vinylRadiusPx * 2f).toDp() }
-        val discOffsetXDp = with(density) { (geometry.center.x - geometry.vinylRadiusPx).toDp() }
-        val discOffsetYDp = with(density) { (geometry.center.y - geometry.vinylRadiusPx).toDp() }
+        val discDiameterPx = (geometry.vinylRadiusPx * 2f).roundToInt().coerceAtLeast(1)
+        val discDiameterDp = with(density) { discDiameterPx.toDp() }
+        val discLeftPx = (geometry.center.x - geometry.vinylRadiusPx).roundToInt()
+        val discTopPx = (geometry.center.y - geometry.vinylRadiusPx).roundToInt()
 
-        // 1. Vinilo gigante sangrado hacia el borde superior e izquierdo (sin aguja invasiva)
+        // 1. Vinilo gigante colocado en coordenadas exactas (sin auto-centrado de requiredSize)
+        // para que comparta exactamente el mismo centro que el arco curvo de progreso
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clipToBounds(),
-            contentAlignment = Alignment.TopStart,
         ) {
             VinylDiscPlatter(
                 title = track.title,
@@ -419,7 +423,14 @@ fun ReferenceVinylPlayerStage(
                 discSize = discDiameterDp,
                 coverRatio = CurvedProgressMath.COVER_TO_VINYL_RADIUS_RATIO,
                 showSpindle = false,
-                modifier = Modifier.offset(x = discOffsetXDp, y = discOffsetYDp),
+                modifier = Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(
+                        Constraints.fixed(discDiameterPx, discDiameterPx),
+                    )
+                    layout(constraints.maxWidth, constraints.maxHeight) {
+                        placeable.place(x = discLeftPx, y = discTopPx)
+                    }
+                },
             )
         }
 

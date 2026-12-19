@@ -721,18 +721,18 @@ fun ConcentricVinylProgressOverlay(
                     ),
             )
 
-            // Duración total justo bajo el extremo derecho del arco
+            // Duración total justo bajo el extremo derecho del arco (sin tocar la línea diagonal)
             Text(
                 text = totalText,
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
                 ),
-                color = Color.White.copy(alpha = 0.62f),
+                color = Color.White.copy(alpha = 0.64f),
                 modifier = Modifier
                     .padding(
-                        start = (endPt.x.toDp() - 28.dp).coerceAtLeast(12.dp),
-                        top = (endPt.y.toDp() + 10.dp).coerceAtLeast(0.dp),
+                        start = (endPt.x.toDp() - 22.dp).coerceAtLeast(12.dp),
+                        top = (endPt.y.toDp() + 14.dp).coerceAtLeast(0.dp),
                     ),
             )
         }
