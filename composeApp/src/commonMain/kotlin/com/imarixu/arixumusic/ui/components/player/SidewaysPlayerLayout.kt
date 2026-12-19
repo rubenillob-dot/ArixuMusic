@@ -137,11 +137,11 @@ fun SidewaysPlayerLayout(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (showingVinyl) {
-                        // Vinilo con 80% de portada protagonista y ligero recorte hacia la izquierda
+                        // Vinilo de gran presencia con 80% de portada protagonista y recorte hacia la izquierda
                         // manteniendo margen limpio respecto a la columna de letras de la derecha.
-                        val discSize = minOf(containerWidth * 0.98f, containerHeight * 0.90f, 404.dp)
-                            .coerceAtLeast(172.dp)
-                        val leftBleed = (discSize * 0.10f).coerceAtMost(28.dp)
+                        val discSize = minOf(containerWidth * 1.04f, containerHeight * 0.94f, 424.dp)
+                            .coerceAtLeast(180.dp)
+                        val leftBleed = (discSize * 0.12f).coerceAtMost(36.dp)
 
                         Box(
                             modifier = Modifier

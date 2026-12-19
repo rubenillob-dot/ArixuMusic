@@ -150,7 +150,8 @@ fun PlaybackCapsuleControls(
 fun VerticalVolumeSlider(
     volumeStateFlow: StateFlow<Float>,
     onSetVolume: (Float) -> Unit,
-    height: Dp = 148.dp,
+    height: Dp = 178.dp,
+    width: Dp = 44.dp,
     modifier: Modifier = Modifier,
 ) {
     val volume by volumeStateFlow.collectAsState()
@@ -160,7 +161,7 @@ fun VerticalVolumeSlider(
 
     Surface(
         modifier = modifier
-            .width(42.dp)
+            .width(width)
             .height(height),
         shape = CapsuleShape,
         color = Color.White.copy(alpha = 0.09f),
@@ -169,14 +170,14 @@ fun VerticalVolumeSlider(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(vertical = 4.dp),
+                .padding(vertical = 5.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             // Botón + (+10%)
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
                     .clickable(
                         role = Role.Button,
@@ -189,8 +190,8 @@ fun VerticalVolumeSlider(
                 Icon(
                     imageVector = ArixuIcons.Plus,
                     contentDescription = "Subir volumen",
-                    tint = Color.White.copy(alpha = 0.86f),
-                    modifier = Modifier.size(14.dp),
+                    tint = Color.White.copy(alpha = 0.88f),
+                    modifier = Modifier.size(15.dp),
                 )
             }
 

@@ -326,9 +326,11 @@ fun VinylDiscPlatter(
 }
 
 /**
- * Escenario de **vinilo editorial desplazado al cuadrante superior izquierdo** (bajo el selector
- * superior y las *safe areas*): recorte limpio en el borde izquierdo/superior, gran protagonismo
- * para la portada (80%) y margen inferior nítido para la barra de progreso curva.
+ * Escenario de **vinilo editorial de gran formato anclado arriba a la izquierda** (empezando bajo
+ * el selector superior y las *safe areas*):
+ * - Ocupa la mayor parte del ancho de pantalla con recorte/sangrado limpio en los bordes izquierdo y superior.
+ * - Se alinea al borde inferior de su zona (`Alignment.BottomStart` con 4 dp de respiro) para eliminar
+ *   huecos muertos y abrazar de forma natural la curva de progreso en cualquier altura de pantalla.
  */
 @Composable
 fun GiantBleedVinylHero(
@@ -344,28 +346,27 @@ fun GiantBleedVinylHero(
         modifier = modifier
             .fillMaxWidth()
             .clipToBounds(),
-        contentAlignment = Alignment.TopStart,
+        contentAlignment = Alignment.BottomStart,
     ) {
-        val discSize = minOf(maxWidth * 0.94f, maxHeight * 1.02f, 396.dp).coerceAtLeast(216.dp)
-        // Anclado arriba a la izquierda con sangrado elegante en el borde izquierdo y ligero recorte superior
-        val leftBleed = discSize * 0.14f
-        val topBleed = (discSize - maxHeight).coerceAtLeast(0.dp) * 0.45f + (discSize * 0.03f)
+        val discSize = minOf(maxWidth * 1.18f, maxHeight * 1.12f, 492.dp).coerceAtLeast(260.dp)
+        // Desplazado hacia el borde izquierdo (16%) y sangrado automáticamente hacia arriba si supera maxHeight
+        val leftBleed = discSize * 0.16f
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = 8.dp),
-            contentAlignment = Alignment.TopStart,
+                .padding(bottom = 4.dp),
+            contentAlignment = Alignment.BottomStart,
         ) {
-            // Halo cromático suave centrado detrás del vinilo superior izquierdo
+            // Halo cromático suave detrás del disco grande superior izquierdo
             Box(
                 modifier = Modifier
                     .size(discSize * 0.96f)
-                    .offset(x = -leftBleed, y = -topBleed)
+                    .offset(x = -leftBleed)
                     .background(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                accentColor.copy(alpha = if (isPlaying) 0.24f else 0.14f),
+                                accentColor.copy(alpha = if (isPlaying) 0.25f else 0.14f),
                                 Color.Transparent,
                             ),
                         ),
@@ -380,7 +381,7 @@ fun GiantBleedVinylHero(
                 isBuffering = isBuffering,
                 rotationDegreesState = rotationDegreesState,
                 discSize = discSize,
-                modifier = Modifier.offset(x = -leftBleed, y = -topBleed),
+                modifier = Modifier.offset(x = -leftBleed),
             )
         }
     }
@@ -538,7 +539,8 @@ fun VerticalEditorialPlayerBody(
     }
     var showInlineLore by remember(track.id) { mutableStateOf(false) }
     val hasLore = showLoreNote && !track.loreNote.isNullOrBlank()
-    val railHeight = if (isShortHeight) 124.dp else 146.dp
+    val actionsRailHeight = if (isShortHeight) 128.dp else 148.dp
+    val volumeSliderHeight = if (isShortHeight) 148.dp else 178.dp
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -566,7 +568,7 @@ fun VerticalEditorialPlayerBody(
                         .fillMaxWidth(),
                 )
 
-                Spacer(modifier = Modifier.height(if (isShortHeight) 4.dp else 8.dp))
+                Spacer(modifier = Modifier.height(2.dp))
 
                 CurvedVinylProgressBar(
                     trackId = track.id,
@@ -576,7 +578,7 @@ fun VerticalEditorialPlayerBody(
                     onSeekTo = onSeekTo,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp),
+                        .padding(horizontal = 8.dp),
                 )
             } else {
                 BoxWithConstraints(
@@ -633,7 +635,7 @@ fun VerticalEditorialPlayerBody(
             }
         }
 
-        Spacer(modifier = Modifier.height(if (isShortHeight) 10.dp else 16.dp))
+        Spacer(modifier = Modifier.height(if (isShortHeight) 8.dp else 12.dp))
 
         // 2. Identidad del temazo (centrada y aireada) + chips Me gusta / Lore refinados
         Column(
@@ -825,21 +827,26 @@ fun VerticalEditorialPlayerBody(
             }
         }
 
-        Spacer(modifier = Modifier.height(if (isShortHeight) 10.dp else 18.dp))
+        Spacer(modifier = Modifier.height(if (isShortHeight) 8.dp else 14.dp))
 
-        // 3. Zona inferior de 3 bloques simétricos:
-        //    [Volumen vertical]  —  [Cápsula Anterior·Play·Siguiente]  —  [Columna Letras·Cola·Aleatorio·Repetir]
+        // 3. Zona inferior de 3 bloques equilibrados:
+        //    [Columna acciones (IZQUIERDA)]  —  [Cápsula Anterior·Play·Siguiente (CENTRO)]  —  [Volumen vertical alto (DERECHA)]
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = if (isShortHeight) 4.dp else 10.dp),
+                .padding(horizontal = 18.dp, vertical = if (isShortHeight) 2.dp else 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            VerticalVolumeSlider(
-                volumeStateFlow = volumeStateFlow,
-                onSetVolume = onSetVolume,
-                height = railHeight,
+            SecondaryActionsRail(
+                isLyricsActive = false,
+                shuffleEnabled = playbackMeta.shuffleEnabled,
+                repeatMode = playbackMeta.repeatMode,
+                onToggleLyrics = onOpenLyrics,
+                onOpenQueue = onOpenQueue,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeatMode = onCycleRepeatMode,
+                height = actionsRailHeight,
             )
 
             PlaybackCapsuleControls(
@@ -850,15 +857,10 @@ fun VerticalEditorialPlayerBody(
                 compact = isShortHeight,
             )
 
-            SecondaryActionsRail(
-                isLyricsActive = false,
-                shuffleEnabled = playbackMeta.shuffleEnabled,
-                repeatMode = playbackMeta.repeatMode,
-                onToggleLyrics = onOpenLyrics,
-                onOpenQueue = onOpenQueue,
-                onToggleShuffle = onToggleShuffle,
-                onCycleRepeatMode = onCycleRepeatMode,
-                height = railHeight,
+            VerticalVolumeSlider(
+                volumeStateFlow = volumeStateFlow,
+                onSetVolume = onSetVolume,
+                height = volumeSliderHeight,
             )
         }
     }

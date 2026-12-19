@@ -23,9 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -37,38 +38,111 @@ import com.imarixu.arixumusic.ui.components.formatTimeSeconds
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Matemáticas puras del progreso curvo (arco inferior acompañando el borde del vinilo gigante).
+ * Geometría exacta y acotada de un arco circular inferior (sonrisa sutil bajo el vinilo):
+ * se calcula a partir de la semicuerda `w` y la flecha (sagitta) `h` para garantizar que el arco
+ * completo (extremos `0f`, centro `0.5f` y `1f`) permanezca siempre 100 % dentro del Canvas
+ * sin recortes ni segmentos rectos sueltos en ningún tamaño de pantalla.
+ */
+data class CurvedArcGeometry(
+    val center: Offset,
+    val radius: Float,
+    val startAngleDegrees: Float,
+    val sweepAngleDegrees: Float,
+    val leftX: Float,
+    val rightX: Float,
+    val topY: Float,
+    val bottomY: Float,
+) {
+    fun angleDegreesAt(fraction: Float): Float =
+        startAngleDegrees + sweepAngleDegrees * fraction.coerceIn(0f, 1f)
+
+    fun pointAt(fraction: Float): Offset {
+        val rad = angleDegreesAt(fraction) * (PI / 180.0)
+        return Offset(
+            x = center.x + (radius * cos(rad)).toFloat(),
+            y = center.y + (radius * sin(rad)).toFloat(),
+        )
+    }
+
+    fun fractionFromX(xPx: Float): Float {
+        val span = (rightX - leftX).coerceAtLeast(1f)
+        return ((xPx - leftX) / span).coerceIn(0f, 1f)
+    }
+}
+
+/**
+ * Matemáticas puras del progreso curvo (arco inferior acompañando la silueta del vinilo).
  * Verificable en tests multiplataforma.
  */
 object CurvedProgressMath {
-    /** Ángulo inicial en el extremo inferior izquierdo (en grados de Canvas: 0°=derecha, 90°=abajo). */
-    const val ARC_START_DEGREES: Float = 132f
+    const val ARC_SAMPLE_SEGMENTS: Int = 48
 
-    /** Barrido negativo (antihorario) para avanzar de izquierda (132°) a derecha (48°) pasando por abajo (90°). */
-    const val ARC_SWEEP_DEGREES: Float = -84f
+    fun resolveArcGeometry(
+        widthPx: Float,
+        heightPx: Float,
+        horizontalInsetPx: Float,
+        topPaddingPx: Float,
+        bottomPaddingPx: Float,
+        maxSagittaPx: Float,
+    ): CurvedArcGeometry {
+        val safeWidth = widthPx.coerceAtLeast(4f)
+        val safeHeight = heightPx.coerceAtLeast(4f)
+        val clampedInset = horizontalInsetPx.coerceIn(0f, (safeWidth / 2f) - 2f)
+        val leftX = clampedInset
+        val rightX = (safeWidth - clampedInset).coerceAtLeast(leftX + 2f)
+        val chordHalf = ((rightX - leftX) / 2f).coerceAtLeast(1f)
+
+        val availableSagitta = (safeHeight - topPaddingPx - bottomPaddingPx).coerceAtLeast(2f)
+        val sagitta = minOf(maxSagittaPx.coerceAtLeast(2f), availableSagitta, chordHalf * 0.45f)
+        val topY = topPaddingPx
+        val bottomY = topY + sagitta
+
+        // Radio exacto del círculo único que pasa por (leftX, topY), (midX, bottomY) y (rightX, topY)
+        val radius = (chordHalf * chordHalf + sagitta * sagitta) / (2f * sagitta)
+        val center = Offset(x = safeWidth / 2f, y = bottomY - radius)
+        val halfSweepDegrees = (atan2(chordHalf.toDouble(), (radius - sagitta).toDouble()) * (180.0 / PI)).toFloat()
+
+        return CurvedArcGeometry(
+            center = center,
+            radius = radius,
+            startAngleDegrees = 90f + halfSweepDegrees,
+            sweepAngleDegrees = -2f * halfSweepDegrees,
+            leftX = leftX,
+            rightX = rightX,
+            topY = topY,
+            bottomY = bottomY,
+        )
+    }
 
     fun fractionFromHorizontalPosition(xPx: Float, widthPx: Float, horizontalInsetPx: Float = 0f): Float {
         val usable = (widthPx - horizontalInsetPx * 2f).coerceAtLeast(1f)
         return ((xPx - horizontalInsetPx) / usable).coerceIn(0f, 1f)
     }
 
-    fun angleDegreesForFraction(fraction: Float): Float =
-        ARC_START_DEGREES + ARC_SWEEP_DEGREES * fraction.coerceIn(0f, 1f)
-
-    fun pointOnArc(
-        center: Offset,
-        radius: Float,
-        angleDegrees: Float,
-    ): Offset {
-        val rad = angleDegrees * (PI / 180.0)
-        return Offset(
-            x = center.x + (radius * cos(rad)).toFloat(),
-            y = center.y + (radius * sin(rad)).toFloat(),
-        )
+    fun buildArcPath(
+        geometry: CurvedArcGeometry,
+        endFraction: Float,
+        segments: Int = ARC_SAMPLE_SEGMENTS,
+    ): Path {
+        val clampedEnd = endFraction.coerceIn(0f, 1f)
+        val path = Path()
+        val start = geometry.pointAt(0f)
+        path.moveTo(start.x, start.y)
+        if (clampedEnd <= 0.0001f) {
+            return path
+        }
+        val steps = (segments * clampedEnd).toInt().coerceAtLeast(2)
+        for (i in 1..steps) {
+            val t = clampedEnd * (i.toFloat() / steps.toFloat())
+            val pt = geometry.pointAt(t)
+            path.lineTo(pt.x, pt.y)
+        }
+        return path
     }
 }
 
@@ -270,19 +344,19 @@ fun CurvedVinylProgressBar(
     val elapsedText = remember(elapsedSec) { formatTimeSeconds(elapsedSec) }
     val totalText = remember(totalSec) { formatTimeSeconds(totalSec) }
     val inactiveTrackColor = Color.White.copy(alpha = 0.22f)
-    val thumbGlowColor = activeColor.copy(alpha = 0.36f)
+    val thumbGlowColor = activeColor.copy(alpha = 0.34f)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(48.dp)
             .onSizeChanged { boxWidthPx = it.width.toFloat().coerceAtLeast(1f) }
             .pointerInput(trackId, effectiveDurationMs) {
                 detectTapGestures { offset ->
                     val frac = CurvedProgressMath.fractionFromHorizontalPosition(
                         xPx = offset.x,
                         widthPx = boxWidthPx,
-                        horizontalInsetPx = 30.dp.toPx(),
+                        horizontalInsetPx = 22.dp.toPx(),
                     )
                     onSeekTo((frac * effectiveDurationMs).toLong())
                 }
@@ -294,7 +368,7 @@ fun CurvedVinylProgressBar(
                         scrubbingFraction = CurvedProgressMath.fractionFromHorizontalPosition(
                             xPx = start.x,
                             widthPx = boxWidthPx,
-                            horizontalInsetPx = 30.dp.toPx(),
+                            horizontalInsetPx = 22.dp.toPx(),
                         )
                     },
                     onHorizontalDrag = { change, _ ->
@@ -302,7 +376,7 @@ fun CurvedVinylProgressBar(
                         scrubbingFraction = CurvedProgressMath.fractionFromHorizontalPosition(
                             xPx = change.position.x,
                             widthPx = boxWidthPx,
-                            horizontalInsetPx = 30.dp.toPx(),
+                            horizontalInsetPx = 22.dp.toPx(),
                         )
                     },
                     onDragEnd = {
@@ -317,52 +391,47 @@ fun CurvedVinylProgressBar(
             },
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val insetX = 30.dp.toPx()
-            val chordHalf = ((size.width - insetX * 2f) / 2f).coerceAtLeast(40f)
-            // Radio derivado del ancho con barrido más sutil (84°) para abrazar el vinilo sin recargar
-            val halfSweepRad = ((84.0 / 2.0) * PI / 180.0)
-            val radius = (chordHalf / sin(halfSweepRad)).toFloat()
-            val bottomY = size.height - 9.dp.toPx()
-            val center = Offset(size.width / 2f, bottomY - radius)
-            val arcTopLeft = Offset(center.x - radius, center.y - radius)
-            val arcSize = Size(radius * 2f, radius * 2f)
-
-            val trackStroke = 1.75.dp.toPx()
-            val activeStroke = 2.25.dp.toPx()
-
-            // Arco completo inactivo (de izquierda 132° a derecha 48° pasando por 90°)
-            drawArc(
-                color = inactiveTrackColor,
-                startAngle = CurvedProgressMath.ARC_START_DEGREES,
-                sweepAngle = CurvedProgressMath.ARC_SWEEP_DEGREES,
-                useCenter = false,
-                topLeft = arcTopLeft,
-                size = arcSize,
-                style = Stroke(width = trackStroke, cap = StrokeCap.Round),
+            val geometry = CurvedProgressMath.resolveArcGeometry(
+                widthPx = size.width,
+                heightPx = size.height,
+                horizontalInsetPx = 22.dp.toPx(),
+                topPaddingPx = 8.dp.toPx(),
+                bottomPaddingPx = 20.dp.toPx(),
+                maxSagittaPx = 18.dp.toPx(),
             )
 
-            // Arco activo de progreso
+            val trackStroke = Stroke(
+                width = 1.75.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            )
+            val activeStroke = Stroke(
+                width = 2.25.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            )
+
+            // Tramo completo inactivo y tramo activo compartiendo exactamente el mismo Path paramétrico
+            val fullArcPath = CurvedProgressMath.buildArcPath(geometry, endFraction = 1f)
+            drawPath(
+                path = fullArcPath,
+                color = inactiveTrackColor,
+                style = trackStroke,
+            )
+
             val clampedFrac = displayedFraction.coerceIn(0f, 1f)
-            if (clampedFrac > 0.001f) {
-                drawArc(
+            if (clampedFrac > 0.002f) {
+                val activeArcPath = CurvedProgressMath.buildArcPath(geometry, endFraction = clampedFrac)
+                drawPath(
+                    path = activeArcPath,
                     color = activeColor,
-                    startAngle = CurvedProgressMath.ARC_START_DEGREES,
-                    sweepAngle = CurvedProgressMath.ARC_SWEEP_DEGREES * clampedFrac,
-                    useCenter = false,
-                    topLeft = arcTopLeft,
-                    size = arcSize,
-                    style = Stroke(width = activeStroke, cap = StrokeCap.Round),
+                    style = activeStroke,
                 )
             }
 
-            // Punto deslizable ligero y luminoso exacto sobre el arco
-            val thumbAngle = CurvedProgressMath.angleDegreesForFraction(clampedFrac)
-            val thumbCenter = CurvedProgressMath.pointOnArc(
-                center = center,
-                radius = radius,
-                angleDegrees = thumbAngle,
-            )
-            val thumbR = if (isScrubbing) 5.8.dp.toPx() else 4.0.dp.toPx()
+            // Punto deslizable ligero y exacto sobre el mismo arco
+            val thumbCenter = geometry.pointAt(clampedFrac)
+            val thumbR = if (isScrubbing) 5.6.dp.toPx() else 4.0.dp.toPx()
             drawCircle(
                 color = thumbGlowColor,
                 radius = thumbR * 1.75f,
@@ -375,12 +444,12 @@ fun CurvedVinylProgressBar(
             )
         }
 
-        // Tiempos flanqueando con discreción los extremos superiores del arco
+        // Tiempos alineados con limpieza justo debajo de los extremos izquierdo y derecho del arco
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .align(Alignment.TopCenter)
-                .padding(horizontal = 10.dp, vertical = 2.dp),
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 16.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
@@ -389,7 +458,7 @@ fun CurvedVinylProgressBar(
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = Color.White.copy(alpha = 0.78f),
+                color = Color.White.copy(alpha = 0.80f),
             )
             Text(
                 text = totalText,
@@ -397,7 +466,7 @@ fun CurvedVinylProgressBar(
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.Medium,
                 ),
-                color = Color.White.copy(alpha = 0.56f),
+                color = Color.White.copy(alpha = 0.58f),
             )
         }
     }

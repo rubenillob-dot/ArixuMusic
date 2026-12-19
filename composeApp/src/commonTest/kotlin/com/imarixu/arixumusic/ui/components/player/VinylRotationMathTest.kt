@@ -1,6 +1,5 @@
 package com.imarixu.arixumusic.ui.components.player
 
-import androidx.compose.ui.geometry.Offset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -67,20 +66,43 @@ class VinylRotationMathTest {
     }
 
     @Test
-    fun curvedProgressArcMapsEndpointsCenterAndClampedPositionsAccurately() {
+    fun curvedProgressArcStaysStrictlyInsideBoundsAndMapsEndpointsAccurately() {
         assertEquals(0f, CurvedProgressMath.fractionFromHorizontalPosition(xPx = 10f, widthPx = 300f, horizontalInsetPx = 20f))
         assertEquals(1f, CurvedProgressMath.fractionFromHorizontalPosition(xPx = 290f, widthPx = 300f, horizontalInsetPx = 20f))
         assertEquals(0.5f, CurvedProgressMath.fractionFromHorizontalPosition(xPx = 150f, widthPx = 300f, horizontalInsetPx = 20f), absoluteTolerance = 0.001f)
 
-        // El centro del arco (50%) cae exactamente en 90° (punto más bajo del vinilo)
-        assertEquals(90f, CurvedProgressMath.angleDegreesForFraction(0.5f), absoluteTolerance = 0.001f)
-        val bottomPoint = CurvedProgressMath.pointOnArc(
-            center = Offset(100f, 0f),
-            radius = 50f,
-            angleDegrees = 90f,
-        )
-        assertEquals(100f, bottomPoint.x, absoluteTolerance = 0.01f)
-        assertEquals(50f, bottomPoint.y, absoluteTolerance = 0.01f)
+        val widths = listOf(320f, 390f, 430f, 844f)
+        widths.forEach { w ->
+            val geometry = CurvedProgressMath.resolveArcGeometry(
+                widthPx = w,
+                heightPx = 48f,
+                horizontalInsetPx = 22f,
+                topPaddingPx = 8f,
+                bottomPaddingPx = 20f,
+                maxSagittaPx = 18f,
+            )
+
+            // Extremos exactos dentro del ancho útil y sin salirse jamás por arriba ni por abajo
+            val startPt = geometry.pointAt(0f)
+            val midPt = geometry.pointAt(0.5f)
+            val endPt = geometry.pointAt(1f)
+
+            assertEquals(22f, startPt.x, absoluteTolerance = 0.05f)
+            assertEquals(8f, startPt.y, absoluteTolerance = 0.05f)
+            assertEquals(w / 2f, midPt.x, absoluteTolerance = 0.05f)
+            assertEquals(geometry.bottomY, midPt.y, absoluteTolerance = 0.05f)
+            assertEquals(w - 22f, endPt.x, absoluteTolerance = 0.05f)
+            assertEquals(8f, endPt.y, absoluteTolerance = 0.05f)
+            assertEquals(90f, geometry.angleDegreesAt(0.5f), absoluteTolerance = 0.01f)
+
+            // Verifica cada muestra a lo largo de [0f..1f]: 100% contenida en el lienzo
+            for (step in 0..48) {
+                val t = step / 48f
+                val pt = geometry.pointAt(t)
+                assertTrue(pt.x in 21.9f..(w - 21.9f), "x fuera de rango en t=$t para ancho=$w: ${pt.x}")
+                assertTrue(pt.y in 7.9f..28.1f, "y fuera de rango en t=$t para ancho=$w: ${pt.y}")
+            }
+        }
     }
 
     @Test
