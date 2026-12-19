@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -343,9 +342,9 @@ fun VinylDiscPlatter(
  *   rodeada por un aro negro mate con micro-surcos sutiles, girando solo cuando `isPlaying == true`.
  * - **Arco de progreso diagonal concéntrico:** abraza el borde exacto del vinilo de abajo-izquierda
  *   a centro-derecha con punto blanco nítido y tiempos alineados bajo ambos extremos.
- * - **Zona inferior equilibrada:**
+ * - **Zona inferior elevada y equilibrada (anclada al arco, sin hueco central):**
  *   - Izquierda: 4 iconos flotantes minimalistas (`Letras`, `Cola`, `Aleatorio`, `Repetir`).
- *   - Centro: Artista arriba, Título en negrita debajo, pastilla única `[ Favorito | Lore ]` y
+ *   - Centro: Artista arriba, Título en negrita debajo, chips aireados `Me gusta` y `Lore` y
  *     cápsula oscura semitransparente con botón cuadrado redondeado (*squircle*) en color de acento.
  *   - Derecha: barra vertical delgada de volumen (`+` / barra luminosa / `-`) sincronizada con la plataforma.
  */
@@ -389,8 +388,9 @@ fun ReferenceVinylPlayerStage(
     ) {
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
-        val arcOffsetPx = with(density) { (if (isShortHeight) 18.dp else 24.dp).toPx() }
-        val minLowerZonePx = with(density) { (if (isShortHeight) 256.dp else 306.dp).toPx() }
+        val bottomInsetPx = WindowInsets.safeDrawing.getBottom(density).toFloat()
+        val arcOffsetPx = with(density) { (if (isShortHeight) 16.dp else 20.dp).toPx() }
+        val minLowerZonePx = with(density) { (if (isShortHeight) 268.dp else 318.dp).toPx() }
 
         val geometry = remember(widthPx, heightPx, arcOffsetPx, minLowerZonePx) {
             CurvedProgressMath.resolveConcentricVinylGeometry(
@@ -405,6 +405,39 @@ fun ReferenceVinylPlayerStage(
         val discDiameterDp = with(density) { discDiameterPx.toDp() }
         val discLeftPx = (geometry.center.x - geometry.vinylRadiusPx).roundToInt()
         val discTopPx = (geometry.center.y - geometry.vinylRadiusPx).roundToInt()
+
+        val lowerDeckEstimatedHeightPx = with(density) { (if (isShortHeight) 196.dp else 232.dp).toPx() }
+        val gapBelowArcCenterPx = with(density) { (if (isShortHeight) 32.dp else 48.dp).toPx() }
+        val bottomMarginPx = with(density) { (if (isShortHeight) 14.dp else 22.dp).toPx() }
+        val lowerDeckTopPx = CurvedProgressMath.resolveLowerDeckTopY(
+            geometry = geometry,
+            containerHeightPx = heightPx,
+            bottomInsetPx = bottomInsetPx,
+            lowerDeckHeightPx = lowerDeckEstimatedHeightPx,
+            gapBelowArcCenterPx = gapBelowArcCenterPx,
+            bottomMarginPx = bottomMarginPx,
+        )
+
+        val leftColumnHeight = if (isShortHeight) 172.dp else 196.dp
+        val volumeBarHeight = if (isShortHeight) 186.dp else 224.dp
+        val startPt = geometry.pointOnProgressArc(0f)
+        val endPt = geometry.pointOnProgressArc(1f)
+        val leftHeightPx = with(density) { leftColumnHeight.toPx() }
+        val rightHeightPx = with(density) { volumeBarHeight.toPx() }
+        val leftMaxTopPx = (heightPx - bottomInsetPx - leftHeightPx - bottomMarginPx).coerceAtLeast(0f)
+        val rightMaxTopPx = (heightPx - bottomInsetPx - rightHeightPx - bottomMarginPx).coerceAtLeast(0f)
+        val leftTopPx = maxOf(
+            lowerDeckTopPx + with(density) { 16.dp.toPx() },
+            startPt.y + with(density) { 22.dp.toPx() },
+        ).coerceAtMost(leftMaxTopPx)
+        val rightMinTopPx = (endPt.y + with(density) { 36.dp.toPx() }).coerceAtMost(rightMaxTopPx)
+        val rightTopPx = (lowerDeckTopPx - with(density) { 8.dp.toPx() })
+            .coerceIn(rightMinTopPx, rightMaxTopPx)
+
+        val lowerDeckTopDp = with(density) { lowerDeckTopPx.toDp() }
+        val leftTopDp = with(density) { leftTopPx.toDp() }
+        val rightTopDp = with(density) { rightTopPx.toDp() }
+        val bottomSafePadDp = with(density) { (bottomInsetPx + bottomMarginPx).toDp() }
 
         // 1. Vinilo gigante colocado en coordenadas exactas (sin auto-centrado de requiredSize)
         // para que comparta exactamente el mismo centro que el arco curvo de progreso
@@ -445,15 +478,15 @@ fun ReferenceVinylPlayerStage(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // 3. Zona inferior interactiva protegida por safe areas inferiores y laterales
+        // 3. Zona inferior elevada y anclada respecto al arco de progreso (sin hueco central muerto)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
                 ),
         ) {
-            // Izquierda: 4 iconos flotantes minimalistas sin caja
+            // Izquierda: 4 iconos flotantes minimalistas sin caja, claros bajo el tiempo izquierdo
             FloatingSideActionsColumn(
                 isLyricsActive = false,
                 shuffleEnabled = playbackMeta.shuffleEnabled,
@@ -462,35 +495,174 @@ fun ReferenceVinylPlayerStage(
                 onOpenQueue = onOpenQueue,
                 onToggleShuffle = onToggleShuffle,
                 onCycleRepeatMode = onCycleRepeatMode,
-                height = if (isShortHeight) 160.dp else 188.dp,
+                height = leftColumnHeight,
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = if (isShortHeight) 14.dp else 22.dp),
+                    .align(Alignment.TopStart)
+                    .padding(start = 14.dp, top = leftTopDp),
             )
 
             // Derecha: barra vertical delgada y alta de volumen (+ / barra blanca / -)
             MinimalVerticalVolumeBar(
                 volumeStateFlow = volumeStateFlow,
                 onSetVolume = onSetVolume,
-                height = if (isShortHeight) 172.dp else 212.dp,
+                height = volumeBarHeight,
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = if (isShortHeight) 12.dp else 18.dp),
+                    .align(Alignment.TopEnd)
+                    .padding(end = 14.dp, top = rightTopDp),
             )
 
-            // Centro: Artista -> Título -> Pastilla [Favorito | Lore] -> Cápsula con Play squircle
+            // Centro: Artista -> Título -> Chips Favorito / Lore -> Cápsula con Play squircle
             Column(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.TopCenter)
                     .fillMaxWidth()
                     .padding(
-                        start = 60.dp,
-                        end = 60.dp,
-                        bottom = if (isShortHeight) 14.dp else 22.dp,
+                        start = 58.dp,
+                        end = 58.dp,
+                        top = lowerDeckTopDp,
+                        bottom = bottomSafePadDp,
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(if (isShortHeight) 10.dp else 14.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isShortHeight) 11.dp else 15.dp),
             ) {
+                // Artista arriba, Título en negrita debajo con presencia editorial mejorada
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = lyricistsText,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = if (isShortHeight) 12.sp else 13.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            letterSpacing = 0.2.sp,
+                        ),
+                        color = Color.White.copy(alpha = 0.80f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = track.title,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = if (isShortHeight) 20.sp else 23.5.sp,
+                            lineHeight = if (isShortHeight) 24.sp else 28.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        ),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+
+                // Chips aireados y táctiles (Me gusta / Favorito + Lore o Comunidad) sin apretarse
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .heightIn(min = 38.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
+                                onClick = onToggleFavorite,
+                            ),
+                        shape = RoundedCornerShape(999.dp),
+                        color = if (isFavorite) {
+                            ArixuColors.AccentActive.copy(alpha = 0.24f)
+                        } else {
+                            Color.Black.copy(alpha = 0.30f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (isFavorite) {
+                                ArixuColors.AccentActive.copy(alpha = 0.65f)
+                            } else {
+                                Color.White.copy(alpha = 0.16f)
+                            },
+                        ),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        ) {
+                            ArixuFavoriteIcon(
+                                isFavorite = isFavorite,
+                                size = 20.dp,
+                                activeAccentColor = ArixuColors.AccentActive,
+                            )
+                            Text(
+                                text = if (isFavorite) "Favorito" else "Me gusta",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                color = Color.White.copy(alpha = 0.94f),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+
+                    if (hasLore || (!hasSingableLyrics && onOpenPromoAd != null)) {
+                        val isSecondaryActive = hasLore && showInlineLore
+                        Surface(
+                            modifier = Modifier
+                                .heightIn(min = 38.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = if (hasLore) "Ver lore del temazo" else "Ver anuncios comunidad",
+                                ) {
+                                    if (hasLore) {
+                                        showInlineLore = !showInlineLore
+                                    } else {
+                                        onOpenPromoAd?.invoke()
+                                    }
+                                },
+                            shape = RoundedCornerShape(999.dp),
+                            color = if (isSecondaryActive) {
+                                accentColor.copy(alpha = 0.26f)
+                            } else {
+                                Color.Black.copy(alpha = 0.30f)
+                            },
+                            border = BorderStroke(
+                                1.dp,
+                                if (isSecondaryActive) {
+                                    accentColor.copy(alpha = 0.68f)
+                                } else {
+                                    Color.White.copy(alpha = 0.16f)
+                                },
+                            ),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = ArixuIcons.Sparkles,
+                                    contentDescription = if (hasLore) "Lore" else "Comunidad",
+                                    tint = if (isSecondaryActive) ArixuColors.AccentActive else accentColor,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                                Text(
+                                    text = if (hasLore) "Lore" else "Comunidad",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    ),
+                                    color = Color.White.copy(alpha = 0.92f),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+
                 AnimatedVisibility(
                     visible = showInlineLore && hasLore,
                     enter = fadeIn(tween(160)),
@@ -502,113 +674,18 @@ fun ReferenceVinylPlayerStage(
                             .clip(RoundedCornerShape(12.dp))
                             .clickable { showInlineLore = false },
                         shape = RoundedCornerShape(12.dp),
-                        color = Color.Black.copy(alpha = 0.48f),
+                        color = Color.Black.copy(alpha = 0.50f),
                         border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.16f)),
                     ) {
                         Text(
                             text = "«${track.loreNote.orEmpty()}»",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.90f),
+                            color = Color.White.copy(alpha = 0.92f),
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         )
-                    }
-                }
-
-                // Artista arriba, Título en negrita debajo (jerarquía de la referencia)
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Text(
-                        text = lyricistsText,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = if (isShortHeight) 11.5.sp else 12.5.sp,
-                            fontWeight = FontWeight.Medium,
-                        ),
-                        color = Color.White.copy(alpha = 0.72f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        text = track.title,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = if (isShortHeight) 18.5.sp else 21.sp,
-                            lineHeight = if (isShortHeight) 23.sp else 26.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        ),
-                        color = Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                // Pastilla única translúcida con divisor central: [ Favorito | Lore / Comunidad ]
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color.Black.copy(alpha = 0.28f),
-                    border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.12f)),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 36.dp)
-                                .width(52.dp)
-                                .clip(RoundedCornerShape(999.dp))
-                                .clickable(
-                                    role = Role.Button,
-                                    onClickLabel = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
-                                    onClick = onToggleFavorite,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            ArixuFavoriteIcon(
-                                isFavorite = isFavorite,
-                                size = 22.dp,
-                                activeAccentColor = ArixuColors.AccentActive,
-                            )
-                        }
-
-                        if (hasLore || (!hasSingableLyrics && onOpenPromoAd != null)) {
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .height(16.dp)
-                                    .background(Color.White.copy(alpha = 0.16f)),
-                            )
-
-                            Box(
-                                modifier = Modifier
-                                    .heightIn(min = 36.dp)
-                                    .width(52.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .clickable(
-                                        role = Role.Button,
-                                        onClickLabel = if (hasLore) "Ver lore del temazo" else "Ver anuncios comunidad",
-                                    ) {
-                                        if (hasLore) {
-                                            showInlineLore = !showInlineLore
-                                        } else {
-                                            onOpenPromoAd?.invoke()
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = ArixuIcons.Sparkles,
-                                    contentDescription = if (hasLore) "Lore" else "Comunidad",
-                                    tint = if (showInlineLore) ArixuColors.AccentActive else accentColor,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
                     }
                 }
 
@@ -782,8 +859,8 @@ fun VerticalEditorialPlayerBody(
     }
     var showInlineLore by remember(track.id) { mutableStateOf(false) }
     val hasLore = showLoreNote && !track.loreNote.isNullOrBlank()
-    val actionsRailHeight = if (isShortHeight) 128.dp else 148.dp
-    val volumeSliderHeight = if (isShortHeight) 148.dp else 178.dp
+    val actionsRailHeight = if (isShortHeight) 144.dp else 168.dp
+    val volumeSliderHeight = if (isShortHeight) 160.dp else 192.dp
 
     Column(
         modifier = modifier.fillMaxSize(),

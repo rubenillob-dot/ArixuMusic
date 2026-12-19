@@ -54,8 +54,8 @@ import com.imarixu.arixumusic.ui.theme.ArixuColors
 import kotlinx.coroutines.flow.StateFlow
 
 private val CapsuleShape = RoundedCornerShape(999.dp)
-private val PlaybackDeckShape = RoundedCornerShape(22.dp)
-private val PlaySquircleShape = RoundedCornerShape(15.dp)
+private val PlaybackDeckShape = RoundedCornerShape(24.dp)
+private val PlaySquircleShape = RoundedCornerShape(17.dp)
 
 /**
  * Cápsula semitransparente oscura de controles principales (`Anterior · Play/Pausa · Siguiente`),
@@ -72,22 +72,22 @@ fun PlaybackCapsuleControls(
 ) {
     val accent = ArixuColors.AccentActive
     val onAccent = ArixuColors.OnAccentActive
-    val capsuleHeight = if (compact) 54.dp else 64.dp
-    val playWidth = if (compact) 46.dp else 56.dp
-    val playHeight = if (compact) 42.dp else 50.dp
-    val skipButtonSize = if (compact) 40.dp else 46.dp
-    val skipIconSize = if (compact) 23.dp else 26.dp
-    val playIconSize = if (compact) 24.dp else 28.dp
+    val capsuleHeight = if (compact) 56.dp else 70.dp
+    val playWidth = if (compact) 48.dp else 62.dp
+    val playHeight = if (compact) 44.dp else 54.dp
+    val skipButtonSize = if (compact) 42.dp else 48.dp
+    val skipIconSize = if (compact) 24.dp else 28.dp
+    val playIconSize = if (compact) 25.dp else 30.dp
 
     Surface(
         modifier = modifier.height(capsuleHeight),
         shape = PlaybackDeckShape,
-        color = Color.Black.copy(alpha = 0.28f),
-        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.12f)),
+        color = Color.Black.copy(alpha = 0.32f),
+        border = BorderStroke(0.9.dp, Color.White.copy(alpha = 0.14f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = if (compact) 8.dp else 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp),
+            modifier = Modifier.padding(horizontal = if (compact) 10.dp else 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
@@ -154,7 +154,7 @@ fun PlaybackCapsuleControls(
 fun MinimalVerticalVolumeBar(
     volumeStateFlow: StateFlow<Float>,
     onSetVolume: (Float) -> Unit,
-    height: Dp = 204.dp,
+    height: Dp = 224.dp,
     modifier: Modifier = Modifier,
 ) {
     val volume by volumeStateFlow.collectAsState()
@@ -163,7 +163,7 @@ fun MinimalVerticalVolumeBar(
 
     Column(
         modifier = modifier
-            .width(36.dp)
+            .width(42.dp)
             .height(height),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -171,7 +171,7 @@ fun MinimalVerticalVolumeBar(
         // Icono + arriba (+10%)
         Box(
             modifier = Modifier
-                .size(28.dp)
+                .size(32.dp)
                 .clip(CircleShape)
                 .clickable(
                     role = Role.Button,
@@ -184,12 +184,12 @@ fun MinimalVerticalVolumeBar(
             Icon(
                 imageVector = ArixuIcons.Plus,
                 contentDescription = "Subir volumen",
-                tint = Color.White.copy(alpha = 0.84f),
-                modifier = Modifier.size(13.dp),
+                tint = Color.White.copy(alpha = 0.88f),
+                modifier = Modifier.size(15.dp),
             )
         }
 
-        // Barra vertical delgada y luminosa con área táctil amplia (36 dp)
+        // Barra vertical estilizada y luminosa con área táctil amplia (42 dp)
         Box(
             modifier = Modifier
                 .weight(1f)
@@ -218,12 +218,12 @@ fun MinimalVerticalVolumeBar(
         ) {
             Canvas(
                 modifier = Modifier
-                    .width(4.5.dp)
+                    .width(5.5.dp)
                     .fillMaxHeight(),
             ) {
                 val corner = CornerRadius(size.width / 2f, size.width / 2f)
                 drawRoundRect(
-                    color = Color.White.copy(alpha = 0.22f),
+                    color = Color.White.copy(alpha = 0.24f),
                     topLeft = Offset.Zero,
                     size = size,
                     cornerRadius = corner,
@@ -231,7 +231,7 @@ fun MinimalVerticalVolumeBar(
                 val fillHeight = (size.height * clampedVolume).coerceIn(0f, size.height)
                 if (fillHeight > 1f) {
                     drawRoundRect(
-                        color = Color.White.copy(alpha = 0.94f),
+                        color = Color.White.copy(alpha = 0.96f),
                         topLeft = Offset(0f, size.height - fillHeight),
                         size = Size(size.width, fillHeight),
                         cornerRadius = corner,
@@ -243,7 +243,7 @@ fun MinimalVerticalVolumeBar(
         // Icono - abajo (-10%)
         Box(
             modifier = Modifier
-                .size(28.dp)
+                .size(32.dp)
                 .clip(CircleShape)
                 .clickable(
                     role = Role.Button,
@@ -256,8 +256,8 @@ fun MinimalVerticalVolumeBar(
             Icon(
                 imageVector = if (clampedVolume <= 0.01f) ArixuIcons.VolumeOff else ArixuIcons.Minus,
                 contentDescription = "Bajar volumen",
-                tint = Color.White.copy(alpha = if (clampedVolume <= 0.01f) 0.48f else 0.78f),
-                modifier = Modifier.size(13.dp),
+                tint = Color.White.copy(alpha = if (clampedVolume <= 0.01f) 0.50f else 0.82f),
+                modifier = Modifier.size(15.dp),
             )
         }
     }
@@ -276,7 +276,7 @@ fun FloatingSideActionsColumn(
     onOpenQueue: () -> Unit,
     onToggleShuffle: () -> Unit,
     onCycleRepeatMode: () -> Unit,
-    height: Dp = 186.dp,
+    height: Dp = 200.dp,
     modifier: Modifier = Modifier,
 ) {
     val repeatActive = repeatMode != RepeatMode.OFF
@@ -284,7 +284,7 @@ fun FloatingSideActionsColumn(
 
     Column(
         modifier = modifier
-            .width(38.dp)
+            .width(42.dp)
             .height(height),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
@@ -324,14 +324,14 @@ private fun FloatingSideIconButton(
     onClick: () -> Unit,
 ) {
     val tint by animateColorAsState(
-        targetValue = if (active) ArixuColors.AccentActive else Color.White.copy(alpha = 0.78f),
+        targetValue = if (active) ArixuColors.AccentActive else Color.White.copy(alpha = 0.82f),
         animationSpec = tween(180, easing = FastOutSlowInEasing),
         label = "FloatingSideIconTint",
     )
 
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .size(40.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -340,7 +340,7 @@ private fun FloatingSideIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(22.dp),
         )
     }
 }

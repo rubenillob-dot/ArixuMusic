@@ -141,4 +141,45 @@ class VinylRotationMathTest {
         assertEquals(1f, geom.fractionFromTouch(pEnd), absoluteTolerance = 0.01f)
         assertEquals(0f, geom.distanceToProgressArc(pMid), absoluteTolerance = 0.1f)
     }
+
+    @Test
+    fun lowerDeckTopAnchorsNearArcWithoutMiddleVoidAndClampsSafelyOnShortScreens() {
+        // Pantalla estándar alta (390x844): el bloque inferior sube cerca del arco en lugar de pegarse abajo
+        val tallGeom = CurvedProgressMath.resolveConcentricVinylGeometry(
+            widthPx = 390f,
+            heightPx = 844f,
+            arcOffsetPx = 20f,
+            minLowerZoneHeightPx = 318f,
+        )
+        val tallMidY = tallGeom.pointOnProgressArc(0.5f).y
+        val tallTopY = CurvedProgressMath.resolveLowerDeckTopY(
+            geometry = tallGeom,
+            containerHeightPx = 844f,
+            bottomInsetPx = 34f,
+            lowerDeckHeightPx = 232f,
+            gapBelowArcCenterPx = 48f,
+            bottomMarginPx = 22f,
+        )
+        assertEquals(tallMidY + 48f, tallTopY, absoluteTolerance = 0.01f)
+        assertTrue(tallTopY + 232f <= 844f - 34f - 22f, "Debe respetar siempre el safe area inferior")
+
+        // Pantalla compacta (360x620) con inset grande: respeta la zona inferior y clampa si falta altura
+        val shortGeom = CurvedProgressMath.resolveConcentricVinylGeometry(
+            widthPx = 360f,
+            heightPx = 620f,
+            arcOffsetPx = 16f,
+            minLowerZoneHeightPx = 268f,
+        )
+        val shortMaxTop = 620f - 40f - 210f - 14f
+        val shortTopY = CurvedProgressMath.resolveLowerDeckTopY(
+            geometry = shortGeom,
+            containerHeightPx = 620f,
+            bottomInsetPx = 40f,
+            lowerDeckHeightPx = 210f,
+            gapBelowArcCenterPx = 120f,
+            bottomMarginPx = 14f,
+        )
+        assertTrue(shortTopY > shortGeom.pointOnProgressArc(0.5f).y, "Nunca debe pisar el arco de progreso")
+        assertEquals(shortMaxTop, shortTopY, absoluteTolerance = 0.01f)
+    }
 }

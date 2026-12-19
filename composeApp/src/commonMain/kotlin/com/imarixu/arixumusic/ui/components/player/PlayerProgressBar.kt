@@ -125,6 +125,21 @@ object CurvedProgressMath {
     const val ARC_SAMPLE_SEGMENTS: Int = 56
     const val COVER_TO_VINYL_RADIUS_RATIO: Float = 0.85f
 
+    fun resolveLowerDeckTopY(
+        geometry: ConcentricVinylGeometry,
+        containerHeightPx: Float,
+        bottomInsetPx: Float,
+        lowerDeckHeightPx: Float,
+        gapBelowArcCenterPx: Float,
+        bottomMarginPx: Float,
+    ): Float {
+        val midY = geometry.pointOnProgressArc(0.5f).y
+        val desiredTop = midY + gapBelowArcCenterPx
+        val maxTop = (containerHeightPx - bottomInsetPx - lowerDeckHeightPx - bottomMarginPx)
+            .coerceAtLeast(midY + 12f)
+        return desiredTop.coerceAtMost(maxTop)
+    }
+
     fun resolveConcentricVinylGeometry(
         widthPx: Float,
         heightPx: Float,
@@ -138,7 +153,7 @@ object CurvedProgressMath {
         val maxLeftRimY = (safeH - minLowerZoneHeightPx).coerceAtLeast(safeH * 0.42f)
         val targetLeftRimY = minOf(safeH * 0.59f, maxLeftRimY)
         val rawRadius = hypot((0f - cx).toDouble(), (targetLeftRimY - cy).toDouble()).toFloat()
-        val vinylRadius = maxOf(rawRadius, safeW * 1.12f)
+        val vinylRadius = maxOf(rawRadius, safeW * 0.88f)
         val coverRadius = vinylRadius * COVER_TO_VINYL_RADIUS_RATIO
         val progressRadius = vinylRadius + arcOffsetPx.coerceAtLeast(8f)
 
@@ -705,34 +720,36 @@ fun ConcentricVinylProgressOverlay(
             )
         }
 
-        // Tiempo transcurrido justo bajo el extremo izquierdo del arco
+        // Tiempo transcurrido alineado justo bajo el extremo izquierdo del arco
         with(density) {
             Text(
                 text = elapsedText,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
+                    fontSize = 10.5.sp,
+                    letterSpacing = 0.5.sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
-                color = Color.White.copy(alpha = 0.72f),
+                color = Color.White.copy(alpha = 0.78f),
                 modifier = Modifier
                     .padding(
                         start = (startPt.x.toDp() - 2.dp).coerceAtLeast(12.dp),
-                        top = (startPt.y.toDp() + 8.dp).coerceAtLeast(0.dp),
+                        top = (startPt.y.toDp() + 6.dp).coerceAtLeast(0.dp),
                     ),
             )
 
-            // Duración total justo bajo el extremo derecho del arco (sin tocar la línea diagonal)
+            // Duración total alineada justo bajo el extremo derecho del arco sin rozar la curva
             Text(
                 text = totalText,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 10.sp,
+                    fontSize = 10.5.sp,
+                    letterSpacing = 0.5.sp,
                     fontWeight = FontWeight.Medium,
                 ),
-                color = Color.White.copy(alpha = 0.64f),
+                color = Color.White.copy(alpha = 0.68f),
                 modifier = Modifier
                     .padding(
                         start = (endPt.x.toDp() - 22.dp).coerceAtLeast(12.dp),
-                        top = (endPt.y.toDp() + 14.dp).coerceAtLeast(0.dp),
+                        top = (endPt.y.toDp() + 12.dp).coerceAtLeast(0.dp),
                     ),
             )
         }
