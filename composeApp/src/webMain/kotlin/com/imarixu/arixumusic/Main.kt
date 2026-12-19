@@ -24,7 +24,8 @@ import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.player.bindWebMediaSession
 import com.imarixu.arixumusic.player.createWebAudioPlayerController
-import com.imarixu.arixumusic.ui.theme.resolveIsDarkTheme
+import com.imarixu.arixumusic.ui.theme.paletteForPreset
+import com.imarixu.arixumusic.ui.theme.resolveCurrentThemePreset
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,9 +67,17 @@ fun main() {
 
     ComposeViewport {
         val settings by settingsManager.state.collectAsState()
-        val isDark = resolveIsDarkTheme(settings.themeMode)
-        LaunchedEffect(isDark) {
-            syncWebDocumentTheme(isDark)
+        val effectivePreset = resolveCurrentThemePreset(
+            themeMode = settings.themeMode,
+            themePreset = settings.themePreset,
+            lastDarkThemePreset = settings.lastDarkThemePreset,
+        )
+        val activePalette = paletteForPreset(effectivePreset)
+        LaunchedEffect(activePalette.isDark, activePalette.backgroundHex) {
+            syncWebDocumentTheme(
+                isDark = activePalette.isDark,
+                backgroundHex = activePalette.backgroundHex,
+            )
         }
         val safeWebUriHandler = remember {
             object : UriHandler {

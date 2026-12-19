@@ -13,7 +13,7 @@ const APP_SHELL_ASSETS = [
 ];
 
 const HASHED_IMMUTABLE_PATTERN = /\/[a-f0-9]{12,}\.(wasm|js|mjs)$/i;
-const STATIC_ASSET_PATTERN = /\.(webp|png|jpg|jpeg|ico|woff2?)$/i;
+const STATIC_ASSET_PATTERN = /\.(webp|png|jpg|jpeg|ico|woff2?|ttf|otf)$/i;
 
 function isSafeScopedPath(url) {
   const scopePathname = new URL(self.registration.scope).pathname;

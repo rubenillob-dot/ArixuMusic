@@ -52,12 +52,17 @@ import com.imarixu.arixumusic.domain.lyrics.LyricsSyncClock
 import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.domain.settings.AppLanguage
 import com.imarixu.arixumusic.domain.settings.AppSettingsState
+import com.imarixu.arixumusic.domain.settings.FontPresetOption
 import com.imarixu.arixumusic.domain.settings.LanguageGroup
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
+import com.imarixu.arixumusic.domain.settings.ThemePresetOption
 import com.imarixu.arixumusic.ui.components.ArixuBrandLogo
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.LanguageFlagIcon
+import com.imarixu.arixumusic.ui.components.settings.ThemeVibePresetGrid
+import com.imarixu.arixumusic.ui.components.settings.TypographyPresetSelector
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+import com.imarixu.arixumusic.ui.theme.LocalArixuThemePreset
 
 private enum class PendingConfirmation {
     CLEAR_RECENTS,
@@ -82,6 +87,8 @@ fun SettingsScreen(
     totalTracksCount: Int,
     onBack: () -> Unit,
     onSetThemeMode: (ThemeModeOption) -> Unit,
+    onSetThemePreset: (ThemePresetOption) -> Unit = {},
+    onSetFontPreset: (FontPresetOption) -> Unit = {},
     onToggleDarkLight: () -> Unit,
     onSetAppLanguage: (AppLanguage) -> Unit = {},
     onSetAutoplayNext: (Boolean) -> Unit,
@@ -201,12 +208,23 @@ fun SettingsScreen(
             }
         }
 
-        // 1. APARIENCIA
+        // 1. APARIENCIA Y TEMAS / VIBES
         item(key = "section-appearance") {
+            val activePreset = LocalArixuThemePreset.current
             SettingsSectionCard(
                 title = strings.settingsAppearance,
-                icon = if (isDarkTheme) ArixuIcons.Moon else ArixuIcons.Sun,
+                icon = ArixuIcons.Palette,
             ) {
+                ThemeVibePresetGrid(
+                    activePreset = activePreset,
+                    title = strings.settingsThemeVibesTitle,
+                    subtitle = strings.settingsThemeVibesSubtitle,
+                    activeBadgeLabel = strings.languageActiveBadge,
+                    onSelectPreset = onSetThemePreset,
+                )
+
+                HorizontalDivider(color = ArixuColors.BorderSubtle)
+
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = strings.settingsVisualTheme,
@@ -231,9 +249,29 @@ fun SettingsScreen(
 
                 SettingsSwitchRow(
                     title = strings.settingsDarkModeTitle,
-                    subtitle = if (isDarkTheme) "Activo · Morado oscuro estilo Twitch" else "Desactivado · Modo claro activo",
+                    subtitle = if (isDarkTheme) {
+                        "Activo · ${activePreset.displayName}"
+                    } else {
+                        "Desactivado · ${activePreset.displayName}"
+                    },
                     checked = isDarkTheme,
                     onCheckedChange = { onToggleDarkLight() },
+                )
+            }
+        }
+
+        // 2. TIPOGRAFÍA
+        item(key = "section-typography") {
+            SettingsSectionCard(
+                title = strings.settingsTypographySection,
+                icon = ArixuIcons.Typography,
+            ) {
+                TypographyPresetSelector(
+                    selectedFontPreset = settings.fontPreset,
+                    subtitle = strings.settingsTypographySubtitle,
+                    previewTag = strings.settingsTypographyPreviewTag,
+                    activeBadgeLabel = strings.languageActiveBadge,
+                    onSelectFontPreset = onSetFontPreset,
                 )
             }
         }
@@ -590,7 +628,7 @@ fun SettingsScreen(
             )
             PendingConfirmation.RESET_DEFAULTS -> Quad(
                 "¿Restaurar ajustes predeterminados?",
-                "Volverán el tema oscuro, autoplay activo, calidad normal, letras/lore activos y ajustes de privacidad de serie.",
+                "Volverán el tema Clásico Arixu Morado, la tipografía Editorial, autoplay activo, calidad normal, letras/lore activos y ajustes de privacidad de serie.",
                 "Restaurar",
                 false,
             )

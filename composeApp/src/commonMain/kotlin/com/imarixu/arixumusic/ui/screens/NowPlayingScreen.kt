@@ -60,6 +60,9 @@ import com.imarixu.arixumusic.ui.components.player.rememberSwipeToDismissPlayerS
 import com.imarixu.arixumusic.ui.components.player.verticalDismissDragGesture
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import com.imarixu.arixumusic.ui.theme.ArixuTheme
+import com.imarixu.arixumusic.ui.theme.LocalArixuFontPreset
+import com.imarixu.arixumusic.ui.theme.LocalArixuLastDarkPreset
+import com.imarixu.arixumusic.ui.theme.LocalArixuThemePreset
 import com.imarixu.arixumusic.ui.theme.LocalDataSaverMode
 import com.imarixu.arixumusic.ui.theme.parseAccentHex
 import kotlinx.coroutines.flow.StateFlow
@@ -191,9 +194,18 @@ fun NowPlayingScreen(
                 )
             }
 
-            // 2. Contenido sobre el fondo cinematográfico con MaterialTheme oscuro completo (ripples y alto contraste)
+            // 2. Contenido sobre el fondo cinematográfico con MaterialTheme oscuro completo,
+            // conservando el vibe oscuro elegido y la familia tipográfica activa en toda la app
+            val currentThemePreset = LocalArixuThemePreset.current
+            val preferredDarkPreset = LocalArixuLastDarkPreset.current
+            val activeFontPreset = LocalArixuFontPreset.current
+            val playerDarkPreset = currentThemePreset.darkCounterpart(preferredDark = preferredDarkPreset)
+
             ArixuTheme(
                 themeMode = ThemeModeOption.DARK,
+                themePreset = playerDarkPreset,
+                lastDarkThemePreset = playerDarkPreset,
+                fontPreset = activeFontPreset,
                 dataSaverMode = LocalDataSaverMode.current,
             ) {
                 Box(

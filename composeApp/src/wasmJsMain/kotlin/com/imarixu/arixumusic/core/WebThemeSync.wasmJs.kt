@@ -22,8 +22,8 @@ private fun applyWasmDocumentTheme(bgHex: String, colorScheme: String): Unit = j
     """
 )
 
-internal actual fun syncWebDocumentTheme(isDark: Boolean) {
-    val bgHex = if (isDark) "#050506" else "#F7F7F9"
+internal actual fun syncWebDocumentTheme(isDark: Boolean, backgroundHex: String) {
+    val bgHex = backgroundHex.ifBlank { if (isDark) "#050506" else "#F7F7F9" }
     val colorScheme = if (isDark) "dark" else "light"
     applyWasmDocumentTheme(bgHex = bgHex, colorScheme = colorScheme)
 }

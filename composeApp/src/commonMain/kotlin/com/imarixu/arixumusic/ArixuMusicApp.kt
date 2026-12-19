@@ -459,6 +459,9 @@ fun ArixuMusicApp(
     CompositionLocalProvider(LocalAppStrings provides appStrings) {
     ArixuTheme(
         themeMode = settingsState.themeMode,
+        themePreset = settingsState.themePreset,
+        lastDarkThemePreset = settingsState.lastDarkThemePreset,
+        fontPreset = settingsState.fontPreset,
         dataSaverMode = settingsState.dataSaverMode,
     ) {
         val activeAccentColor = catalogUi?.accentForEra(playbackMeta.currentTrack?.eraId)
@@ -727,6 +730,8 @@ fun ArixuMusicApp(
                                             totalTracksCount = readyCatalogUi.catalog.tracks.size,
                                             onBack = popOverlay,
                                             onSetThemeMode = settingsManager::setThemeMode,
+                                            onSetThemePreset = settingsManager::setThemePreset,
+                                            onSetFontPreset = settingsManager::setFontPreset,
                                             onToggleDarkLight = onToggleTheme,
                                             onSetAppLanguage = settingsManager::setAppLanguage,
                                             onSetAutoplayNext = settingsManager::setAutoplayNext,

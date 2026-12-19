@@ -20,7 +20,9 @@ import com.imarixu.arixumusic.domain.model.PlaybackMetaState
 import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.domain.settings.AppSettingsState
+import com.imarixu.arixumusic.domain.settings.FontPresetOption
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
+import com.imarixu.arixumusic.domain.settings.ThemePresetOption
 import com.imarixu.arixumusic.ui.components.BottomNavBar
 import com.imarixu.arixumusic.ui.components.FloatingTopActions
 import com.imarixu.arixumusic.ui.components.MiniPlayerBar
@@ -540,9 +542,15 @@ fun SettingsScreenDarkPreview() {
 )
 @Composable
 fun SettingsScreenLightPreview() {
-    ArixuTheme(themeMode = ThemeModeOption.LIGHT) {
+    ArixuTheme(
+        themeMode = ThemeModeOption.LIGHT,
+        themePreset = ThemePresetOption.LIGHT_EDITORIAL,
+    ) {
         SettingsScreen(
-            settings = AppSettingsState.Default.copy(themeMode = ThemeModeOption.LIGHT),
+            settings = AppSettingsState.Default.copy(
+                themeMode = ThemeModeOption.LIGHT,
+                themePreset = ThemePresetOption.LIGHT_EDITORIAL,
+            ),
             isDarkTheme = false,
             recentsCount = 5,
             favoritesCount = 4,
@@ -550,6 +558,104 @@ fun SettingsScreenLightPreview() {
             totalTracksCount = 30,
             onBack = {},
             onSetThemeMode = {},
+            onSetThemePreset = {},
+            onSetFontPreset = {},
+            onToggleDarkLight = {},
+            onSetAutoplayNext = {},
+            onSetDefaultRepeatMode = {},
+            onSetShowLyricsAndLoreByDefault = {},
+            onSetDataSaverMode = {},
+            onSetConfirmBeforeClearingData = {},
+            onSetSaveRecentHistory = {},
+            onSetPersistFavoritesLocally = {},
+            onClearRecents = {},
+            onClearCatalogCacheAndRefresh = {},
+            onClearAllLocalData = {},
+            onResetDefaults = {},
+            onOpenInfo = {},
+        )
+    }
+}
+
+@Preview(
+    name = "SettingsScreen — Esmeralda + Display",
+    showBackground = true,
+    backgroundColor = 0xFF040A08,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun SettingsScreenEmeraldDisplayPreview() {
+    ArixuTheme(
+        themeMode = ThemeModeOption.DARK,
+        themePreset = ThemePresetOption.EMERALD,
+        lastDarkThemePreset = ThemePresetOption.EMERALD,
+        fontPreset = FontPresetOption.DISPLAY_BOLD,
+    ) {
+        SettingsScreen(
+            settings = AppSettingsState.Default.copy(
+                themeMode = ThemeModeOption.DARK,
+                themePreset = ThemePresetOption.EMERALD,
+                lastDarkThemePreset = ThemePresetOption.EMERALD,
+                fontPreset = FontPresetOption.DISPLAY_BOLD,
+            ),
+            isDarkTheme = true,
+            recentsCount = 5,
+            favoritesCount = 4,
+            catalogVersion = 3,
+            totalTracksCount = 30,
+            onBack = {},
+            onSetThemeMode = {},
+            onSetThemePreset = {},
+            onSetFontPreset = {},
+            onToggleDarkLight = {},
+            onSetAutoplayNext = {},
+            onSetDefaultRepeatMode = {},
+            onSetShowLyricsAndLoreByDefault = {},
+            onSetDataSaverMode = {},
+            onSetConfirmBeforeClearingData = {},
+            onSetSaveRecentHistory = {},
+            onSetPersistFavoritesLocally = {},
+            onClearRecents = {},
+            onClearCatalogCacheAndRefresh = {},
+            onClearAllLocalData = {},
+            onResetDefaults = {},
+            onOpenInfo = {},
+        )
+    }
+}
+
+@Preview(
+    name = "SettingsScreen — Meteoros + Técnica",
+    showBackground = true,
+    backgroundColor = 0xFF050814,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun SettingsScreenMeteorTechPreview() {
+    ArixuTheme(
+        themeMode = ThemeModeOption.DARK,
+        themePreset = ThemePresetOption.METEOR_SHOWER,
+        lastDarkThemePreset = ThemePresetOption.METEOR_SHOWER,
+        fontPreset = FontPresetOption.COMPACT_TECH,
+    ) {
+        SettingsScreen(
+            settings = AppSettingsState.Default.copy(
+                themeMode = ThemeModeOption.DARK,
+                themePreset = ThemePresetOption.METEOR_SHOWER,
+                lastDarkThemePreset = ThemePresetOption.METEOR_SHOWER,
+                fontPreset = FontPresetOption.COMPACT_TECH,
+            ),
+            isDarkTheme = true,
+            recentsCount = 5,
+            favoritesCount = 4,
+            catalogVersion = 3,
+            totalTracksCount = 30,
+            onBack = {},
+            onSetThemeMode = {},
+            onSetThemePreset = {},
+            onSetFontPreset = {},
             onToggleDarkLight = {},
             onSetAutoplayNext = {},
             onSetDefaultRepeatMode = {},

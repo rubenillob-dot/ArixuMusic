@@ -95,7 +95,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-private val EditorialCardBg = Color(0xFF101014)
+private val EditorialCardBg: Color
+    @Composable get() = ArixuColors.Surface
 
 /**
  * Vista inmersiva de letras con seguimiento progresivo y estado editorial enriquecido sin letra:

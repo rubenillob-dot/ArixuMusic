@@ -56,14 +56,65 @@ class AppSettingsManager(
     }
 
     fun setThemeMode(mode: ThemeModeOption) {
-        updateAndPersist { it.copy(themeMode = mode) }
+        updateAndPersist { current ->
+            val safeDarkPreset = if (current.lastDarkThemePreset.isDarkPreset) {
+                current.lastDarkThemePreset
+            } else {
+                ThemePresetOption.CLASSIC_PURPLE
+            }
+            when (mode) {
+                ThemeModeOption.DARK -> current.copy(
+                    themeMode = ThemeModeOption.DARK,
+                    themePreset = safeDarkPreset,
+                    lastDarkThemePreset = safeDarkPreset,
+                )
+                ThemeModeOption.LIGHT -> current.copy(
+                    themeMode = ThemeModeOption.LIGHT,
+                    themePreset = ThemePresetOption.LIGHT_EDITORIAL,
+                    lastDarkThemePreset = safeDarkPreset,
+                )
+                ThemeModeOption.SYSTEM -> current.copy(
+                    themeMode = ThemeModeOption.SYSTEM,
+                    lastDarkThemePreset = safeDarkPreset,
+                )
+            }
+        }
+    }
+
+    /** Selecciona un preset visual (vibe) y sincroniza automáticamente el modo claro/oscuro sin cortar el audio. */
+    fun setThemePreset(preset: ThemePresetOption) {
+        updateAndPersist { current ->
+            if (preset.isDarkPreset) {
+                current.copy(
+                    themeMode = ThemeModeOption.DARK,
+                    themePreset = preset,
+                    lastDarkThemePreset = preset,
+                )
+            } else {
+                val rememberedDark = if (current.lastDarkThemePreset.isDarkPreset) {
+                    current.lastDarkThemePreset
+                } else {
+                    ThemePresetOption.CLASSIC_PURPLE
+                }
+                current.copy(
+                    themeMode = ThemeModeOption.LIGHT,
+                    themePreset = preset,
+                    lastDarkThemePreset = rememberedDark,
+                )
+            }
+        }
+    }
+
+    /** Cambia la familia tipográfica activa en toda la aplicación sin interrumpir la reproducción. */
+    fun setFontPreset(preset: FontPresetOption) {
+        updateAndPersist { it.copy(fontPreset = preset) }
     }
 
     fun setAppLanguage(language: AppLanguage) {
         updateAndPersist { it.copy(appLanguage = language) }
     }
 
-    /** Alterna al instante entre modo oscuro y modo claro tomando como base si el tema activo es oscuro. */
+    /** Alterna al instante entre modo oscuro (recuperando el último vibe oscuro) y modo claro. */
     fun toggleDarkLight(currentlyDark: Boolean) {
         val next = if (currentlyDark) ThemeModeOption.LIGHT else ThemeModeOption.DARK
         setThemeMode(next)

@@ -12,9 +12,11 @@ import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.domain.settings.AppLanguage
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.domain.settings.AppSettingsState
+import com.imarixu.arixumusic.domain.settings.FontPresetOption
 import com.imarixu.arixumusic.domain.settings.LanguageGroup
 import com.imarixu.arixumusic.domain.settings.StreamingQualityOption
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
+import com.imarixu.arixumusic.domain.settings.ThemePresetOption
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -160,5 +162,56 @@ class AppSettingsAndPrivacyTest {
         assertEquals("Favourites", AppStrings.forLanguage(AppLanguage.EN_GB).libraryFilterFavorites)
         assertEquals("G'day, Arixulito", AppStrings.forLanguage(AppLanguage.EN_AU).greetingForHour(9))
         assertEquals("Bon dia, Arixulito", AppStrings.forLanguage(AppLanguage.CA_VAL).greetingForHour(9))
+    }
+
+    @Test
+    fun themeVibesAndTypographyPersistRememberLastDarkAndDecodeLegacySettings() {
+        val storage = InMemoryKeyValueStorage()
+        val store = LocalAppSettings(storage)
+        val manager = AppSettingsManager(localSettings = store)
+
+        // Predeterminados iniciales
+        assertEquals(ThemePresetOption.CLASSIC_PURPLE, manager.state.value.themePreset)
+        assertEquals(ThemePresetOption.CLASSIC_PURPLE, manager.state.value.lastDarkThemePreset)
+        assertEquals(FontPresetOption.EDITORIAL_SANS, manager.state.value.fontPreset)
+
+        // Seleccionar vibe Esmeralda y tipografía Display
+        manager.setThemePreset(ThemePresetOption.EMERALD)
+        manager.setFontPreset(FontPresetOption.DISPLAY_BOLD)
+        assertEquals(ThemeModeOption.DARK, manager.state.value.themeMode)
+        assertEquals(ThemePresetOption.EMERALD, manager.state.value.themePreset)
+        assertEquals(ThemePresetOption.EMERALD, manager.state.value.lastDarkThemePreset)
+        assertEquals(FontPresetOption.DISPLAY_BOLD, manager.state.value.fontPreset)
+
+        // Alternar a modo claro conserva el último vibe oscuro (Esmeralda) y la tipografía
+        manager.toggleDarkLight(currentlyDark = true)
+        assertEquals(ThemeModeOption.LIGHT, manager.state.value.themeMode)
+        assertEquals(ThemePresetOption.LIGHT_EDITORIAL, manager.state.value.themePreset)
+        assertEquals(ThemePresetOption.EMERALD, manager.state.value.lastDarkThemePreset)
+        assertEquals(FontPresetOption.DISPLAY_BOLD, manager.state.value.fontPreset)
+
+        // Al volver a modo oscuro, recupera automáticamente Esmeralda
+        manager.toggleDarkLight(currentlyDark = false)
+        assertEquals(ThemeModeOption.DARK, manager.state.value.themeMode)
+        assertEquals(ThemePresetOption.EMERALD, manager.state.value.themePreset)
+
+        // Persistencia tras reinicio
+        manager.setThemePreset(ThemePresetOption.METEOR_SHOWER)
+        manager.setFontPreset(FontPresetOption.COMPACT_TECH)
+        val restored = AppSettingsManager(localSettings = store)
+        assertEquals(ThemePresetOption.METEOR_SHOWER, restored.state.value.themePreset)
+        assertEquals(ThemePresetOption.METEOR_SHOWER, restored.state.value.lastDarkThemePreset)
+        assertEquals(FontPresetOption.COMPACT_TECH, restored.state.value.fontPreset)
+
+        // Compatibilidad hacia atrás con JSON v1 antiguo sin las nuevas claves
+        storage.putString(
+            "arixumusic.app_settings_v1",
+            """{"themeMode":"LIGHT","autoplayNext":false}""",
+        )
+        val legacyRestored = AppSettingsManager(localSettings = store)
+        assertEquals(ThemeModeOption.LIGHT, legacyRestored.state.value.themeMode)
+        assertEquals(ThemePresetOption.CLASSIC_PURPLE, legacyRestored.state.value.themePreset)
+        assertEquals(FontPresetOption.EDITORIAL_SANS, legacyRestored.state.value.fontPreset)
+        assertFalse(legacyRestored.state.value.autoplayNext)
     }
 }
