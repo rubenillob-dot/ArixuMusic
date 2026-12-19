@@ -78,6 +78,7 @@ fun CommunityPromoAdView(
     onNextAd: () -> Unit,
     onCollapsePlayer: () -> Unit,
     onOpenQueue: (() -> Unit)? = null,
+    showHeader: Boolean = true,
     headerModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
@@ -99,82 +100,84 @@ fun CommunityPromoAdView(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // Cabecera compacta (coherente con LyricsView y con soporte de gesto vertical para minimizar)
-        Row(
-            modifier = headerModifier
-                .fillMaxWidth()
-                .padding(top = 4.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CoverArtwork(
-                title = track.title,
-                coverUrl = track.coverUrl,
-                accentColor = accentColor,
-                size = 44.dp,
-                cornerRadius = 8.dp,
-                isPlayingIndicator = isPlaying,
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+        if (showHeader) {
+            Row(
+                modifier = headerModifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                    ),
-                    color = ArixuColors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                CoverArtwork(
+                    title = track.title,
+                    coverUrl = track.coverUrl,
+                    accentColor = accentColor,
+                    size = 44.dp,
+                    cornerRadius = 8.dp,
+                    isPlayingIndicator = isPlaying,
                 )
-                Text(
-                    text = "APOYO COMUNITARIO · ${currentIndex + 1}/$totalCount",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        letterSpacing = 0.8.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    ),
-                    color = promoAccent.copy(alpha = 0.95f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
 
-            if (onOpenQueue != null) {
-                Surface(
-                    modifier = Modifier
-                        .padding(end = 4.dp)
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "Ver cola de reproducción",
-                            onClick = onOpenQueue,
-                        ),
-                    shape = CircleShape,
-                    color = Color(0xFF101014).copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = ArixuIcons.QueueMusic,
-                            contentDescription = "Ver cola de reproducción",
-                            tint = Color.White.copy(alpha = 0.90f),
-                            modifier = Modifier.size(18.dp),
-                        )
+                    Text(
+                        text = track.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                        ),
+                        color = ArixuColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "APOYO COMUNITARIO · ${currentIndex + 1}/$totalCount",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            letterSpacing = 0.8.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = promoAccent.copy(alpha = 0.95f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                if (onOpenQueue != null) {
+                    Surface(
+                        modifier = Modifier
+                            .padding(end = 4.dp)
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "Ver cola de reproducción",
+                                onClick = onOpenQueue,
+                            ),
+                        shape = CircleShape,
+                        color = ArixuColors.Surface.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = ArixuIcons.QueueMusic,
+                                contentDescription = "Ver cola de reproducción",
+                                tint = Color.White.copy(alpha = 0.90f),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
-            }
 
-            IconButton(onClick = onCollapsePlayer) {
-                Icon(
-                    imageVector = ArixuIcons.ChevronDown,
-                    contentDescription = "Minimizar reproductor",
-                    tint = ArixuColors.TextPrimary.copy(alpha = 0.85f),
-                    modifier = Modifier.size(26.dp),
-                )
+                IconButton(onClick = onCollapsePlayer) {
+                    Icon(
+                        imageVector = ArixuIcons.ChevronDown,
+                        contentDescription = "Minimizar reproductor",
+                        tint = ArixuColors.TextPrimary.copy(alpha = 0.85f),
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
             }
         }
 

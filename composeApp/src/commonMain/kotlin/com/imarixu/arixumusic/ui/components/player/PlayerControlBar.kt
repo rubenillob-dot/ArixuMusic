@@ -54,6 +54,7 @@ fun PlayerControlBar(
     onNext: () -> Unit,
     onCycleRepeatMode: () -> Unit,
     onToggleLyrics: () -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val shuffleActive = playbackMeta.shuffleEnabled
@@ -66,6 +67,16 @@ fun PlayerControlBar(
     val primaryInk = ArixuColors.TextPrimary
     val invertedInk = ArixuColors.Background
 
+    val favButtonSize = if (compact) 34.dp else 40.dp
+    val favIconSize = if (compact) 25.dp else 30.dp
+    val auxButtonSize = if (compact) 30.dp else 36.dp
+    val auxIconSize = if (compact) 17.dp else 19.dp
+    val skipButtonSize = if (compact) 34.dp else 40.dp
+    val skipIconSize = if (compact) 24.dp else 28.dp
+    val playWidth = if (compact) 48.dp else 56.dp
+    val playHeight = if (compact) 40.dp else 48.dp
+    val playIconSize = if (compact) 24.dp else 28.dp
+
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -74,11 +85,11 @@ fun PlayerControlBar(
         // 1. Favorito (mascota recortada de Arixu)
         IconButton(
             onClick = onToggleFavorite,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(favButtonSize),
         ) {
             ArixuFavoriteIcon(
                 isFavorite = isFavorite,
-                size = 30.dp,
+                size = favIconSize,
                 activeAccentColor = activeColor,
             )
         }
@@ -87,13 +98,13 @@ fun PlayerControlBar(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             IconButton(
                 onClick = onToggleShuffle,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(auxButtonSize),
             ) {
                 Icon(
                     imageVector = ArixuIcons.Shuffle,
                     contentDescription = "Aleatorio",
                     tint = if (shuffleActive) activeColor else primaryInk.copy(alpha = 0.68f),
-                    modifier = Modifier.size(19.dp),
+                    modifier = Modifier.size(auxIconSize),
                 )
             }
             ControlActiveDot(visible = shuffleActive, color = activeColor)
@@ -102,21 +113,21 @@ fun PlayerControlBar(
         // 3. Anterior
         IconButton(
             onClick = onPrevious,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(skipButtonSize),
         ) {
             Icon(
                 imageVector = ArixuIcons.SkipPrevious,
                 contentDescription = "Anterior",
                 tint = primaryInk,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(skipIconSize),
             )
         }
 
         // 4. Botón central grande de Play / Pause
         Surface(
             modifier = Modifier
-                .width(56.dp)
-                .height(48.dp)
+                .width(playWidth)
+                .height(playHeight)
                 .clip(PlayButtonShape)
                 .clickable(onClick = onTogglePlayPause),
             shape = PlayButtonShape,
@@ -133,14 +144,14 @@ fun PlayerControlBar(
                     CircularProgressIndicator(
                         color = iconTint,
                         strokeWidth = 2.5.dp,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(if (compact) 19.dp else 22.dp),
                     )
                 } else {
                     Icon(
                         imageVector = if (playbackMeta.isPlaying) ArixuIcons.Pause else ArixuIcons.Play,
                         contentDescription = if (playbackMeta.isPlaying) "Pausar" else "Reproducir",
                         tint = iconTint,
-                        modifier = Modifier.size(28.dp),
+                        modifier = Modifier.size(playIconSize),
                     )
                 }
             }
@@ -149,13 +160,13 @@ fun PlayerControlBar(
         // 5. Siguiente
         IconButton(
             onClick = onNext,
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(skipButtonSize),
         ) {
             Icon(
                 imageVector = ArixuIcons.SkipNext,
                 contentDescription = "Siguiente",
                 tint = primaryInk,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(skipIconSize),
             )
         }
 
@@ -163,13 +174,13 @@ fun PlayerControlBar(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             IconButton(
                 onClick = onCycleRepeatMode,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(auxButtonSize),
             ) {
                 Icon(
                     imageVector = repeatIcon,
                     contentDescription = "Repetir: ${playbackMeta.repeatMode.name}",
                     tint = if (repeatActive) activeColor else primaryInk.copy(alpha = 0.68f),
-                    modifier = Modifier.size(19.dp),
+                    modifier = Modifier.size(auxIconSize),
                 )
             }
             ControlActiveDot(visible = repeatActive, color = activeColor)
@@ -179,6 +190,7 @@ fun PlayerControlBar(
         LyricsToggleButton(
             isActive = isLyricsVisible,
             onClick = onToggleLyrics,
+            compact = compact,
         )
     }
 }
@@ -187,6 +199,7 @@ fun PlayerControlBar(
 fun LyricsToggleButton(
     isActive: Boolean,
     onClick: () -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val primaryInk = ArixuColors.TextPrimary
@@ -204,11 +217,14 @@ fun LyricsToggleButton(
             text = "LYRICS",
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.ExtraBold,
-                fontSize = 10.sp,
-                letterSpacing = 0.7.sp,
+                fontSize = if (compact) 9.sp else 10.sp,
+                letterSpacing = if (compact) 0.5.sp else 0.7.sp,
             ),
             color = if (isActive) invertedInk else primaryInk,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+            modifier = Modifier.padding(
+                horizontal = if (compact) 7.dp else 9.dp,
+                vertical = if (compact) 6.dp else 7.dp,
+            ),
         )
     }
 }

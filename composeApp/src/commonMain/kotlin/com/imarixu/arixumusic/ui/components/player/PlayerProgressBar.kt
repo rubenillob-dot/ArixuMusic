@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -34,6 +35,7 @@ fun PlayerProgressBar(
     progressStateFlow: StateFlow<PlaybackProgressState>,
     activeColor: Color = ArixuColors.AccentActive,
     onSeekTo: (Long) -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val progress by progressStateFlow.collectAsState()
@@ -93,6 +95,7 @@ fun PlayerProgressBar(
                 isScrubbing = false
                 onSeekTo(targetMs)
             },
+            modifier = if (compact) Modifier.fillMaxWidth().height(30.dp) else Modifier.fillMaxWidth(),
             colors = SliderDefaults.colors(
                 thumbColor = activeColor,
                 activeTrackColor = activeColor,

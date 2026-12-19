@@ -122,7 +122,10 @@ fun LyricsView(
     onSeekTo: ((Long) -> Unit)? = null,
     onOpenPromoAd: (() -> Unit)? = null,
     onOpenQueue: (() -> Unit)? = null,
+    onEnableSideways: (() -> Unit)? = null,
     showLoreNote: Boolean = true,
+    showHeader: Boolean = true,
+    embeddedInSideways: Boolean = false,
     headerModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
@@ -137,80 +140,108 @@ fun LyricsView(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // Cabecera compacta: portada + título + autores + accesos discretos
-        Row(
-            modifier = headerModifier
-                .fillMaxWidth()
-                .padding(top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CoverArtwork(
-                title = track.title,
-                coverUrl = track.coverUrl,
-                accentColor = accentColor,
-                size = 46.dp,
-                cornerRadius = 8.dp,
-                isPlayingIndicator = isPlaying,
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+        // Cabecera compacta: portada + título + autores + accesos discretos (omitida en Sideways porque ya está a la izquierda)
+        if (showHeader) {
+            Row(
+                modifier = headerModifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                    ),
-                    color = ArixuColors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                CoverArtwork(
+                    title = track.title,
+                    coverUrl = track.coverUrl,
+                    accentColor = accentColor,
+                    size = 46.dp,
+                    cornerRadius = 8.dp,
+                    isPlayingIndicator = isPlaying,
                 )
-                Text(
-                    text = lyricists,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ArixuColors.TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
 
-            if (onOpenQueue != null && hasSingableLyrics) {
-                Surface(
-                    modifier = Modifier
-                        .padding(end = 6.dp)
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "Ver cola de reproducción",
-                            onClick = onOpenQueue,
-                        ),
-                    shape = CircleShape,
-                    color = EditorialCardBg.copy(alpha = 0.72f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = ArixuIcons.QueueMusic,
-                            contentDescription = "Ver cola de reproducción",
-                            tint = Color.White.copy(alpha = 0.90f),
-                            modifier = Modifier.size(18.dp),
-                        )
+                    Text(
+                        text = track.title,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                        ),
+                        color = ArixuColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = lyricists,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ArixuColors.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                if (onEnableSideways != null) {
+                    Surface(
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "Activar vista horizontal Sideways",
+                                onClick = onEnableSideways,
+                            ),
+                        shape = CircleShape,
+                        color = EditorialCardBg.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, ArixuColors.AccentActive.copy(alpha = 0.55f)),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = ArixuIcons.SplitLayout,
+                                contentDescription = "Activar vista horizontal Sideways",
+                                tint = ArixuColors.AccentActive,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
-            }
 
-            IconButton(onClick = onCollapse) {
-                Icon(
-                    imageVector = ArixuIcons.ChevronDown,
-                    contentDescription = "Minimizar reproductor",
-                    tint = ArixuColors.TextPrimary.copy(alpha = 0.85f),
-                    modifier = Modifier.size(26.dp),
-                )
+                if (onOpenQueue != null && hasSingableLyrics) {
+                    Surface(
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "Ver cola de reproducción",
+                                onClick = onOpenQueue,
+                            ),
+                        shape = CircleShape,
+                        color = EditorialCardBg.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = ArixuIcons.QueueMusic,
+                                contentDescription = "Ver cola de reproducción",
+                                tint = Color.White.copy(alpha = 0.90f),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+
+                IconButton(onClick = onCollapse) {
+                    Icon(
+                        imageVector = ArixuIcons.ChevronDown,
+                        contentDescription = "Minimizar reproductor",
+                        tint = ArixuColors.TextPrimary.copy(alpha = 0.85f),
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
             }
         }
 
@@ -223,6 +254,7 @@ fun LyricsView(
                 isPlaying = isPlaying,
                 showLoreNote = showLoreNote,
                 queueCount = queueCount,
+                embeddedInSideways = embeddedInSideways,
                 onOpenPromoAd = onOpenPromoAd,
                 onOpenQueue = onOpenQueue,
                 modifier = Modifier
@@ -943,6 +975,7 @@ private fun RichNoLyricsState(
     isPlaying: Boolean,
     showLoreNote: Boolean,
     queueCount: Int,
+    embeddedInSideways: Boolean = false,
     onOpenPromoAd: (() -> Unit)?,
     onOpenQueue: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -976,72 +1009,77 @@ private fun RichNoLyricsState(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 4.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (compactHeight) 12.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(
+                space = if (compactHeight) 12.dp else 16.dp,
+                alignment = if (embeddedInSideways) Alignment.CenterVertically else Alignment.Top,
+            ),
         ) {
-            // 1. Marco de portada con profundidad sutil
-            Box(contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .size(artworkSize + 44.dp)
-                        .background(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    accentColor.copy(alpha = 0.24f),
-                                    Color.Transparent,
+            // 1. Marco de portada con profundidad sutil (en Sideways la portada ya luce en la columna izquierda)
+            if (!embeddedInSideways) {
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .size(artworkSize + 44.dp)
+                            .background(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        accentColor.copy(alpha = 0.24f),
+                                        Color.Transparent,
+                                    ),
                                 ),
                             ),
-                        ),
-                )
+                    )
 
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = EditorialCardBg.copy(alpha = 0.86f),
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                    shadowElevation = 14.dp,
-                ) {
-                    Column(
-                        modifier = Modifier.padding(10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = EditorialCardBg.copy(alpha = 0.86f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                        shadowElevation = 14.dp,
                     ) {
-                        CoverArtwork(
-                            title = track.title,
-                            coverUrl = track.coverUrl,
-                            accentColor = accentColor,
-                            size = artworkSize,
-                            cornerRadius = 12.dp,
-                            isPlayingIndicator = isPlaying,
-                            modifier = Modifier.shadow(
-                                elevation = 10.dp,
-                                shape = RoundedCornerShape(12.dp),
-                            ),
-                        )
-
-                        Row(
-                            modifier = Modifier.width(artworkSize),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(
-                                text = (eraName ?: track.style).uppercase(),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.sp,
-                                    letterSpacing = 0.9.sp,
-                                    fontWeight = FontWeight.Bold,
+                            CoverArtwork(
+                                title = track.title,
+                                coverUrl = track.coverUrl,
+                                accentColor = accentColor,
+                                size = artworkSize,
+                                cornerRadius = 12.dp,
+                                isPlayingIndicator = isPlaying,
+                                modifier = Modifier.shadow(
+                                    elevation = 10.dp,
+                                    shape = RoundedCornerShape(12.dp),
                                 ),
-                                color = accentColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
                             )
-                            Text(
-                                text = track.releaseDate.take(4).ifBlank { "LIVE" },
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.sp,
-                                    letterSpacing = 0.8.sp,
-                                ),
-                                color = Color.White.copy(alpha = 0.50f),
-                            )
+
+                            Row(
+                                modifier = Modifier.width(artworkSize),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = (eraName ?: track.style).uppercase(),
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.sp,
+                                        letterSpacing = 0.9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = accentColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    text = track.releaseDate.take(4).ifBlank { "LIVE" },
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.sp,
+                                        letterSpacing = 0.8.sp,
+                                    ),
+                                    color = Color.White.copy(alpha = 0.50f),
+                                )
+                            }
                         }
                     }
                 }

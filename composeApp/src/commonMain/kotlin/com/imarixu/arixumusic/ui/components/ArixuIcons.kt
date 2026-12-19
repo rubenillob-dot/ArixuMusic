@@ -1015,6 +1015,33 @@ object ArixuIcons {
         }
     }
 
+    val SplitLayout: ImageVector by lazy {
+        icon("SplitLayout") {
+            moveTo(4f, 5f)
+            horizontalLineTo(20f)
+            curveTo(21.1f, 5f, 22f, 5.9f, 22f, 7f)
+            verticalLineTo(17f)
+            curveTo(22f, 18.1f, 21.1f, 19f, 20f, 19f)
+            horizontalLineTo(4f)
+            curveTo(2.9f, 19f, 2f, 18.1f, 2f, 17f)
+            verticalLineTo(7f)
+            curveTo(2f, 5.9f, 2.9f, 5f, 4f, 5f)
+            close()
+            moveTo(4f, 7f)
+            verticalLineTo(17f)
+            horizontalLineTo(10.5f)
+            verticalLineTo(7f)
+            horizontalLineTo(4f)
+            close()
+            moveTo(12.5f, 7f)
+            verticalLineTo(17f)
+            horizontalLineTo(20f)
+            verticalLineTo(7f)
+            horizontalLineTo(12.5f)
+            close()
+        }
+    }
+
     private fun icon(
         name: String,
         block: PathBuilder.() -> Unit,

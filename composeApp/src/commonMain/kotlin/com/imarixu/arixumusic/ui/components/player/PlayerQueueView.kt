@@ -94,7 +94,7 @@ fun PlayerQueueView(
 
             Surface(
                 shape = CircleShape,
-                color = Color(0xFF101014).copy(alpha = 0.85f),
+                color = ArixuColors.Surface.copy(alpha = 0.85f),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
                 modifier = Modifier.size(38.dp),
             ) {
@@ -140,7 +140,7 @@ fun PlayerQueueView(
                         .clickable { onSelectTrack(item) },
                     shape = QueueRowShape,
                     color = if (isCurrent) {
-                        Color(0xFF101014).copy(alpha = 0.88f)
+                        ArixuColors.Surface.copy(alpha = 0.88f)
                     } else {
                         Color.White.copy(alpha = 0.04f)
                     },

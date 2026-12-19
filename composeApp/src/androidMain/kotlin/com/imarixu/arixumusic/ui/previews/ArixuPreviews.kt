@@ -376,7 +376,7 @@ fun NowPlayingScreenPreview() {
 }
 
 @Preview(
-    name = "NowPlayingScreen — Panorámico Apaisado / Web",
+    name = "NowPlayingScreen — Sideways Móvil Apaisado",
     showBackground = true,
     backgroundColor = 0xFF050506,
     widthDp = 844,
@@ -388,13 +388,15 @@ fun NowPlayingLandscapePreview() {
     val activeTrack = catalogUi.catalog.tracks.first()
     val era = catalogUi.erasById[activeTrack.eraId]
     val progressFlow = remember {
-        MutableStateFlow(PlaybackProgressState(progressMs = 42_000L, durationMs = activeTrack.durationSec * 1_000L))
+        MutableStateFlow(PlaybackProgressState(progressMs = 19_000L, durationMs = activeTrack.durationSec * 1_000L))
     }
 
     ArixuTheme {
         NowPlayingScreen(
             playbackMeta = PlaybackMetaState(
                 currentTrack = activeTrack,
+                queue = catalogUi.catalog.tracks.take(6),
+                currentIndex = 0,
                 isPlaying = true,
                 repeatMode = RepeatMode.OFF,
                 shuffleEnabled = false,
@@ -402,6 +404,99 @@ fun NowPlayingLandscapePreview() {
             progressStateFlow = progressFlow,
             era = era,
             isFavorite = true,
+            initialLyricsMode = true,
+            onCollapse = {},
+            onToggleFavorite = {},
+            onTogglePlayPause = {},
+            onNext = {},
+            onPrevious = {},
+            onToggleShuffle = {},
+            onCycleRepeatMode = {},
+            onSeekTo = {},
+            onDismissError = {},
+        )
+    }
+}
+
+@Preview(
+    name = "NowPlayingScreen — Sideways Web / Tablet (Esmeralda)",
+    showBackground = true,
+    backgroundColor = 0xFF040A08,
+    widthDp = 1120,
+    heightDp = 680,
+)
+@Composable
+fun NowPlayingSidewaysWideDesktopPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val activeTrack = catalogUi.catalog.tracks.first()
+    val era = catalogUi.erasById[activeTrack.eraId]
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 26_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme(
+        themeMode = ThemeModeOption.DARK,
+        themePreset = ThemePresetOption.EMERALD,
+        lastDarkThemePreset = ThemePresetOption.EMERALD,
+    ) {
+        NowPlayingScreen(
+            playbackMeta = PlaybackMetaState(
+                currentTrack = activeTrack,
+                queue = catalogUi.catalog.tracks.take(6),
+                currentIndex = 0,
+                isPlaying = true,
+                repeatMode = RepeatMode.ALL,
+                shuffleEnabled = true,
+            ),
+            progressStateFlow = progressFlow,
+            era = era,
+            isFavorite = true,
+            initialLyricsMode = true,
+            onCollapse = {},
+            onToggleFavorite = {},
+            onTogglePlayPause = {},
+            onNext = {},
+            onPrevious = {},
+            onToggleShuffle = {},
+            onCycleRepeatMode = {},
+            onSeekTo = {},
+            onDismissError = {},
+        )
+    }
+}
+
+@Preview(
+    name = "NowPlayingScreen — Sideways sin letra (Promo / Lore)",
+    showBackground = true,
+    backgroundColor = 0xFF050814,
+    widthDp = 844,
+    heightDp = 390,
+)
+@Composable
+fun NowPlayingSidewaysNoLyricsPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val activeTrack = catalogUi.catalog.tracks.first().copy(lyrics = null)
+    val era = catalogUi.erasById[activeTrack.eraId]
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 15_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme(
+        themeMode = ThemeModeOption.DARK,
+        themePreset = ThemePresetOption.METEOR_SHOWER,
+        lastDarkThemePreset = ThemePresetOption.METEOR_SHOWER,
+    ) {
+        NowPlayingScreen(
+            playbackMeta = PlaybackMetaState(
+                currentTrack = activeTrack,
+                queue = catalogUi.catalog.tracks.take(5),
+                currentIndex = 0,
+                isPlaying = true,
+            ),
+            progressStateFlow = progressFlow,
+            era = era,
+            isFavorite = false,
+            initialLyricsMode = true,
             onCollapse = {},
             onToggleFavorite = {},
             onTogglePlayPause = {},

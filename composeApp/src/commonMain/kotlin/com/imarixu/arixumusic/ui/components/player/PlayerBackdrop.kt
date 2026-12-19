@@ -16,6 +16,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.imarixu.arixumusic.core.security.UrlSecurityValidator
+import com.imarixu.arixumusic.ui.theme.ArixuColors
 import com.imarixu.arixumusic.ui.theme.LocalDataSaverMode
 
 /**
@@ -31,6 +32,8 @@ fun PlayerBackdrop(
     accentColor: Color,
     isLyricsMode: Boolean,
     appIsDarkTheme: Boolean,
+    isSideways: Boolean = false,
+    themeBaseBackground: Color = if (appIsDarkTheme) ArixuColors.Background else Color(0xFF12131A),
     modifier: Modifier = Modifier,
 ) {
     val platformContext = LocalPlatformContext.current
@@ -63,28 +66,42 @@ fun PlayerBackdrop(
         )
     }
 
-    val scrimBrush = remember(accentColor, isLyricsMode, appIsDarkTheme) {
-        val baseDark = if (appIsDarkTheme) Color(0xFF09090D) else Color(0xFF12131A)
+    val scrimBrush = remember(accentColor, isLyricsMode, appIsDarkTheme, isSideways, themeBaseBackground) {
+        val baseDark = if (appIsDarkTheme) themeBaseBackground else Color(0xFF12131A)
         val tintedMid = lerp(baseDark, accentColor, 0.14f)
-        if (isLyricsMode) {
-            // En modo letra oscurecemos algo más el centro para máxima legibilidad al cantar
-            Brush.verticalGradient(
-                colorStops = arrayOf(
-                    0.0f to baseDark.copy(alpha = 0.78f),
-                    0.45f to tintedMid.copy(alpha = 0.84f),
-                    1.0f to baseDark.copy(alpha = 0.95f),
-                ),
-            )
-        } else {
-            // En modo reproductor dejamos respirar la portada arriba y aseguramos alto contraste abajo
-            Brush.verticalGradient(
-                colorStops = arrayOf(
-                    0.0f to baseDark.copy(alpha = 0.42f),
-                    0.38f to tintedMid.copy(alpha = 0.34f),
-                    0.68f to tintedMid.copy(alpha = 0.78f),
-                    1.0f to baseDark.copy(alpha = 0.96f),
-                ),
-            )
+        when {
+            isSideways -> {
+                // En horizontal / Sideways creamos un degradado diagonal/horizontal que deja respirar
+                // la portada a la izquierda y garantiza alto contraste sobre el panel de letras a la derecha.
+                Brush.horizontalGradient(
+                    colorStops = arrayOf(
+                        0.0f to baseDark.copy(alpha = 0.70f),
+                        0.44f to tintedMid.copy(alpha = 0.82f),
+                        1.0f to baseDark.copy(alpha = 0.94f),
+                    ),
+                )
+            }
+            isLyricsMode -> {
+                // En modo letra vertical oscurecemos algo más el centro para máxima legibilidad al cantar
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to baseDark.copy(alpha = 0.78f),
+                        0.45f to tintedMid.copy(alpha = 0.84f),
+                        1.0f to baseDark.copy(alpha = 0.95f),
+                    ),
+                )
+            }
+            else -> {
+                // En modo reproductor vertical dejamos respirar la portada arriba y aseguramos alto contraste abajo
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to baseDark.copy(alpha = 0.42f),
+                        0.38f to tintedMid.copy(alpha = 0.34f),
+                        0.68f to tintedMid.copy(alpha = 0.78f),
+                        1.0f to baseDark.copy(alpha = 0.96f),
+                    ),
+                )
+            }
         }
     }
 

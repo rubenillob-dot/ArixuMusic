@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -124,7 +125,7 @@ fun ArixuMusicApp(
     var visitedTabs by remember { mutableStateOf(setOf(MainTab.HOME)) }
     var librarySelectedFilter by remember { mutableStateOf(LibraryFilterTab.ALL) }
     val overlayBackStack = remember { mutableStateListOf<ArixuOverlayRoute>() }
-    var isNowPlayingOpen by remember { mutableStateOf(false) }
+    var isNowPlayingOpen by rememberSaveable { mutableStateOf(false) }
     var areManagersHydrated by remember { mutableStateOf(false) }
     var isRetryingCatalog by remember { mutableStateOf(false) }
     var pendingTrackRouteId by remember { mutableStateOf<String?>(null) }
