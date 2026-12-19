@@ -137,39 +137,43 @@ fun SidewaysPlayerLayout(
                     contentAlignment = Alignment.Center,
                 ) {
                     if (showingVinyl) {
-                        // Vinilo de gran presencia con recorte editorial sutil en pantallas amplias
-                        val discSize = minOf(containerWidth * 1.06f, containerHeight * 0.96f, 430.dp)
-                            .coerceAtLeast(180.dp)
-                        val leftBleed = if (discSize > containerWidth * 0.94f) {
-                            (discSize - containerWidth) * 0.35f
-                        } else {
-                            0.dp
-                        }
+                        // Vinilo con 80% de portada protagonista y ligero recorte hacia la izquierda
+                        // manteniendo margen limpio respecto a la columna de letras de la derecha.
+                        val discSize = minOf(containerWidth * 0.98f, containerHeight * 0.90f, 404.dp)
+                            .coerceAtLeast(172.dp)
+                        val leftBleed = (discSize * 0.10f).coerceAtMost(28.dp)
 
                         Box(
                             modifier = Modifier
-                                .size(discSize * 0.92f)
-                                .offset(x = -leftBleed)
-                                .background(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            accentColor.copy(alpha = if (playbackMeta.isPlaying) 0.24f else 0.14f),
-                                            Color.Transparent,
+                                .fillMaxSize()
+                                .padding(end = 6.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(discSize * 0.94f)
+                                    .offset(x = -leftBleed)
+                                    .background(
+                                        brush = Brush.radialGradient(
+                                            colors = listOf(
+                                                accentColor.copy(alpha = if (playbackMeta.isPlaying) 0.24f else 0.14f),
+                                                Color.Transparent,
+                                            ),
                                         ),
                                     ),
-                                ),
-                        )
+                            )
 
-                        VinylDiscPlatter(
-                            title = track.title,
-                            coverUrl = track.coverUrl,
-                            accentColor = accentColor,
-                            isPlaying = playbackMeta.isPlaying,
-                            isBuffering = playbackMeta.isBuffering,
-                            rotationDegreesState = vinylRotationDegreesState,
-                            discSize = discSize,
-                            modifier = Modifier.offset(x = -leftBleed),
-                        )
+                            VinylDiscPlatter(
+                                title = track.title,
+                                coverUrl = track.coverUrl,
+                                accentColor = accentColor,
+                                isPlaying = playbackMeta.isPlaying,
+                                isBuffering = playbackMeta.isBuffering,
+                                rotationDegreesState = vinylRotationDegreesState,
+                                discSize = discSize,
+                                modifier = Modifier.offset(x = -leftBleed),
+                            )
+                        }
                     } else {
                         val coverSize = minOf(containerWidth * 0.88f, containerHeight * 0.86f, 360.dp)
                             .coerceAtLeast(156.dp)

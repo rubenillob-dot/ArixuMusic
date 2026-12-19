@@ -499,7 +499,7 @@ fun NowPlayingScreen(
                                                         modifier = Modifier
                                                             .fillMaxSize()
                                                             .padding(
-                                                                top = if (mode == PlayerContentMode.VINYL) 0.dp else 52.dp,
+                                                                top = 54.dp,
                                                                 bottom = 6.dp,
                                                             ),
                                                     ) {

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -89,6 +90,8 @@ object VinylRotationMath {
     const val MAX_FRAME_DELTA_SECONDS: Float = 0.05f
     const val TONEARM_PARKED_DEGREES: Float = 0f
     const val TONEARM_PLAYING_DEGREES: Float = 18.5f
+    /** Proporción editorial del disco: 80% portada protagonista y 20% aro negro fino con surcos. */
+    const val COVER_TO_DISC_RATIO: Float = 0.80f
 
     fun shouldSpin(isPlaying: Boolean, isBuffering: Boolean): Boolean =
         isPlaying && !isBuffering
@@ -232,8 +235,8 @@ fun PlayerVisualModeSwitcher(
 }
 
 /**
- * Disco de vinilo editorial de gran formato con surcos sutiles, etiqueta central con la portada
- * del temazo, eje metálico discreto y brillo anisotrópico fijo (sin brazo/aguja blanca invasiva).
+ * Disco de vinilo editorial con proporción invertida (80% portada protagonista, 20% aro negro fino
+ * con surcos sutiles), eje metálico discreto y brillo anisotrópico fijo en espacio de pantalla.
  */
 @Composable
 fun VinylDiscPlatter(
@@ -248,17 +251,17 @@ fun VinylDiscPlatter(
 ) {
     val activeAccent = ArixuColors.AccentActive
     val shouldSpin = VinylRotationMath.shouldSpin(isPlaying = isPlaying, isBuffering = isBuffering)
-    val labelSize = discSize * 0.44f
-    val spindleOuterSize = (discSize * 0.082f).coerceIn(13.dp, 26.dp)
-    val spindleInnerSize = (spindleOuterSize * 0.44f).coerceAtLeast(6.dp)
+    val labelSize = discSize * VinylRotationMath.COVER_TO_DISC_RATIO
+    val spindleOuterSize = (discSize * 0.068f).coerceIn(12.dp, 20.dp)
+    val spindleInnerSize = (spindleOuterSize * 0.44f).coerceAtLeast(5.dp)
 
     Box(
         modifier = modifier
             .size(discSize)
-            .shadow(elevation = 22.dp, shape = CircleShape, clip = false),
+            .shadow(elevation = 20.dp, shape = CircleShape, clip = false),
         contentAlignment = Alignment.Center,
     ) {
-        // Capa giratoria (surcos + portada circular) animada exclusivamente en graphicsLayer
+        // Capa giratoria (aro fino con micro-surcos + gran portada circular) animada solo en graphicsLayer
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -274,13 +277,13 @@ fun VinylDiscPlatter(
                 modifier = Modifier.fillMaxSize(),
             )
 
-            // Anillo de salida oscuro + etiqueta circular con la portada real del temazo
+            // Filete oscuro fino de transición + portada circular protagonista (80% del diámetro)
             Box(
                 modifier = Modifier
-                    .size(labelSize + 10.dp)
+                    .size(labelSize + 4.dp)
                     .clip(CircleShape)
                     .background(Color(0xFF090A0E))
-                    .border(1.dp, activeAccent.copy(alpha = 0.36f), CircleShape),
+                    .border(0.85.dp, activeAccent.copy(alpha = 0.34f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 CoverArtwork(
@@ -292,17 +295,17 @@ fun VinylDiscPlatter(
                     isPlayingIndicator = false,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
+                        .border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape),
                 )
             }
 
-            // Orificio y eje metálico central de precisión
+            // Orificio y eje metálico central discreto (no tapa el detalle de la portada)
             Box(
                 modifier = Modifier
                     .size(spindleOuterSize)
                     .clip(CircleShape)
                     .background(Color(0xFF1A1C24))
-                    .border(1.dp, Color.White.copy(alpha = 0.32f), CircleShape),
+                    .border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -323,9 +326,9 @@ fun VinylDiscPlatter(
 }
 
 /**
- * Escenario de **vinilo gigante con recorte/sangrado editorial** en la zona superior de la vista vertical:
- * el disco sobresale suavemente por el borde superior y los laterales, dejando su etiqueta central
- * protagonista y un arco inferior limpio para la barra de progreso curva.
+ * Escenario de **vinilo editorial desplazado al cuadrante superior izquierdo** (bajo el selector
+ * superior y las *safe areas*): recorte limpio en el borde izquierdo/superior, gran protagonismo
+ * para la portada (80%) y margen inferior nítido para la barra de progreso curva.
  */
 @Composable
 fun GiantBleedVinylHero(
@@ -341,23 +344,24 @@ fun GiantBleedVinylHero(
         modifier = modifier
             .fillMaxWidth()
             .clipToBounds(),
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = Alignment.TopStart,
     ) {
-        // Gran formato sangrado: ligeramente más ancho que la pantalla en móvil para lograr el recorte editorial
-        val discSize = minOf(maxWidth * 1.08f, maxHeight * 1.24f, 448.dp).coerceAtLeast(240.dp)
-        // Desplazamiento vertical hacia arriba para que sangre por el borde superior manteniendo centrada la etiqueta
-        val upwardBleed = (discSize - maxHeight).coerceAtLeast(0.dp) * 0.72f
+        val discSize = minOf(maxWidth * 0.94f, maxHeight * 1.02f, 396.dp).coerceAtLeast(216.dp)
+        // Anclado arriba a la izquierda con sangrado elegante en el borde izquierdo y ligero recorte superior
+        val leftBleed = discSize * 0.14f
+        val topBleed = (discSize - maxHeight).coerceAtLeast(0.dp) * 0.45f + (discSize * 0.03f)
 
         Box(
             modifier = Modifier
-                .fillMaxSize(),
-            contentAlignment = Alignment.BottomCenter,
+                .fillMaxSize()
+                .padding(bottom = 8.dp),
+            contentAlignment = Alignment.TopStart,
         ) {
-            // Halo sutil detrás del vinilo
+            // Halo cromático suave centrado detrás del vinilo superior izquierdo
             Box(
                 modifier = Modifier
-                    .size(discSize * 0.92f)
-                    .offset(y = -upwardBleed)
+                    .size(discSize * 0.96f)
+                    .offset(x = -leftBleed, y = -topBleed)
                     .background(
                         brush = Brush.radialGradient(
                             colors = listOf(
@@ -376,9 +380,7 @@ fun GiantBleedVinylHero(
                 isBuffering = isBuffering,
                 rotationDegreesState = rotationDegreesState,
                 discSize = discSize,
-                modifier = Modifier
-                    .padding(bottom = 10.dp)
-                    .offset(y = -upwardBleed),
+                modifier = Modifier.offset(x = -leftBleed, y = -topBleed),
             )
         }
     }
@@ -395,14 +397,15 @@ private fun VinylGroovesCanvas(
         val center = Offset(size.width / 2f, size.height / 2f)
         val radius = size.minDimension / 2f
 
+        // Aro exterior negro mate de vinilo fino rodeando la portada del 80%
         drawCircle(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0.0f to Color(0xFF171820),
-                    0.46f to Color(0xFF101118),
-                    0.78f to Color(0xFF0A0B0F),
-                    0.95f to Color(0xFF15161E),
-                    1.0f to Color(0xFF08090C),
+                    0.0f to Color(0xFF0E0F14),
+                    0.80f to Color(0xFF0A0B0F),
+                    0.91f to Color(0xFF14151D),
+                    0.97f to Color(0xFF0D0E14),
+                    1.0f to Color(0xFF07080B),
                 ),
                 center = center,
                 radius = radius,
@@ -411,38 +414,40 @@ private fun VinylGroovesCanvas(
             center = center,
         )
 
-        val grooveCount = 24
-        val minFrac = 0.49f
-        val maxFrac = 0.96f
+        // Micro-surcos delicados concentrados exclusivamente en el aro exterior (82%..97.5% del radio)
+        val grooveCount = 10
+        val minFrac = 0.82f
+        val maxFrac = 0.975f
         for (i in 0 until grooveCount) {
             val t = i.toFloat() / (grooveCount - 1).toFloat()
             val grooveRadius = radius * (minFrac + (maxFrac - minFrac) * t)
-            val isTrackSeparator = i == 7 || i == 15
+            val isTrackSeparator = i == 4
             val strokeColor = when {
-                isTrackSeparator -> Color.Black.copy(alpha = 0.46f)
-                i % 3 == 0 -> Color.White.copy(alpha = 0.06f)
-                else -> Color.White.copy(alpha = 0.032f)
+                isTrackSeparator -> Color.Black.copy(alpha = 0.45f)
+                i % 2 == 0 -> Color.White.copy(alpha = 0.075f)
+                else -> Color.White.copy(alpha = 0.036f)
             }
             drawCircle(
                 color = strokeColor,
                 radius = grooveRadius,
                 center = center,
-                style = Stroke(width = if (isTrackSeparator) 1.5.dp.toPx() else 0.65.dp.toPx()),
+                style = Stroke(width = if (isTrackSeparator) 1.1.dp.toPx() else 0.55.dp.toPx()),
             )
         }
 
-        // Sutil punto índice en el surco para percibir el giro incluso con portadas simétricas
+        // Discreto punto índice en el aro exterior para apreciar el giro con sutileza
         drawCircle(
-            color = accentColor.copy(alpha = if (isSpinning) 0.24f else 0.14f),
-            radius = 1.8.dp.toPx(),
-            center = Offset(center.x + radius * 0.88f, center.y),
+            color = accentColor.copy(alpha = if (isSpinning) 0.28f else 0.16f),
+            radius = 1.5.dp.toPx(),
+            center = Offset(center.x + radius * 0.905f, center.y),
         )
 
+        // Filete sutil bordeando la etiqueta circular
         drawCircle(
-            color = themeAccent.copy(alpha = 0.15f),
-            radius = radius * 0.48f,
+            color = themeAccent.copy(alpha = 0.18f),
+            radius = radius * 0.812f,
             center = center,
-            style = Stroke(width = 0.8.dp.toPx()),
+            style = Stroke(width = 0.75.dp.toPx()),
         )
     }
 }
@@ -561,6 +566,8 @@ fun VerticalEditorialPlayerBody(
                         .fillMaxWidth(),
                 )
 
+                Spacer(modifier = Modifier.height(if (isShortHeight) 4.dp else 8.dp))
+
                 CurvedVinylProgressBar(
                     trackId = track.id,
                     fallbackDurationSec = track.durationSec,
@@ -569,7 +576,7 @@ fun VerticalEditorialPlayerBody(
                     onSeekTo = onSeekTo,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
+                        .padding(horizontal = 10.dp),
                 )
             } else {
                 BoxWithConstraints(
@@ -626,15 +633,15 @@ fun VerticalEditorialPlayerBody(
             }
         }
 
-        Spacer(modifier = Modifier.height(if (isShortHeight) 4.dp else 8.dp))
+        Spacer(modifier = Modifier.height(if (isShortHeight) 10.dp else 16.dp))
 
-        // 2. Identidad del temazo (centrada y editorial) + fila de acciones secundarias limpia
+        // 2. Identidad del temazo (centrada y aireada) + chips Me gusta / Lore refinados
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (contextLabel.isNotBlank()) {
                 Text(
@@ -669,49 +676,51 @@ fun VerticalEditorialPlayerBody(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.Medium,
                 ),
-                color = Color.White.copy(alpha = 0.76f),
+                color = Color.White.copy(alpha = 0.78f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
 
-            // Fila secundaria discreta: favorito Arixu + lore/comunidad
+            // Chips Me gusta y Lore equilibrados (padding cómodo, aire entre sí y contraste claro)
             Row(
-                modifier = Modifier.padding(top = if (isShortHeight) 4.dp else 7.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(top = if (isShortHeight) 8.dp else 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Surface(
                     modifier = Modifier
+                        .heightIn(min = 34.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .clickable(role = Role.Button, onClick = onToggleFavorite),
                     shape = RoundedCornerShape(999.dp),
                     color = if (isFavorite) {
-                        ArixuColors.AccentActive.copy(alpha = 0.18f)
+                        ArixuColors.AccentActive.copy(alpha = 0.22f)
                     } else {
-                        Color.White.copy(alpha = 0.08f)
+                        Color.White.copy(alpha = 0.10f)
                     },
                     border = BorderStroke(
                         1.dp,
-                        if (isFavorite) ArixuColors.AccentActive.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                        if (isFavorite) ArixuColors.AccentActive.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.18f),
                     ),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         ArixuFavoriteIcon(
                             isFavorite = isFavorite,
-                            size = 20.dp,
+                            size = 18.dp,
                             activeAccentColor = ArixuColors.AccentActive,
                         )
                         Text(
                             text = if (isFavorite) "Favorito" else "Me gusta",
-                            style = MaterialTheme.typography.labelSmall.copy(
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
-                            color = Color.White.copy(alpha = 0.90f),
+                            color = Color.White.copy(alpha = 0.94f),
                         )
                     }
                 }
@@ -719,65 +728,69 @@ fun VerticalEditorialPlayerBody(
                 if (hasLore) {
                     Surface(
                         modifier = Modifier
+                            .heightIn(min = 34.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .clickable(role = Role.Button) { showInlineLore = !showInlineLore },
                         shape = RoundedCornerShape(999.dp),
                         color = if (showInlineLore) {
-                            accentColor.copy(alpha = 0.22f)
+                            accentColor.copy(alpha = 0.24f)
                         } else {
-                            Color.White.copy(alpha = 0.08f)
+                            Color.White.copy(alpha = 0.10f)
                         },
                         border = BorderStroke(
                             1.dp,
-                            if (showInlineLore) accentColor.copy(alpha = 0.60f) else Color.White.copy(alpha = 0.14f),
+                            if (showInlineLore) accentColor.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.18f),
                         ),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Icon(
                                 imageVector = ArixuIcons.Sparkles,
                                 contentDescription = null,
                                 tint = accentColor,
-                                modifier = Modifier.size(13.dp),
+                                modifier = Modifier.size(14.dp),
                             )
                             Text(
                                 text = "Lore",
-                                style = MaterialTheme.typography.labelSmall.copy(
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                 ),
-                                color = Color.White.copy(alpha = 0.88f),
+                                color = Color.White.copy(alpha = 0.92f),
                             )
                         }
                     }
                 } else if (!hasSingableLyrics && onOpenPromoAd != null) {
                     Surface(
                         modifier = Modifier
+                            .heightIn(min = 34.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .clickable(role = Role.Button, onClick = onOpenPromoAd),
                         shape = RoundedCornerShape(999.dp),
-                        color = Color.White.copy(alpha = 0.08f),
-                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.36f)),
+                        color = Color.White.copy(alpha = 0.10f),
+                        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.42f)),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Icon(
                                 imageVector = ArixuIcons.Sparkles,
                                 contentDescription = null,
                                 tint = accentColor,
-                                modifier = Modifier.size(13.dp),
+                                modifier = Modifier.size(14.dp),
                             )
                             Text(
                                 text = "Comunidad",
-                                style = MaterialTheme.typography.labelSmall.copy(
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = 11.5.sp,
                                     fontWeight = FontWeight.SemiBold,
                                 ),
-                                color = Color.White.copy(alpha = 0.88f),
+                                color = Color.White.copy(alpha = 0.92f),
                             )
                         }
                     }
@@ -812,7 +825,7 @@ fun VerticalEditorialPlayerBody(
             }
         }
 
-        Spacer(modifier = Modifier.height(if (isShortHeight) 8.dp else 14.dp))
+        Spacer(modifier = Modifier.height(if (isShortHeight) 10.dp else 18.dp))
 
         // 3. Zona inferior de 3 bloques simétricos:
         //    [Volumen vertical]  —  [Cápsula Anterior·Play·Siguiente]  —  [Columna Letras·Cola·Aleatorio·Repetir]

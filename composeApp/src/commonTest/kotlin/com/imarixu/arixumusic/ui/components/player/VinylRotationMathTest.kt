@@ -82,4 +82,10 @@ class VinylRotationMathTest {
         assertEquals(100f, bottomPoint.x, absoluteTolerance = 0.01f)
         assertEquals(50f, bottomPoint.y, absoluteTolerance = 0.01f)
     }
+
+    @Test
+    fun coverToDiscRatioPrioritizesCoverArtworkOverVinylRim() {
+        assertTrue(VinylRotationMath.COVER_TO_DISC_RATIO in 0.75f..0.85f)
+        assertEquals(0.80f, VinylRotationMath.COVER_TO_DISC_RATIO, absoluteTolerance = 0.001f)
+    }
 }
