@@ -376,6 +376,146 @@ fun NowPlayingScreenPreview() {
 }
 
 @Preview(
+    name = "NowPlayingScreen — Modo Vinilo (Sonando)",
+    showBackground = true,
+    backgroundColor = 0xFF050506,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun NowPlayingVinylPlayingPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val activeTrack = catalogUi.catalog.tracks.first()
+    val era = catalogUi.erasById[activeTrack.eraId]
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 38_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme(
+        themeMode = ThemeModeOption.DARK,
+        themePreset = ThemePresetOption.CLASSIC_PURPLE,
+    ) {
+        NowPlayingScreen(
+            playbackMeta = PlaybackMetaState(
+                currentTrack = activeTrack,
+                queue = catalogUi.catalog.tracks.take(6),
+                currentIndex = 0,
+                isPlaying = true,
+                repeatMode = RepeatMode.ALL,
+                shuffleEnabled = true,
+            ),
+            progressStateFlow = progressFlow,
+            era = era,
+            isFavorite = true,
+            initialVinylMode = true,
+            onCollapse = {},
+            onToggleFavorite = {},
+            onTogglePlayPause = {},
+            onNext = {},
+            onPrevious = {},
+            onToggleShuffle = {},
+            onCycleRepeatMode = {},
+            onSeekTo = {},
+            onDismissError = {},
+        )
+    }
+}
+
+@Preview(
+    name = "NowPlayingScreen — Modo Vinilo Pausado (Esmeralda)",
+    showBackground = true,
+    backgroundColor = 0xFF040A08,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun NowPlayingVinylPausedPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val activeTrack = catalogUi.catalog.tracks.first()
+    val era = catalogUi.erasById[activeTrack.eraId]
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 38_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme(
+        themeMode = ThemeModeOption.DARK,
+        themePreset = ThemePresetOption.EMERALD,
+        lastDarkThemePreset = ThemePresetOption.EMERALD,
+    ) {
+        NowPlayingScreen(
+            playbackMeta = PlaybackMetaState(
+                currentTrack = activeTrack,
+                queue = catalogUi.catalog.tracks.take(6),
+                currentIndex = 0,
+                isPlaying = false,
+                repeatMode = RepeatMode.OFF,
+                shuffleEnabled = false,
+            ),
+            progressStateFlow = progressFlow,
+            era = era,
+            isFavorite = false,
+            initialVinylMode = true,
+            onCollapse = {},
+            onToggleFavorite = {},
+            onTogglePlayPause = {},
+            onNext = {},
+            onPrevious = {},
+            onToggleShuffle = {},
+            onCycleRepeatMode = {},
+            onSeekTo = {},
+            onDismissError = {},
+        )
+    }
+}
+
+@Preview(
+    name = "NowPlayingScreen — Vinilo Sideways (Meteoros)",
+    showBackground = true,
+    backgroundColor = 0xFF050814,
+    widthDp = 1120,
+    heightDp = 680,
+)
+@Composable
+fun NowPlayingVinylSidewaysPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val activeTrack = catalogUi.catalog.tracks.first()
+    val era = catalogUi.erasById[activeTrack.eraId]
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 24_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme(
+        themeMode = ThemeModeOption.DARK,
+        themePreset = ThemePresetOption.METEOR_SHOWER,
+        lastDarkThemePreset = ThemePresetOption.METEOR_SHOWER,
+    ) {
+        NowPlayingScreen(
+            playbackMeta = PlaybackMetaState(
+                currentTrack = activeTrack,
+                queue = catalogUi.catalog.tracks.take(6),
+                currentIndex = 0,
+                isPlaying = true,
+                repeatMode = RepeatMode.ALL,
+                shuffleEnabled = false,
+            ),
+            progressStateFlow = progressFlow,
+            era = era,
+            isFavorite = true,
+            initialVinylMode = true,
+            onCollapse = {},
+            onToggleFavorite = {},
+            onTogglePlayPause = {},
+            onNext = {},
+            onPrevious = {},
+            onToggleShuffle = {},
+            onCycleRepeatMode = {},
+            onSeekTo = {},
+            onDismissError = {},
+        )
+    }
+}
+
+@Preview(
     name = "NowPlayingScreen — Sideways Móvil Apaisado",
     showBackground = true,
     backgroundColor = 0xFF050506,

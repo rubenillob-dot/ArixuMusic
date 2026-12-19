@@ -1042,6 +1042,37 @@ object ArixuIcons {
         }
     }
 
+    val VinylDisc: ImageVector by lazy {
+        icon("VinylDisc") {
+            // Anillo exterior del disco de vinilo
+            moveTo(12f, 2f)
+            curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
+            curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
+            curveTo(17.52f, 22f, 22f, 17.52f, 22f, 12f)
+            curveTo(22f, 6.48f, 17.52f, 2f, 12f, 2f)
+            close()
+            moveTo(12f, 20f)
+            curveTo(7.59f, 20f, 4f, 16.41f, 4f, 12f)
+            curveTo(4f, 7.59f, 7.59f, 4f, 12f, 4f)
+            curveTo(16.41f, 4f, 20f, 7.59f, 20f, 12f)
+            curveTo(20f, 16.41f, 16.41f, 20f, 12f, 20f)
+            close()
+            // Etiqueta central con orificio de eje
+            moveTo(12f, 8f)
+            curveTo(9.79f, 8f, 8f, 9.79f, 8f, 12f)
+            curveTo(8f, 14.21f, 9.79f, 16f, 12f, 16f)
+            curveTo(14.21f, 16f, 16f, 14.21f, 16f, 12f)
+            curveTo(16f, 9.79f, 14.21f, 8f, 12f, 8f)
+            close()
+            moveTo(12f, 13.5f)
+            curveTo(11.17f, 13.5f, 10.5f, 12.83f, 10.5f, 12f)
+            curveTo(10.5f, 11.17f, 11.17f, 10.5f, 12f, 10.5f)
+            curveTo(12.83f, 10.5f, 13.5f, 11.17f, 13.5f, 12f)
+            curveTo(13.5f, 12.83f, 12.83f, 13.5f, 12f, 13.5f)
+            close()
+        }
+    }
+
     private fun icon(
         name: String,
         block: PathBuilder.() -> Unit,

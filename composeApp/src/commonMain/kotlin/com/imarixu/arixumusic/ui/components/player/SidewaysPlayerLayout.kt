@@ -1,5 +1,7 @@
 package com.imarixu.arixumusic.ui.components.player
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +63,8 @@ fun SidewaysPlayerLayout(
     accentColor: Color,
     isFavorite: Boolean,
     isLyricsHighlighted: Boolean,
+    isVinylMode: Boolean,
+    vinylRotationDegreesState: State<Float>,
     isQueueOpen: Boolean,
     isPromoOpen: Boolean,
     showPromoAction: Boolean,
@@ -72,6 +77,7 @@ fun SidewaysPlayerLayout(
     onCycleRepeatMode: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onToggleLyrics: () -> Unit,
+    onToggleVinylMode: () -> Unit,
     onToggleQueue: () -> Unit,
     onOpenPromoAd: (() -> Unit)?,
     onToggleSidewaysLayout: () -> Unit,
@@ -124,17 +130,19 @@ fun SidewaysPlayerLayout(
                     eraName = era?.name,
                     accentColor = accentColor,
                     isCompact = isCompact,
+                    isVinylMode = isVinylMode,
                     isQueueOpen = isQueueOpen,
                     isPromoOpen = isPromoOpen,
                     showPromoAction = showPromoAction,
                     onCollapse = onCollapse,
+                    onToggleVinylMode = onToggleVinylMode,
                     onToggleQueue = onToggleQueue,
                     onOpenPromoAd = onOpenPromoAd,
                     onToggleSidewaysLayout = onToggleSidewaysLayout,
                     modifier = headerDragModifier,
                 )
 
-                // 2. Portada enmarcada + título + autores/comunidad adaptada a altura compacta o amplia
+                // 2. Portada enmarcada o vinilo giratorio + título + autores/comunidad
                 BoxWithConstraints(
                     modifier = Modifier
                         .weight(1f)
@@ -149,14 +157,33 @@ fun SidewaysPlayerLayout(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            FramedSidewaysArtwork(
-                                title = track.title,
-                                coverUrl = track.coverUrl,
-                                accentColor = accentColor,
-                                isPlaying = playbackMeta.isPlaying,
-                                size = coverSize,
-                                cornerRadius = 13.dp,
-                            )
+                            Crossfade(
+                                targetState = isVinylMode,
+                                animationSpec = tween(durationMillis = 220),
+                                label = "SidewaysCompactArtworkCrossfade",
+                            ) { showingVinyl ->
+                                if (showingVinyl) {
+                                    VinylTurntableArtwork(
+                                        title = track.title,
+                                        coverUrl = track.coverUrl,
+                                        accentColor = accentColor,
+                                        isPlaying = playbackMeta.isPlaying,
+                                        isBuffering = playbackMeta.isBuffering,
+                                        rotationDegreesState = vinylRotationDegreesState,
+                                        discSize = coverSize,
+                                        showTonearm = false,
+                                    )
+                                } else {
+                                    FramedSidewaysArtwork(
+                                        title = track.title,
+                                        coverUrl = track.coverUrl,
+                                        accentColor = accentColor,
+                                        isPlaying = playbackMeta.isPlaying,
+                                        size = coverSize,
+                                        cornerRadius = 13.dp,
+                                    )
+                                }
+                            }
 
                             Column(
                                 modifier = Modifier.weight(1f),
@@ -204,26 +231,47 @@ fun SidewaysPlayerLayout(
                                 modifier = Modifier.fillMaxWidth(),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(coverSize + 52.dp)
-                                        .background(
-                                            brush = Brush.radialGradient(
-                                                colors = listOf(
-                                                    accentColor.copy(alpha = 0.26f),
-                                                    Color.Transparent,
-                                                ),
-                                            ),
-                                        ),
-                                )
-                                FramedSidewaysArtwork(
-                                    title = track.title,
-                                    coverUrl = track.coverUrl,
-                                    accentColor = accentColor,
-                                    isPlaying = playbackMeta.isPlaying,
-                                    size = coverSize,
-                                    cornerRadius = 18.dp,
-                                )
+                                Crossfade(
+                                    targetState = isVinylMode,
+                                    animationSpec = tween(durationMillis = 240),
+                                    label = "SidewaysWideArtworkCrossfade",
+                                ) { showingVinyl ->
+                                    if (showingVinyl) {
+                                        VinylTurntableArtwork(
+                                            title = track.title,
+                                            coverUrl = track.coverUrl,
+                                            accentColor = accentColor,
+                                            isPlaying = playbackMeta.isPlaying,
+                                            isBuffering = playbackMeta.isBuffering,
+                                            rotationDegreesState = vinylRotationDegreesState,
+                                            discSize = coverSize,
+                                            showTonearm = coverSize >= 158.dp,
+                                        )
+                                    } else {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(coverSize + 52.dp)
+                                                    .background(
+                                                        brush = Brush.radialGradient(
+                                                            colors = listOf(
+                                                                accentColor.copy(alpha = 0.26f),
+                                                                Color.Transparent,
+                                                            ),
+                                                        ),
+                                                    ),
+                                            )
+                                            FramedSidewaysArtwork(
+                                                title = track.title,
+                                                coverUrl = track.coverUrl,
+                                                accentColor = accentColor,
+                                                isPlaying = playbackMeta.isPlaying,
+                                                size = coverSize,
+                                                cornerRadius = 18.dp,
+                                            )
+                                        }
+                                    }
+                                }
                             }
 
                             Column(
@@ -329,10 +377,12 @@ private fun SidewaysLeftHeaderBar(
     eraName: String?,
     accentColor: Color,
     isCompact: Boolean,
+    isVinylMode: Boolean,
     isQueueOpen: Boolean,
     isPromoOpen: Boolean,
     showPromoAction: Boolean,
     onCollapse: () -> Unit,
+    onToggleVinylMode: () -> Unit,
     onToggleQueue: () -> Unit,
     onOpenPromoAd: (() -> Unit)?,
     onToggleSidewaysLayout: () -> Unit,
@@ -395,6 +445,16 @@ private fun SidewaysLeftHeaderBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            SidewaysHeaderIconButton(
+                icon = ArixuIcons.VinylDisc,
+                contentDescription = if (isVinylMode) "Cambiar a portada estándar" else "Activar estilo vinilo",
+                active = isVinylMode,
+                activeColor = ArixuColors.AccentActive,
+                size = actionSize,
+                iconSize = iconSize,
+                onClick = onToggleVinylMode,
+            )
+
             if (showPromoAction && onOpenPromoAd != null) {
                 SidewaysHeaderIconButton(
                     icon = ArixuIcons.Sparkles,

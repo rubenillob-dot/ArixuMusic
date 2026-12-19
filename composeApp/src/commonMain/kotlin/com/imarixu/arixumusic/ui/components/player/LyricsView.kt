@@ -122,6 +122,7 @@ fun LyricsView(
     onSeekTo: ((Long) -> Unit)? = null,
     onOpenPromoAd: (() -> Unit)? = null,
     onOpenQueue: (() -> Unit)? = null,
+    onOpenVinylMode: (() -> Unit)? = null,
     onEnableSideways: (() -> Unit)? = null,
     showLoreNote: Boolean = true,
     showHeader: Boolean = true,
@@ -180,6 +181,32 @@ fun LyricsView(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                }
+
+                if (onOpenVinylMode != null) {
+                    Surface(
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = "Ver estilo vinilo",
+                                onClick = onOpenVinylMode,
+                            ),
+                        shape = CircleShape,
+                        color = EditorialCardBg.copy(alpha = 0.72f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = ArixuIcons.VinylDisc,
+                                contentDescription = "Ver estilo vinilo",
+                                tint = Color.White.copy(alpha = 0.90f),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
                 }
 
                 if (onEnableSideways != null) {

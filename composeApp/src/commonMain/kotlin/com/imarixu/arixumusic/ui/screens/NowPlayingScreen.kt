@@ -58,9 +58,13 @@ import com.imarixu.arixumusic.ui.components.player.PlayerLayoutBreakpoints
 import com.imarixu.arixumusic.ui.components.player.PlayerLayoutMode
 import com.imarixu.arixumusic.ui.components.player.PlayerProgressBar
 import com.imarixu.arixumusic.ui.components.player.PlayerQueueView
+import com.imarixu.arixumusic.ui.components.player.PlayerVisualModeSwitcher
+import com.imarixu.arixumusic.ui.components.player.PlayerVisualTab
 import com.imarixu.arixumusic.ui.components.player.SidewaysPlayerLayout
 import com.imarixu.arixumusic.ui.components.player.SwipeToDismissPlayerContainer
+import com.imarixu.arixumusic.ui.components.player.VinylPlayerBody
 import com.imarixu.arixumusic.ui.components.player.rememberSwipeToDismissPlayerState
+import com.imarixu.arixumusic.ui.components.player.rememberVinylSpinAngle
 import com.imarixu.arixumusic.ui.components.player.verticalDismissDragGesture
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import com.imarixu.arixumusic.ui.theme.ArixuTheme
@@ -73,6 +77,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 private enum class PlayerContentMode {
     PANORAMIC,
+    VINYL,
     LYRICS,
     PROMO_AD,
     QUEUE,
@@ -106,6 +111,7 @@ fun NowPlayingScreen(
     onDismissError: () -> Unit,
     onSelectQueueTrack: (Track) -> Unit = {},
     initialLyricsMode: Boolean = false,
+    initialVinylMode: Boolean = false,
     showLoreNote: Boolean = true,
     lyricOffsetMs: Long = 0L,
     onChangeLyricOffsetMs: ((Long) -> Unit)? = null,
@@ -117,8 +123,13 @@ fun NowPlayingScreen(
     val hasSingableLyrics = remember(track.id, track.lyrics) {
         LyricsTimelineParser.hasSingableLyrics(track.lyrics)
     }
-    val initialMode = if (initialLyricsMode) PlayerContentMode.LYRICS else PlayerContentMode.PANORAMIC
+    val initialMode = when {
+        initialVinylMode -> PlayerContentMode.VINYL
+        initialLyricsMode -> PlayerContentMode.LYRICS
+        else -> PlayerContentMode.PANORAMIC
+    }
     var contentMode by rememberSaveable { mutableStateOf(initialMode) }
+    var isVinylStyleEnabled by rememberSaveable { mutableStateOf(initialVinylMode) }
     var previousModeBeforeOverlay by rememberSaveable { mutableStateOf(initialMode) }
     var activePromoIndex by rememberSaveable {
         mutableStateOf(CommunityPromoCatalog.randomIndex())
@@ -127,6 +138,26 @@ fun NowPlayingScreen(
     var dismissedPromoTrackId by rememberSaveable { mutableStateOf<String?>(null) }
     var manualSidewaysOverride by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val dismissState = rememberSwipeToDismissPlayerState(onDismiss = onCollapse)
+    val vinylRotationDegrees = rememberVinylSpinAngle(
+        isPlaying = playbackMeta.isPlaying,
+        isBuffering = playbackMeta.isBuffering,
+    )
+
+    val selectVisualTab: (PlayerVisualTab) -> Unit = { tab ->
+        when (tab) {
+            PlayerVisualTab.STANDARD -> {
+                isVinylStyleEnabled = false
+                contentMode = PlayerContentMode.PANORAMIC
+            }
+            PlayerVisualTab.VINYL -> {
+                isVinylStyleEnabled = true
+                contentMode = PlayerContentMode.VINYL
+            }
+            PlayerVisualTab.LYRICS -> {
+                contentMode = PlayerContentMode.LYRICS
+            }
+        }
+    }
 
     // Cuando cambia la pista: si no tiene letra rota automáticamente a un anuncio nuevo;
     // si tiene letra sale del modo anuncio para priorizar siempre las lyrics.
@@ -204,7 +235,8 @@ fun NowPlayingScreen(
 
         SwipeToDismissPlayerContainer(
             state = dismissState,
-            directDragEnabled = !layoutSpec.isSideways && contentMode == PlayerContentMode.PANORAMIC,
+            directDragEnabled = !layoutSpec.isSideways &&
+                (contentMode == PlayerContentMode.PANORAMIC || contentMode == PlayerContentMode.VINYL),
             modifier = Modifier.fillMaxSize(),
         ) {
             // MaterialTheme oscuro completo conservando el vibe oscuro elegido y la familia tipográfica activa
@@ -266,6 +298,8 @@ fun NowPlayingScreen(
                                         accentColor = accentColor,
                                         isFavorite = isFavorite,
                                         isLyricsHighlighted = isShowingLyricsInRightPane,
+                                        isVinylMode = isVinylStyleEnabled || contentMode == PlayerContentMode.VINYL,
+                                        vinylRotationDegreesState = vinylRotationDegrees,
                                         isQueueOpen = contentMode == PlayerContentMode.QUEUE,
                                         isPromoOpen = contentMode == PlayerContentMode.PROMO_AD ||
                                             (isShowingLyricsInRightPane && showAutoPromoInLyrics),
@@ -285,10 +319,23 @@ fun NowPlayingScreen(
                                                 dismissedPromoTrackId = track.id
                                             } else {
                                                 contentMode = if (contentMode == PlayerContentMode.LYRICS) {
-                                                    PlayerContentMode.PANORAMIC
+                                                    if (isVinylStyleEnabled) {
+                                                        PlayerContentMode.VINYL
+                                                    } else {
+                                                        PlayerContentMode.PANORAMIC
+                                                    }
                                                 } else {
                                                     PlayerContentMode.LYRICS
                                                 }
+                                            }
+                                        },
+                                        onToggleVinylMode = {
+                                            val nextVinyl = !(isVinylStyleEnabled || contentMode == PlayerContentMode.VINYL)
+                                            isVinylStyleEnabled = nextVinyl
+                                            if (contentMode == PlayerContentMode.VINYL && !nextVinyl) {
+                                                contentMode = PlayerContentMode.PANORAMIC
+                                            } else if (contentMode == PlayerContentMode.PANORAMIC && nextVinyl) {
+                                                contentMode = PlayerContentMode.VINYL
                                             }
                                         },
                                         onToggleQueue = toggleQueue,
@@ -327,6 +374,7 @@ fun NowPlayingScreen(
                                                 PlayerContentMode.QUEUE -> PlayerContentMode.QUEUE
                                                 PlayerContentMode.PROMO_AD -> PlayerContentMode.PROMO_AD
                                                 PlayerContentMode.LYRICS,
+                                                PlayerContentMode.VINYL,
                                                 PlayerContentMode.PANORAMIC,
                                                 -> PlayerContentMode.LYRICS
                                             }
@@ -374,6 +422,7 @@ fun NowPlayingScreen(
                                                     }
 
                                                     PlayerContentMode.LYRICS,
+                                                    PlayerContentMode.VINYL,
                                                     PlayerContentMode.PANORAMIC,
                                                     -> {
                                                         Crossfade(
@@ -512,6 +561,7 @@ fun NowPlayingScreen(
                                                                     null
                                                                 },
                                                                 onOpenQueue = openQueue,
+                                                                onOpenVinylMode = { selectVisualTab(PlayerVisualTab.VINYL) },
                                                                 onEnableSideways = if (layoutSpec.isSidewaysEligible) {
                                                                     { manualSidewaysOverride = true }
                                                                 } else {
@@ -567,6 +617,25 @@ fun NowPlayingScreen(
                                                     )
                                                 }
 
+                                                PlayerContentMode.VINYL -> {
+                                                    VinylPlayerBody(
+                                                        track = track,
+                                                        era = era,
+                                                        accentColor = accentColor,
+                                                        isPlaying = playbackMeta.isPlaying,
+                                                        isBuffering = playbackMeta.isBuffering,
+                                                        rotationDegreesState = vinylRotationDegrees,
+                                                        isShortLandscape = isShortLandscape,
+                                                        showLoreNote = showLoreNote,
+                                                        showSidewaysToggle = layoutSpec.isSidewaysEligible,
+                                                        onCollapse = onCollapse,
+                                                        onSelectVisualTab = selectVisualTab,
+                                                        onOpenPromoAd = if (!hasSingableLyrics) openPromoAd else null,
+                                                        onOpenQueue = openQueue,
+                                                        onEnableSideways = { manualSidewaysOverride = true },
+                                                    )
+                                                }
+
                                                 PlayerContentMode.PANORAMIC -> {
                                                     PanoramicPlayerBody(
                                                         track = track,
@@ -578,6 +647,7 @@ fun NowPlayingScreen(
                                                         showLoreNote = showLoreNote,
                                                         showSidewaysToggle = layoutSpec.isSidewaysEligible,
                                                         onCollapse = onCollapse,
+                                                        onSelectVisualTab = selectVisualTab,
                                                         onOpenPromoAd = if (!hasSingableLyrics) openPromoAd else null,
                                                         onOpenQueue = openQueue,
                                                         onEnableSideways = { manualSidewaysOverride = true },
@@ -624,7 +694,11 @@ fun NowPlayingScreen(
                                                 onCycleRepeatMode = onCycleRepeatMode,
                                                 onToggleLyrics = {
                                                     contentMode = if (contentMode == PlayerContentMode.LYRICS) {
-                                                        PlayerContentMode.PANORAMIC
+                                                        if (isVinylStyleEnabled) {
+                                                            PlayerContentMode.VINYL
+                                                        } else {
+                                                            PlayerContentMode.PANORAMIC
+                                                        }
                                                     } else {
                                                         PlayerContentMode.LYRICS
                                                     }
@@ -653,6 +727,7 @@ private fun PanoramicPlayerBody(
     showLoreNote: Boolean,
     showSidewaysToggle: Boolean = false,
     onCollapse: () -> Unit,
+    onSelectVisualTab: (PlayerVisualTab) -> Unit = {},
     onOpenPromoAd: (() -> Unit)?,
     onOpenQueue: () -> Unit,
     onEnableSideways: () -> Unit = {},
@@ -661,7 +736,7 @@ private fun PanoramicPlayerBody(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // Barra superior discreta sobre la portada envolvente
+        // Barra superior discreta sobre la portada envolvente con selector rápido Portada | Vinilo | Letras
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -671,31 +746,22 @@ private fun PanoramicPlayerBody(
                 shape = CircleShape,
                 color = Color.Black.copy(alpha = 0.34f),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(38.dp),
             ) {
                 IconButton(onClick = onCollapse) {
                     Icon(
                         imageVector = ArixuIcons.ChevronDown,
                         contentDescription = "Minimizar reproductor",
                         tint = Color.White,
-                        modifier = Modifier.size(24.dp),
+                        modifier = Modifier.size(22.dp),
                     )
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = Color.Black.copy(alpha = 0.36f),
-                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
-            ) {
-                Text(
-                    text = era?.name?.uppercase() ?: "ARIXUMUSIC",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White.copy(alpha = 0.92f),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
+            PlayerVisualModeSwitcher(
+                selectedTab = PlayerVisualTab.STANDARD,
+                onSelectTab = onSelectVisualTab,
+            )
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -751,15 +817,37 @@ private fun PanoramicPlayerBody(
             }
         }
 
-        // Zona inferior-media: carátula cuadrada a la izquierda + título grande y créditos a la derecha
-        PlayerHeroRow(
-            track = track,
-            accentColor = accentColor,
-            isPlaying = isPlaying,
-            isWideLayout = isWideLayout,
-            showLoreNote = showLoreNote && !isShortLandscape,
-            modifier = Modifier.padding(bottom = if (isShortLandscape) 4.dp else 10.dp),
-        )
+        // Zona inferior-media: insignia sutil de Era + carátula cuadrada + título grande y créditos
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = if (isShortLandscape) 4.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            era?.name?.takeIf { it.isNotBlank() }?.let { eraName ->
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color.Black.copy(alpha = 0.36f),
+                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
+                ) {
+                    Text(
+                        text = eraName.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White.copy(alpha = 0.90f),
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                    )
+                }
+            }
+
+            PlayerHeroRow(
+                track = track,
+                accentColor = accentColor,
+                isPlaying = isPlaying,
+                isWideLayout = isWideLayout,
+                showLoreNote = showLoreNote && !isShortLandscape,
+            )
+        }
     }
 }
 
