@@ -132,12 +132,20 @@ object CurvedProgressMath {
         lowerDeckHeightPx: Float,
         gapBelowArcCenterPx: Float,
         bottomMarginPx: Float,
+        minGapBelowArcStartPx: Float = 0f,
+        lowerSlackBias: Float = 0f,
     ): Float {
         val midY = geometry.pointOnProgressArc(0.5f).y
-        val desiredTop = midY + gapBelowArcCenterPx
+        val startY = geometry.pointOnProgressArc(0f).y
+        val baseTop = maxOf(
+            midY + gapBelowArcCenterPx,
+            startY + minGapBelowArcStartPx,
+        )
         val maxTop = (containerHeightPx - bottomInsetPx - lowerDeckHeightPx - bottomMarginPx)
             .coerceAtLeast(midY + 12f)
-        return desiredTop.coerceAtMost(maxTop)
+        if (baseTop >= maxTop) return maxTop
+        val clampedBias = lowerSlackBias.coerceIn(0f, 1f)
+        return baseTop + (maxTop - baseTop) * clampedBias
     }
 
     fun resolveConcentricVinylGeometry(
@@ -733,7 +741,7 @@ fun ConcentricVinylProgressOverlay(
                 modifier = Modifier
                     .padding(
                         start = (startPt.x.toDp() - 2.dp).coerceAtLeast(12.dp),
-                        top = (startPt.y.toDp() + 6.dp).coerceAtLeast(0.dp),
+                        top = (startPt.y.toDp() + 8.dp).coerceAtLeast(0.dp),
                     ),
             )
 
@@ -748,8 +756,8 @@ fun ConcentricVinylProgressOverlay(
                 color = Color.White.copy(alpha = 0.68f),
                 modifier = Modifier
                     .padding(
-                        start = (endPt.x.toDp() - 22.dp).coerceAtLeast(12.dp),
-                        top = (endPt.y.toDp() + 12.dp).coerceAtLeast(0.dp),
+                        start = (endPt.x.toDp() - 10.dp).coerceAtLeast(12.dp),
+                        top = (endPt.y.toDp() + 14.dp).coerceAtLeast(0.dp),
                     ),
             )
         }

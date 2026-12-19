@@ -389,7 +389,7 @@ fun ReferenceVinylPlayerStage(
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
         val bottomInsetPx = WindowInsets.safeDrawing.getBottom(density).toFloat()
-        val arcOffsetPx = with(density) { (if (isShortHeight) 16.dp else 20.dp).toPx() }
+        val arcOffsetPx = with(density) { (if (isShortHeight) 22.dp else 28.dp).toPx() }
         val minLowerZonePx = with(density) { (if (isShortHeight) 268.dp else 318.dp).toPx() }
 
         val geometry = remember(widthPx, heightPx, arcOffsetPx, minLowerZonePx) {
@@ -406,9 +406,10 @@ fun ReferenceVinylPlayerStage(
         val discLeftPx = (geometry.center.x - geometry.vinylRadiusPx).roundToInt()
         val discTopPx = (geometry.center.y - geometry.vinylRadiusPx).roundToInt()
 
-        val lowerDeckEstimatedHeightPx = with(density) { (if (isShortHeight) 196.dp else 232.dp).toPx() }
-        val gapBelowArcCenterPx = with(density) { (if (isShortHeight) 32.dp else 48.dp).toPx() }
-        val bottomMarginPx = with(density) { (if (isShortHeight) 14.dp else 22.dp).toPx() }
+        val lowerDeckEstimatedHeightPx = with(density) { (if (isShortHeight) 196.dp else 224.dp).toPx() }
+        val gapBelowArcCenterPx = with(density) { (if (isShortHeight) 62.dp else 88.dp).toPx() }
+        val minGapBelowArcStartPx = with(density) { (if (isShortHeight) 14.dp else 24.dp).toPx() }
+        val bottomMarginPx = with(density) { (if (isShortHeight) 16.dp else 24.dp).toPx() }
         val lowerDeckTopPx = CurvedProgressMath.resolveLowerDeckTopY(
             geometry = geometry,
             containerHeightPx = heightPx,
@@ -416,6 +417,8 @@ fun ReferenceVinylPlayerStage(
             lowerDeckHeightPx = lowerDeckEstimatedHeightPx,
             gapBelowArcCenterPx = gapBelowArcCenterPx,
             bottomMarginPx = bottomMarginPx,
+            minGapBelowArcStartPx = minGapBelowArcStartPx,
+            lowerSlackBias = 0.25f,
         )
 
         val leftColumnHeight = if (isShortHeight) 172.dp else 196.dp
@@ -427,11 +430,11 @@ fun ReferenceVinylPlayerStage(
         val leftMaxTopPx = (heightPx - bottomInsetPx - leftHeightPx - bottomMarginPx).coerceAtLeast(0f)
         val rightMaxTopPx = (heightPx - bottomInsetPx - rightHeightPx - bottomMarginPx).coerceAtLeast(0f)
         val leftTopPx = maxOf(
-            lowerDeckTopPx + with(density) { 16.dp.toPx() },
-            startPt.y + with(density) { 22.dp.toPx() },
+            lowerDeckTopPx + with(density) { 12.dp.toPx() },
+            startPt.y + with(density) { 30.dp.toPx() },
         ).coerceAtMost(leftMaxTopPx)
-        val rightMinTopPx = (endPt.y + with(density) { 36.dp.toPx() }).coerceAtMost(rightMaxTopPx)
-        val rightTopPx = (lowerDeckTopPx - with(density) { 8.dp.toPx() })
+        val rightMinTopPx = (endPt.y + with(density) { 42.dp.toPx() }).coerceAtMost(rightMaxTopPx)
+        val rightTopPx = (lowerDeckTopPx - with(density) { 10.dp.toPx() })
             .coerceIn(rightMinTopPx, rightMaxTopPx)
 
         val lowerDeckTopDp = with(density) { lowerDeckTopPx.toDp() }

@@ -144,40 +144,72 @@ class VinylRotationMathTest {
 
     @Test
     fun lowerDeckTopAnchorsNearArcWithoutMiddleVoidAndClampsSafelyOnShortScreens() {
-        // Pantalla estándar alta (390x844): el bloque inferior sube cerca del arco en lugar de pegarse abajo
-        val tallGeom = CurvedProgressMath.resolveConcentricVinylGeometry(
+        // Pantalla estándar (390x844): margen limpio respecto al vinilo y al arco sin hueco excesivo
+        val standardGeom = CurvedProgressMath.resolveConcentricVinylGeometry(
             widthPx = 390f,
             heightPx = 844f,
-            arcOffsetPx = 20f,
+            arcOffsetPx = 28f,
+            minLowerZoneHeightPx = 318f,
+        )
+        assertEquals(28f, standardGeom.progressRadiusPx - standardGeom.vinylRadiusPx, absoluteTolerance = 0.01f)
+        val standardStartY = standardGeom.pointOnProgressArc(0f).y
+        val standardMidY = standardGeom.pointOnProgressArc(0.5f).y
+        val standardMaxTop = 844f - 34f - 224f - 24f
+        val standardTopY = CurvedProgressMath.resolveLowerDeckTopY(
+            geometry = standardGeom,
+            containerHeightPx = 844f,
+            bottomInsetPx = 34f,
+            lowerDeckHeightPx = 224f,
+            gapBelowArcCenterPx = 88f,
+            bottomMarginPx = 24f,
+            minGapBelowArcStartPx = 24f,
+            lowerSlackBias = 0.25f,
+        )
+        assertTrue(standardTopY >= standardMidY + 88f, "Debe dejar aire limpio bajo el centro de la curva")
+        assertTrue(standardTopY >= standardStartY + 24f, "El bloque no debe meterse bajo el extremo izquierdo del arco")
+        assertTrue(standardTopY <= standardMaxTop, "Debe respetar siempre el safe area inferior")
+
+        // Pantalla alta (412x915): punto intermedio equilibrado entre el arco y el límite inferior
+        val tallGeom = CurvedProgressMath.resolveConcentricVinylGeometry(
+            widthPx = 412f,
+            heightPx = 915f,
+            arcOffsetPx = 28f,
             minLowerZoneHeightPx = 318f,
         )
         val tallMidY = tallGeom.pointOnProgressArc(0.5f).y
+        val tallStartY = tallGeom.pointOnProgressArc(0f).y
+        val tallMaxTop = 915f - 24f - 224f - 24f
+        val tallBaseTop = maxOf(tallMidY + 88f, tallStartY + 24f)
         val tallTopY = CurvedProgressMath.resolveLowerDeckTopY(
             geometry = tallGeom,
-            containerHeightPx = 844f,
-            bottomInsetPx = 34f,
-            lowerDeckHeightPx = 232f,
-            gapBelowArcCenterPx = 48f,
-            bottomMarginPx = 22f,
+            containerHeightPx = 915f,
+            bottomInsetPx = 24f,
+            lowerDeckHeightPx = 224f,
+            gapBelowArcCenterPx = 88f,
+            bottomMarginPx = 24f,
+            minGapBelowArcStartPx = 24f,
+            lowerSlackBias = 0.25f,
         )
-        assertEquals(tallMidY + 48f, tallTopY, absoluteTolerance = 0.01f)
-        assertTrue(tallTopY + 232f <= 844f - 34f - 22f, "Debe respetar siempre el safe area inferior")
+        assertEquals(tallBaseTop + (tallMaxTop - tallBaseTop) * 0.25f, tallTopY, absoluteTolerance = 0.01f)
+        assertTrue(tallTopY > tallBaseTop && tallTopY < tallMaxTop, "Debe quedar en punto medio sin hueco gigante ni apretujamiento")
 
         // Pantalla compacta (360x620) con inset grande: respeta la zona inferior y clampa si falta altura
         val shortGeom = CurvedProgressMath.resolveConcentricVinylGeometry(
             widthPx = 360f,
             heightPx = 620f,
-            arcOffsetPx = 16f,
+            arcOffsetPx = 22f,
             minLowerZoneHeightPx = 268f,
         )
-        val shortMaxTop = 620f - 40f - 210f - 14f
+        val shortMaxTop = 620f - 40f - 196f - 16f
         val shortTopY = CurvedProgressMath.resolveLowerDeckTopY(
             geometry = shortGeom,
             containerHeightPx = 620f,
             bottomInsetPx = 40f,
-            lowerDeckHeightPx = 210f,
-            gapBelowArcCenterPx = 120f,
-            bottomMarginPx = 14f,
+            lowerDeckHeightPx = 196f,
+            gapBelowArcCenterPx = 62f,
+            bottomMarginPx = 16f,
+            minGapBelowArcStartPx = 14f,
+            lowerSlackBias = 0.25f,
         )
         assertTrue(shortTopY > shortGeom.pointOnProgressArc(0.5f).y, "Nunca debe pisar el arco de progreso")
         assertEquals(shortMaxTop, shortTopY, absoluteTolerance = 0.01f)
