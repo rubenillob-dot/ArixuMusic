@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -49,9 +50,69 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
 import com.imarixu.arixumusic.domain.model.RepeatMode
+import com.imarixu.arixumusic.domain.settings.ThemePresetOption
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+import com.imarixu.arixumusic.ui.theme.ArixuPalette
+import com.imarixu.arixumusic.ui.theme.LocalArixuPalette
+import com.imarixu.arixumusic.ui.theme.LocalArixuThemePreset
+import com.imarixu.arixumusic.ui.theme.contrastingInkOn
 import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * Resuelve un color cromático de alto contraste para marcar controles activos de reproducción
+ * (como Aleatorio o Repetir cola). En el tema Negro Puro, donde `accentActive` es platino casi blanco,
+ * recurre a `accentInfo` para que el estado activo siempre se distinga por color frente a iconos blancos.
+ */
+fun resolvePlaybackToggleActiveColor(
+    preset: ThemePresetOption,
+    palette: ArixuPalette,
+): Color = when (preset) {
+    ThemePresetOption.PURE_BLACK -> palette.accentInfo
+    else -> palette.accentActive
+}
+
+/**
+ * Resuelve el color activo del botón de repetición según [repeatMode]:
+ * - [RepeatMode.ALL]: color principal activo del tema (o `accentInfo` en Negro Puro).
+ * - [RepeatMode.ONE]: color secundario diferenciado (`accentInfo`, o morado Arixu en Negro Puro)
+ *   para distinguir de un vistazo bucle de cola vs bucle de una sola pista.
+ */
+fun resolveRepeatModeActiveColor(
+    repeatMode: RepeatMode,
+    preset: ThemePresetOption,
+    palette: ArixuPalette,
+): Color = when (repeatMode) {
+    RepeatMode.ONE -> when (preset) {
+        ThemePresetOption.PURE_BLACK -> ArixuColors.AccentDefault
+        else -> palette.accentInfo
+    }
+    RepeatMode.ALL,
+    RepeatMode.OFF,
+    -> resolvePlaybackToggleActiveColor(preset = preset, palette = palette)
+}
+
+@Composable
+fun playbackToggleActiveColor(): Color = resolvePlaybackToggleActiveColor(
+    preset = LocalArixuThemePreset.current,
+    palette = LocalArixuPalette.current,
+)
+
+@Composable
+fun playbackRepeatActiveColor(repeatMode: RepeatMode): Color = resolveRepeatModeActiveColor(
+    repeatMode = repeatMode,
+    preset = LocalArixuThemePreset.current,
+    palette = LocalArixuPalette.current,
+)
+
+fun repeatModeContentDescription(repeatMode: RepeatMode): String = when (repeatMode) {
+    RepeatMode.OFF -> "Repetir desactivado"
+    RepeatMode.ALL -> "Repetir cola en bucle"
+    RepeatMode.ONE -> "Repetir canción en bucle"
+}
+
+fun shuffleContentDescription(shuffleEnabled: Boolean): String =
+    if (shuffleEnabled) "Aleatorio activado" else "Aleatorio desactivado"
 
 private val CapsuleShape = RoundedCornerShape(999.dp)
 private val PlaybackDeckShape = RoundedCornerShape(24.dp)
@@ -281,6 +342,8 @@ fun FloatingSideActionsColumn(
 ) {
     val repeatActive = repeatMode != RepeatMode.OFF
     val repeatIcon = if (repeatMode == RepeatMode.ONE) ArixuIcons.RepeatOne else ArixuIcons.Repeat
+    val toggleActiveColor = playbackToggleActiveColor()
+    val repeatActiveColor = playbackRepeatActiveColor(repeatMode)
 
     Column(
         modifier = modifier
@@ -293,24 +356,28 @@ fun FloatingSideActionsColumn(
             icon = ArixuIcons.LyricsLines,
             contentDescription = "Letras",
             active = isLyricsActive,
+            activeColor = toggleActiveColor,
             onClick = onToggleLyrics,
         )
         FloatingSideIconButton(
             icon = ArixuIcons.QueueMusic,
             contentDescription = "Cola de reproducción",
             active = false,
+            activeColor = toggleActiveColor,
             onClick = onOpenQueue,
         )
         FloatingSideIconButton(
             icon = ArixuIcons.Shuffle,
-            contentDescription = "Aleatorio",
+            contentDescription = shuffleContentDescription(shuffleEnabled),
             active = shuffleEnabled,
+            activeColor = toggleActiveColor,
             onClick = onToggleShuffle,
         )
         FloatingSideIconButton(
             icon = repeatIcon,
-            contentDescription = "Repetir: ${repeatMode.name}",
+            contentDescription = repeatModeContentDescription(repeatMode),
             active = repeatActive,
+            activeColor = repeatActiveColor,
             onClick = onCycleRepeatMode,
         )
     }
@@ -321,10 +388,21 @@ private fun FloatingSideIconButton(
     icon: ImageVector,
     contentDescription: String,
     active: Boolean,
+    activeColor: Color,
     onClick: () -> Unit,
 ) {
+    val containerColor by animateColorAsState(
+        targetValue = if (active) activeColor else Color.Transparent,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "FloatingSideIconContainer",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (active) Color.White.copy(alpha = 0.36f) else Color.Transparent,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "FloatingSideIconBorder",
+    )
     val tint by animateColorAsState(
-        targetValue = if (active) ArixuColors.AccentActive else Color.White.copy(alpha = 0.82f),
+        targetValue = if (active) contrastingInkOn(activeColor) else Color.White.copy(alpha = 0.72f),
         animationSpec = tween(180, easing = FastOutSlowInEasing),
         label = "FloatingSideIconTint",
     )
@@ -333,6 +411,8 @@ private fun FloatingSideIconButton(
         modifier = Modifier
             .size(40.dp)
             .clip(CircleShape)
+            .background(containerColor)
+            .border(width = 1.dp, color = borderColor, shape = CircleShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -340,7 +420,7 @@ private fun FloatingSideIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(21.dp),
         )
     }
 }
@@ -592,6 +672,8 @@ fun SecondaryActionsRail(
 ) {
     val repeatActive = repeatMode != RepeatMode.OFF
     val repeatIcon = if (repeatMode == RepeatMode.ONE) ArixuIcons.RepeatOne else ArixuIcons.Repeat
+    val toggleActiveColor = playbackToggleActiveColor()
+    val repeatActiveColor = playbackRepeatActiveColor(repeatMode)
 
     Surface(
         modifier = modifier
@@ -612,24 +694,28 @@ fun SecondaryActionsRail(
                 icon = ArixuIcons.LyricsLines,
                 contentDescription = "Letras",
                 active = isLyricsActive,
+                activeColor = toggleActiveColor,
                 onClick = onToggleLyrics,
             )
             RailActionButton(
                 icon = ArixuIcons.QueueMusic,
                 contentDescription = "Cola de reproducción",
                 active = false,
+                activeColor = toggleActiveColor,
                 onClick = onOpenQueue,
             )
             RailActionButton(
                 icon = ArixuIcons.Shuffle,
-                contentDescription = "Aleatorio",
+                contentDescription = shuffleContentDescription(shuffleEnabled),
                 active = shuffleEnabled,
+                activeColor = toggleActiveColor,
                 onClick = onToggleShuffle,
             )
             RailActionButton(
                 icon = repeatIcon,
-                contentDescription = "Repetir: ${repeatMode.name}",
+                contentDescription = repeatModeContentDescription(repeatMode),
                 active = repeatActive,
+                activeColor = repeatActiveColor,
                 onClick = onCycleRepeatMode,
             )
         }
@@ -641,10 +727,16 @@ private fun RailActionButton(
     icon: ImageVector,
     contentDescription: String,
     active: Boolean,
+    activeColor: Color,
     onClick: () -> Unit,
 ) {
+    val containerColor by animateColorAsState(
+        targetValue = if (active) activeColor else Color.Transparent,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "RailIconContainer",
+    )
     val tint by animateColorAsState(
-        targetValue = if (active) ArixuColors.AccentActive else Color.White.copy(alpha = 0.78f),
+        targetValue = if (active) contrastingInkOn(activeColor) else Color.White.copy(alpha = 0.72f),
         animationSpec = tween(180, easing = FastOutSlowInEasing),
         label = "RailIconTint",
     )
@@ -653,7 +745,7 @@ private fun RailActionButton(
         modifier = Modifier
             .size(30.dp)
             .clip(CircleShape)
-            .background(if (active) ArixuColors.AccentActive.copy(alpha = 0.18f) else Color.Transparent)
+            .background(containerColor)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

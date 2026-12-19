@@ -1,7 +1,11 @@
 package com.imarixu.arixumusic.ui.components.player
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +38,7 @@ import com.imarixu.arixumusic.domain.model.RepeatMode
 import com.imarixu.arixumusic.ui.components.ArixuFavoriteIcon
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+import com.imarixu.arixumusic.ui.theme.contrastingInkOn
 
 private val PlayButtonShape = RoundedCornerShape(14.dp)
 private val LyricsPillShape = RoundedCornerShape(8.dp)
@@ -46,7 +52,7 @@ fun PlayerControlBar(
     playbackMeta: PlaybackMetaState,
     isFavorite: Boolean,
     isLyricsVisible: Boolean,
-    activeColor: Color = ArixuColors.AccentActive,
+    activeColor: Color = playbackToggleActiveColor(),
     onToggleFavorite: () -> Unit,
     onToggleShuffle: () -> Unit,
     onPrevious: () -> Unit,
@@ -64,8 +70,34 @@ fun PlayerControlBar(
         ArixuIcons.Repeat
     }
     val repeatActive = playbackMeta.repeatMode != RepeatMode.OFF
+    val repeatColor = if (playbackMeta.repeatMode == RepeatMode.ONE) {
+        playbackRepeatActiveColor(RepeatMode.ONE)
+    } else {
+        activeColor
+    }
     val primaryInk = ArixuColors.TextPrimary
     val invertedInk = ArixuColors.Background
+
+    val shuffleBg by animateColorAsState(
+        targetValue = if (shuffleActive) activeColor else Color.Transparent,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "BarShuffleBg",
+    )
+    val shuffleTint by animateColorAsState(
+        targetValue = if (shuffleActive) contrastingInkOn(activeColor) else primaryInk.copy(alpha = 0.68f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "BarShuffleTint",
+    )
+    val repeatBg by animateColorAsState(
+        targetValue = if (repeatActive) repeatColor else Color.Transparent,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "BarRepeatBg",
+    )
+    val repeatTint by animateColorAsState(
+        targetValue = if (repeatActive) contrastingInkOn(repeatColor) else primaryInk.copy(alpha = 0.68f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "BarRepeatTint",
+    )
 
     val favButtonSize = if (compact) 34.dp else 40.dp
     val favIconSize = if (compact) 25.dp else 30.dp
@@ -98,12 +130,20 @@ fun PlayerControlBar(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             IconButton(
                 onClick = onToggleShuffle,
-                modifier = Modifier.size(auxButtonSize),
+                modifier = Modifier
+                    .size(auxButtonSize)
+                    .clip(CircleShape)
+                    .background(shuffleBg)
+                    .border(
+                        width = if (shuffleActive) 1.dp else 0.dp,
+                        color = if (shuffleActive) primaryInk.copy(alpha = 0.24f) else Color.Transparent,
+                        shape = CircleShape,
+                    ),
             ) {
                 Icon(
                     imageVector = ArixuIcons.Shuffle,
-                    contentDescription = "Aleatorio",
-                    tint = if (shuffleActive) activeColor else primaryInk.copy(alpha = 0.68f),
+                    contentDescription = shuffleContentDescription(shuffleActive),
+                    tint = shuffleTint,
                     modifier = Modifier.size(auxIconSize),
                 )
             }
@@ -174,16 +214,24 @@ fun PlayerControlBar(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             IconButton(
                 onClick = onCycleRepeatMode,
-                modifier = Modifier.size(auxButtonSize),
+                modifier = Modifier
+                    .size(auxButtonSize)
+                    .clip(CircleShape)
+                    .background(repeatBg)
+                    .border(
+                        width = if (repeatActive) 1.dp else 0.dp,
+                        color = if (repeatActive) primaryInk.copy(alpha = 0.24f) else Color.Transparent,
+                        shape = CircleShape,
+                    ),
             ) {
                 Icon(
                     imageVector = repeatIcon,
-                    contentDescription = "Repetir: ${playbackMeta.repeatMode.name}",
-                    tint = if (repeatActive) activeColor else primaryInk.copy(alpha = 0.68f),
+                    contentDescription = repeatModeContentDescription(playbackMeta.repeatMode),
+                    tint = repeatTint,
                     modifier = Modifier.size(auxIconSize),
                 )
             }
-            ControlActiveDot(visible = repeatActive, color = activeColor)
+            ControlActiveDot(visible = repeatActive, color = repeatColor)
         }
 
         // 7. Botón LYRICS con estado activo (invertido) / inactivo (borde sutil)

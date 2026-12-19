@@ -1,6 +1,8 @@
 package com.imarixu.arixumusic.ui.components.player
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -28,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +55,7 @@ import com.imarixu.arixumusic.ui.components.ArixuFavoriteIcon
 import com.imarixu.arixumusic.ui.components.ArixuIcons
 import com.imarixu.arixumusic.ui.components.CoverArtwork
 import com.imarixu.arixumusic.ui.theme.ArixuColors
+import com.imarixu.arixumusic.ui.theme.contrastingInkOn
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -256,18 +260,20 @@ fun SidewaysPlayerLayout(
                     } else {
                         ArixuIcons.Repeat
                     }
+                    val toggleActiveColor = playbackToggleActiveColor()
+                    val repeatActiveColor = playbackRepeatActiveColor(playbackMeta.repeatMode)
 
                     // Favorito Arixu
                     Surface(
                         shape = CircleShape,
                         color = if (isFavorite) {
-                            ArixuColors.AccentActive.copy(alpha = 0.20f)
+                            toggleActiveColor.copy(alpha = 0.20f)
                         } else {
                             Color.White.copy(alpha = 0.08f)
                         },
                         border = BorderStroke(
                             1.dp,
-                            if (isFavorite) ArixuColors.AccentActive.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                            if (isFavorite) toggleActiveColor.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
                         ),
                         modifier = Modifier
                             .size(btnSize)
@@ -278,16 +284,16 @@ fun SidewaysPlayerLayout(
                             ArixuFavoriteIcon(
                                 isFavorite = isFavorite,
                                 size = if (isCompact) 18.dp else 20.dp,
-                                activeAccentColor = ArixuColors.AccentActive,
+                                activeAccentColor = toggleActiveColor,
                             )
                         }
                     }
 
                     SidewaysHeaderIconButton(
                         icon = ArixuIcons.Shuffle,
-                        contentDescription = "Aleatorio",
+                        contentDescription = shuffleContentDescription(playbackMeta.shuffleEnabled),
                         active = playbackMeta.shuffleEnabled,
-                        activeColor = ArixuColors.AccentActive,
+                        activeColor = toggleActiveColor,
                         size = btnSize,
                         iconSize = iconSize,
                         onClick = onToggleShuffle,
@@ -295,9 +301,9 @@ fun SidewaysPlayerLayout(
 
                     SidewaysHeaderIconButton(
                         icon = repeatIcon,
-                        contentDescription = "Repetir",
+                        contentDescription = repeatModeContentDescription(playbackMeta.repeatMode),
                         active = repeatActive,
-                        activeColor = ArixuColors.AccentActive,
+                        activeColor = repeatActiveColor,
                         size = btnSize,
                         iconSize = iconSize,
                         onClick = onCycleRepeatMode,
@@ -307,7 +313,7 @@ fun SidewaysPlayerLayout(
                         icon = ArixuIcons.QueueMusic,
                         contentDescription = if (isQueueOpen) "Cerrar cola" else "Ver cola",
                         active = isQueueOpen,
-                        activeColor = ArixuColors.AccentActive,
+                        activeColor = toggleActiveColor,
                         size = btnSize,
                         iconSize = iconSize,
                         onClick = onToggleQueue,
@@ -472,16 +478,28 @@ private fun SidewaysHeaderIconButton(
     iconSize: Dp,
     onClick: () -> Unit,
 ) {
+    val containerColor by animateColorAsState(
+        targetValue = if (active) activeColor else Color.White.copy(alpha = 0.08f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "SidewaysHeaderIconContainer",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (active) Color.White.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.14f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "SidewaysHeaderIconBorder",
+    )
+    val iconTint by animateColorAsState(
+        targetValue = if (active) contrastingInkOn(activeColor) else Color.White.copy(alpha = 0.78f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "SidewaysHeaderIconTint",
+    )
+
     Surface(
         shape = CircleShape,
-        color = if (active) {
-            activeColor.copy(alpha = 0.22f)
-        } else {
-            Color.White.copy(alpha = 0.08f)
-        },
+        color = containerColor,
         border = BorderStroke(
             width = 1.dp,
-            color = if (active) activeColor.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.14f),
+            color = borderColor,
         ),
         modifier = Modifier.size(size),
     ) {
@@ -489,7 +507,7 @@ private fun SidewaysHeaderIconButton(
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
-                tint = if (active) activeColor else Color.White.copy(alpha = 0.86f),
+                tint = iconTint,
                 modifier = Modifier.size(iconSize),
             )
         }

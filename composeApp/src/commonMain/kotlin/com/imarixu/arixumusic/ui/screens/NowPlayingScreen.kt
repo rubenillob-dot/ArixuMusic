@@ -1,6 +1,8 @@
 package com.imarixu.arixumusic.ui.screens
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -67,8 +69,12 @@ import com.imarixu.arixumusic.ui.components.player.ReferenceVinylPlayerStage
 import com.imarixu.arixumusic.ui.components.player.SidewaysPlayerLayout
 import com.imarixu.arixumusic.ui.components.player.SwipeToDismissPlayerContainer
 import com.imarixu.arixumusic.ui.components.player.VerticalEditorialPlayerBody
+import com.imarixu.arixumusic.ui.components.player.playbackRepeatActiveColor
+import com.imarixu.arixumusic.ui.components.player.playbackToggleActiveColor
 import com.imarixu.arixumusic.ui.components.player.rememberSwipeToDismissPlayerState
 import com.imarixu.arixumusic.ui.components.player.rememberVinylSpinAngle
+import com.imarixu.arixumusic.ui.components.player.repeatModeContentDescription
+import com.imarixu.arixumusic.ui.components.player.shuffleContentDescription
 import com.imarixu.arixumusic.ui.components.player.verticalDismissDragGesture
 import com.imarixu.arixumusic.ui.theme.ArixuColors
 import com.imarixu.arixumusic.ui.theme.ArixuTheme
@@ -76,6 +82,7 @@ import com.imarixu.arixumusic.ui.theme.LocalArixuFontPreset
 import com.imarixu.arixumusic.ui.theme.LocalArixuLastDarkPreset
 import com.imarixu.arixumusic.ui.theme.LocalArixuThemePreset
 import com.imarixu.arixumusic.ui.theme.LocalDataSaverMode
+import com.imarixu.arixumusic.ui.theme.contrastingInkOn
 import com.imarixu.arixumusic.ui.theme.parseAccentHex
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -727,6 +734,7 @@ fun NowPlayingScreen(
                                                             isFavorite = isFavorite,
                                                             isQueueOpen = mode == PlayerContentMode.QUEUE,
                                                             onToggleFavorite = onToggleFavorite,
+                                                            onToggleShuffle = onToggleShuffle,
                                                             onPrevious = onPrevious,
                                                             onTogglePlayPause = onTogglePlayPause,
                                                             onNext = onNext,
@@ -861,38 +869,111 @@ private fun PortraitCompactCapsuleDock(
     isFavorite: Boolean,
     isQueueOpen: Boolean,
     onToggleFavorite: () -> Unit,
+    onToggleShuffle: () -> Unit,
     onPrevious: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     onToggleQueue: () -> Unit,
     onCycleRepeatMode: () -> Unit,
 ) {
+    val shuffleActive = playbackMeta.shuffleEnabled
     val repeatActive = playbackMeta.repeatMode != RepeatMode.OFF
     val repeatIcon = if (playbackMeta.repeatMode == RepeatMode.ONE) ArixuIcons.RepeatOne else ArixuIcons.Repeat
+    val toggleActiveColor = playbackToggleActiveColor()
+    val repeatActiveColor = playbackRepeatActiveColor(playbackMeta.repeatMode)
+
+    val shuffleContainer by animateColorAsState(
+        targetValue = if (shuffleActive) toggleActiveColor else Color.White.copy(alpha = 0.08f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "DockShuffleContainer",
+    )
+    val shuffleBorder by animateColorAsState(
+        targetValue = if (shuffleActive) Color.White.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.14f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "DockShuffleBorder",
+    )
+    val shuffleTint by animateColorAsState(
+        targetValue = if (shuffleActive) contrastingInkOn(toggleActiveColor) else Color.White.copy(alpha = 0.76f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "DockShuffleTint",
+    )
+
+    val repeatContainer by animateColorAsState(
+        targetValue = if (repeatActive) repeatActiveColor else Color.White.copy(alpha = 0.08f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "DockRepeatContainer",
+    )
+    val repeatBorder by animateColorAsState(
+        targetValue = if (repeatActive) Color.White.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.14f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "DockRepeatBorder",
+    )
+    val repeatTint by animateColorAsState(
+        targetValue = if (repeatActive) contrastingInkOn(repeatActiveColor) else Color.White.copy(alpha = 0.76f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "DockRepeatTint",
+    )
+
+    val queueContainer by animateColorAsState(
+        targetValue = if (isQueueOpen) toggleActiveColor else Color.White.copy(alpha = 0.08f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "DockQueueContainer",
+    )
+    val queueBorder by animateColorAsState(
+        targetValue = if (isQueueOpen) Color.White.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.14f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "DockQueueBorder",
+    )
+    val queueTint by animateColorAsState(
+        targetValue = if (isQueueOpen) contrastingInkOn(toggleActiveColor) else Color.White.copy(alpha = 0.76f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "DockQueueTint",
+    )
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(
-            shape = CircleShape,
-            color = Color.White.copy(alpha = 0.08f),
-            border = BorderStroke(
-                1.dp,
-                if (isFavorite) ArixuColors.AccentActive.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
-            ),
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onToggleFavorite),
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                ArixuFavoriteIcon(
-                    isFavorite = isFavorite,
-                    size = 24.dp,
-                    activeAccentColor = ArixuColors.AccentActive,
-                )
+            Surface(
+                shape = CircleShape,
+                color = if (isFavorite) toggleActiveColor.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.08f),
+                border = BorderStroke(
+                    1.dp,
+                    if (isFavorite) toggleActiveColor.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                ),
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onToggleFavorite),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    ArixuFavoriteIcon(
+                        isFavorite = isFavorite,
+                        size = 21.dp,
+                        activeAccentColor = toggleActiveColor,
+                    )
+                }
+            }
+
+            Surface(
+                shape = CircleShape,
+                color = shuffleContainer,
+                border = BorderStroke(1.dp, shuffleBorder),
+                modifier = Modifier.size(34.dp),
+            ) {
+                IconButton(onClick = onToggleShuffle) {
+                    Icon(
+                        imageVector = ArixuIcons.Shuffle,
+                        contentDescription = shuffleContentDescription(shuffleActive),
+                        tint = shuffleTint,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
         }
 
@@ -905,43 +986,37 @@ private fun PortraitCompactCapsuleDock(
         )
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
                 shape = CircleShape,
-                color = if (repeatActive) ArixuColors.AccentActive.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.08f),
-                border = BorderStroke(
-                    1.dp,
-                    if (repeatActive) ArixuColors.AccentActive.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
-                ),
-                modifier = Modifier.size(36.dp),
+                color = repeatContainer,
+                border = BorderStroke(1.dp, repeatBorder),
+                modifier = Modifier.size(34.dp),
             ) {
                 IconButton(onClick = onCycleRepeatMode) {
                     Icon(
                         imageVector = repeatIcon,
-                        contentDescription = "Repetir",
-                        tint = if (repeatActive) ArixuColors.AccentActive else Color.White.copy(alpha = 0.80f),
-                        modifier = Modifier.size(17.dp),
+                        contentDescription = repeatModeContentDescription(playbackMeta.repeatMode),
+                        tint = repeatTint,
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
 
             Surface(
                 shape = CircleShape,
-                color = if (isQueueOpen) ArixuColors.AccentActive.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.08f),
-                border = BorderStroke(
-                    1.dp,
-                    if (isQueueOpen) ArixuColors.AccentActive.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
-                ),
-                modifier = Modifier.size(36.dp),
+                color = queueContainer,
+                border = BorderStroke(1.dp, queueBorder),
+                modifier = Modifier.size(34.dp),
             ) {
                 IconButton(onClick = onToggleQueue) {
                     Icon(
                         imageVector = ArixuIcons.QueueMusic,
                         contentDescription = "Cola de reproducción",
-                        tint = if (isQueueOpen) ArixuColors.AccentActive else Color.White.copy(alpha = 0.80f),
-                        modifier = Modifier.size(17.dp),
+                        tint = queueTint,
+                        modifier = Modifier.size(16.dp),
                     )
                 }
             }
