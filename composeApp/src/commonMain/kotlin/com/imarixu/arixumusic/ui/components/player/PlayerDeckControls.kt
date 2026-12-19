@@ -54,10 +54,12 @@ import com.imarixu.arixumusic.ui.theme.ArixuColors
 import kotlinx.coroutines.flow.StateFlow
 
 private val CapsuleShape = RoundedCornerShape(999.dp)
+private val PlaybackDeckShape = RoundedCornerShape(22.dp)
+private val PlaySquircleShape = RoundedCornerShape(15.dp)
 
 /**
- * Cápsula semitransparente de controles principales (`Anterior · Play/Pausa · Siguiente`),
- * inspirada en las referencias visuales con botón central destacado de alto contraste.
+ * Cápsula semitransparente oscura de controles principales (`Anterior · Play/Pausa · Siguiente`),
+ * con botón central cuadrado redondeado (*squircle*) en el color de acento activo — fiel a la referencia visual.
  */
 @Composable
 fun PlaybackCapsuleControls(
@@ -69,21 +71,23 @@ fun PlaybackCapsuleControls(
     modifier: Modifier = Modifier,
 ) {
     val accent = ArixuColors.AccentActive
-    val capsuleHeight = if (compact) 52.dp else 64.dp
-    val playSize = if (compact) 42.dp else 52.dp
-    val skipButtonSize = if (compact) 38.dp else 44.dp
+    val onAccent = ArixuColors.OnAccentActive
+    val capsuleHeight = if (compact) 54.dp else 64.dp
+    val playWidth = if (compact) 46.dp else 56.dp
+    val playHeight = if (compact) 42.dp else 50.dp
+    val skipButtonSize = if (compact) 40.dp else 46.dp
     val skipIconSize = if (compact) 23.dp else 26.dp
     val playIconSize = if (compact) 24.dp else 28.dp
 
     Surface(
         modifier = modifier.height(capsuleHeight),
-        shape = CapsuleShape,
-        color = Color.White.copy(alpha = 0.11f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+        shape = PlaybackDeckShape,
+        color = Color.Black.copy(alpha = 0.28f),
+        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.12f)),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = if (compact) 8.dp else 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
@@ -98,21 +102,21 @@ fun PlaybackCapsuleControls(
                 )
             }
 
-            // Botón Play / Pause protagonista
+            // Botón Play / Pause protagonista tipo squircle en el acento del tema
             Surface(
                 modifier = Modifier
-                    .size(playSize)
-                    .clip(CircleShape)
+                    .width(playWidth)
+                    .height(playHeight)
+                    .clip(PlaySquircleShape)
                     .clickable(role = Role.Button, onClick = onTogglePlayPause),
-                shape = CircleShape,
-                color = Color.White,
+                shape = PlaySquircleShape,
+                color = accent,
                 shadowElevation = 6.dp,
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    val iconTint = Color(0xFF0C0C10)
                     if (playbackMeta.isBuffering) {
                         CircularProgressIndicator(
-                            color = accent,
+                            color = onAccent,
                             strokeWidth = 2.5.dp,
                             modifier = Modifier.size(if (compact) 20.dp else 24.dp),
                         )
@@ -120,7 +124,7 @@ fun PlaybackCapsuleControls(
                         Icon(
                             imageVector = if (playbackMeta.isPlaying) ArixuIcons.Pause else ArixuIcons.Play,
                             contentDescription = if (playbackMeta.isPlaying) "Pausar" else "Reproducir",
-                            tint = iconTint,
+                            tint = onAccent,
                             modifier = Modifier.size(playIconSize),
                         )
                     }
@@ -139,6 +143,205 @@ fun PlaybackCapsuleControls(
                 )
             }
         }
+    }
+}
+
+/**
+ * Barra vertical minimalista y flotante de volumen (`+` / barra fina blanca / `-`) sin caja pesada,
+ * fiel a la estética de la referencia y conectada en tiempo real a [volumeStateFlow].
+ */
+@Composable
+fun MinimalVerticalVolumeBar(
+    volumeStateFlow: StateFlow<Float>,
+    onSetVolume: (Float) -> Unit,
+    height: Dp = 204.dp,
+    modifier: Modifier = Modifier,
+) {
+    val volume by volumeStateFlow.collectAsState()
+    val clampedVolume = volume.coerceIn(0f, 1f)
+    var trackHeightPx by remember { mutableFloatStateOf(1f) }
+
+    Column(
+        modifier = modifier
+            .width(36.dp)
+            .height(height),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        // Icono + arriba (+10%)
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = "Subir volumen",
+                ) {
+                    onSetVolume((clampedVolume + 0.10f).coerceIn(0f, 1f))
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = ArixuIcons.Plus,
+                contentDescription = "Subir volumen",
+                tint = Color.White.copy(alpha = 0.84f),
+                modifier = Modifier.size(13.dp),
+            )
+        }
+
+        // Barra vertical delgada y luminosa con área táctil amplia (36 dp)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .onSizeChanged { trackHeightPx = it.height.toFloat().coerceAtLeast(1f) }
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        val next = (1f - (offset.y / trackHeightPx)).coerceIn(0f, 1f)
+                        onSetVolume(next)
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragStart = { start ->
+                            val next = (1f - (start.y / trackHeightPx)).coerceIn(0f, 1f)
+                            onSetVolume(next)
+                        },
+                        onVerticalDrag = { change, _ ->
+                            change.consume()
+                            val next = (1f - (change.position.y / trackHeightPx)).coerceIn(0f, 1f)
+                            onSetVolume(next)
+                        },
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(
+                modifier = Modifier
+                    .width(4.5.dp)
+                    .fillMaxHeight(),
+            ) {
+                val corner = CornerRadius(size.width / 2f, size.width / 2f)
+                drawRoundRect(
+                    color = Color.White.copy(alpha = 0.22f),
+                    topLeft = Offset.Zero,
+                    size = size,
+                    cornerRadius = corner,
+                )
+                val fillHeight = (size.height * clampedVolume).coerceIn(0f, size.height)
+                if (fillHeight > 1f) {
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.94f),
+                        topLeft = Offset(0f, size.height - fillHeight),
+                        size = Size(size.width, fillHeight),
+                        cornerRadius = corner,
+                    )
+                }
+            }
+        }
+
+        // Icono - abajo (-10%)
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = "Bajar volumen",
+                ) {
+                    onSetVolume((clampedVolume - 0.10f).coerceIn(0f, 1f))
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = if (clampedVolume <= 0.01f) ArixuIcons.VolumeOff else ArixuIcons.Minus,
+                contentDescription = "Bajar volumen",
+                tint = Color.White.copy(alpha = if (clampedVolume <= 0.01f) 0.48f else 0.78f),
+                modifier = Modifier.size(13.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Columna izquierda de iconos flotantes minimalistas sin caja (Letras, Cola, Aleatorio, Repetir),
+ * fiel al margen izquierdo de la referencia visual.
+ */
+@Composable
+fun FloatingSideActionsColumn(
+    isLyricsActive: Boolean,
+    shuffleEnabled: Boolean,
+    repeatMode: RepeatMode,
+    onToggleLyrics: () -> Unit,
+    onOpenQueue: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeatMode: () -> Unit,
+    height: Dp = 186.dp,
+    modifier: Modifier = Modifier,
+) {
+    val repeatActive = repeatMode != RepeatMode.OFF
+    val repeatIcon = if (repeatMode == RepeatMode.ONE) ArixuIcons.RepeatOne else ArixuIcons.Repeat
+
+    Column(
+        modifier = modifier
+            .width(38.dp)
+            .height(height),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        FloatingSideIconButton(
+            icon = ArixuIcons.LyricsLines,
+            contentDescription = "Letras",
+            active = isLyricsActive,
+            onClick = onToggleLyrics,
+        )
+        FloatingSideIconButton(
+            icon = ArixuIcons.QueueMusic,
+            contentDescription = "Cola de reproducción",
+            active = false,
+            onClick = onOpenQueue,
+        )
+        FloatingSideIconButton(
+            icon = ArixuIcons.Shuffle,
+            contentDescription = "Aleatorio",
+            active = shuffleEnabled,
+            onClick = onToggleShuffle,
+        )
+        FloatingSideIconButton(
+            icon = repeatIcon,
+            contentDescription = "Repetir: ${repeatMode.name}",
+            active = repeatActive,
+            onClick = onCycleRepeatMode,
+        )
+    }
+}
+
+@Composable
+private fun FloatingSideIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val tint by animateColorAsState(
+        targetValue = if (active) ArixuColors.AccentActive else Color.White.copy(alpha = 0.78f),
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "FloatingSideIconTint",
+    )
+
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

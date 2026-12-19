@@ -109,5 +109,36 @@ class VinylRotationMathTest {
     fun coverToDiscRatioPrioritizesCoverArtworkOverVinylRim() {
         assertTrue(VinylRotationMath.COVER_TO_DISC_RATIO in 0.75f..0.85f)
         assertEquals(0.80f, VinylRotationMath.COVER_TO_DISC_RATIO, absoluteTolerance = 0.001f)
+        assertEquals(0.85f, CurvedProgressMath.COVER_TO_VINYL_RADIUS_RATIO, absoluteTolerance = 0.001f)
+    }
+
+    @Test
+    fun concentricVinylGeometrySweepsDiagonallyFromLowerLeftToMidRightWithoutClipping() {
+        val geom = CurvedProgressMath.resolveConcentricVinylGeometry(
+            widthPx = 390f,
+            heightPx = 844f,
+            arcOffsetPx = 24f,
+            minLowerZoneHeightPx = 306f,
+        )
+
+        assertTrue(geom.center.x < 0f, "El centro del vinilo debe quedar en el cuadrante superior izquierdo")
+        assertTrue(geom.vinylRadiusPx > 390f, "El vinilo gigante debe abarcar el ancho con sangrado editorial")
+        assertEquals(geom.vinylRadiusPx * 0.85f, geom.coverRadiusPx, absoluteTolerance = 0.01f)
+
+        val pStart = geom.pointOnProgressArc(0f)
+        val pMid = geom.pointOnProgressArc(0.5f)
+        val pEnd = geom.pointOnProgressArc(1f)
+
+        // Avanza diagonalmente de abajo-izquierda hacia centro-derecha (x crece, y sube)
+        assertTrue(pStart.x < pMid.x && pMid.x < pEnd.x)
+        assertTrue(pStart.y > pMid.y && pMid.y > pEnd.y)
+        assertTrue(pStart.x in 40f..90f && pEnd.x in 300f..360f)
+        assertTrue(pStart.y in 450f..600f && pEnd.y in 300f..480f)
+
+        // El seek angular sobre el propio punto del arco devuelve la misma fracción exacta
+        assertEquals(0f, geom.fractionFromTouch(pStart), absoluteTolerance = 0.01f)
+        assertEquals(0.5f, geom.fractionFromTouch(pMid), absoluteTolerance = 0.01f)
+        assertEquals(1f, geom.fractionFromTouch(pEnd), absoluteTolerance = 0.01f)
+        assertEquals(0f, geom.distanceToProgressArc(pMid), absoluteTolerance = 0.1f)
     }
 }

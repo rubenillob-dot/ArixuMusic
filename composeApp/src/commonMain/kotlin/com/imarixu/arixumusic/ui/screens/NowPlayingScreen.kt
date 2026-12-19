@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -61,6 +63,7 @@ import com.imarixu.arixumusic.ui.components.player.PlayerProgressBar
 import com.imarixu.arixumusic.ui.components.player.PlayerQueueView
 import com.imarixu.arixumusic.ui.components.player.PlayerVisualModeSwitcher
 import com.imarixu.arixumusic.ui.components.player.PlayerVisualTab
+import com.imarixu.arixumusic.ui.components.player.ReferenceVinylPlayerStage
 import com.imarixu.arixumusic.ui.components.player.SidewaysPlayerLayout
 import com.imarixu.arixumusic.ui.components.player.SwipeToDismissPlayerContainer
 import com.imarixu.arixumusic.ui.components.player.VerticalEditorialPlayerBody
@@ -272,11 +275,19 @@ fun NowPlayingScreen(
                         )
                     }
 
-                    // 2. Contenido principal protegido por safe areas / display cutouts
+                    // 2. Contenido principal: en Vinilo vertical el disco sangra full-bleed detrás de la barra de estado
+                    // mientras todos los controles interactivos respetan WindowInsets.safeDrawing
+                    val isFullBleedPortraitVinyl = !layoutSpec.isSideways && contentMode == PlayerContentMode.VINYL
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .windowInsetsPadding(WindowInsets.safeDrawing),
+                            .then(
+                                if (isFullBleedPortraitVinyl) {
+                                    Modifier
+                                } else {
+                                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing)
+                                },
+                            ),
                         contentAlignment = Alignment.TopCenter,
                     ) {
                         Crossfade(
@@ -484,7 +495,7 @@ fun NowPlayingScreen(
                                     }
 
                                     Box(modifier = Modifier.fillMaxSize()) {
-                                        // Contenido vertical: el vinilo sangra hasta el borde superior bajo la cabecera flotante
+                                        // Contenido vertical: en Vinilo usa ReferenceVinylPlayerStage full-bleed
                                         Crossfade(
                                             targetState = contentMode,
                                             animationSpec = tween(durationMillis = 220),
@@ -492,9 +503,42 @@ fun NowPlayingScreen(
                                             modifier = Modifier.fillMaxSize(),
                                         ) { mode ->
                                             when (mode) {
-                                                PlayerContentMode.VINYL,
-                                                PlayerContentMode.PANORAMIC,
-                                                -> {
+                                                PlayerContentMode.VINYL -> {
+                                                    ReferenceVinylPlayerStage(
+                                                        track = track,
+                                                        playbackMeta = playbackMeta,
+                                                        progressStateFlow = progressStateFlow,
+                                                        volumeStateFlow = volumeStateFlow,
+                                                        accentColor = accentColor,
+                                                        isFavorite = isFavorite,
+                                                        rotationDegreesState = vinylRotationDegrees,
+                                                        showLoreNote = showLoreNote,
+                                                        hasSingableLyrics = hasSingableLyrics,
+                                                        isShortHeight = isShortPortrait,
+                                                        onToggleFavorite = onToggleFavorite,
+                                                        onPrevious = onPrevious,
+                                                        onTogglePlayPause = onTogglePlayPause,
+                                                        onNext = onNext,
+                                                        onSeekTo = onSeekTo,
+                                                        onSetVolume = onSetVolume,
+                                                        onOpenLyrics = { selectVisualTab(PlayerVisualTab.LYRICS) },
+                                                        onOpenQueue = openQueue,
+                                                        onToggleShuffle = onToggleShuffle,
+                                                        onCycleRepeatMode = onCycleRepeatMode,
+                                                        onOpenPromoAd = if (!hasSingableLyrics) openPromoAd else null,
+                                                        errorBanner = playbackMeta.errorMessage?.let { errorMsg ->
+                                                            {
+                                                                PlayerErrorBanner(
+                                                                    message = errorMsg,
+                                                                    onDismiss = onDismissError,
+                                                                )
+                                                            }
+                                                        },
+                                                        modifier = Modifier.fillMaxSize(),
+                                                    )
+                                                }
+
+                                                PlayerContentMode.PANORAMIC -> {
                                                     Column(
                                                         modifier = Modifier
                                                             .fillMaxSize()
@@ -504,7 +548,7 @@ fun NowPlayingScreen(
                                                             ),
                                                     ) {
                                                         VerticalEditorialPlayerBody(
-                                                            isVinylMode = mode == PlayerContentMode.VINYL,
+                                                            isVinylMode = false,
                                                             track = track,
                                                             era = era,
                                                             playbackMeta = playbackMeta,
@@ -706,6 +750,17 @@ fun NowPlayingScreen(
                                             modifier = Modifier
                                                 .align(Alignment.TopCenter)
                                                 .fillMaxWidth()
+                                                .then(
+                                                    if (isFullBleedPortraitVinyl) {
+                                                        Modifier.windowInsetsPadding(
+                                                            WindowInsets.safeDrawing.only(
+                                                                WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                                                            ),
+                                                        )
+                                                    } else {
+                                                        Modifier
+                                                    },
+                                                )
                                                 .verticalDismissDragGesture(state = dismissState, enabled = true)
                                                 .padding(horizontal = 16.dp, vertical = 6.dp),
                                         )

@@ -17,14 +17,20 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,6 +57,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -235,8 +242,8 @@ fun PlayerVisualModeSwitcher(
 }
 
 /**
- * Disco de vinilo editorial con proporción invertida (80% portada protagonista, 20% aro negro fino
- * con surcos sutiles), eje metálico discreto y brillo anisotrópico fijo en espacio de pantalla.
+ * Disco de vinilo editorial con proporción protagonista de portada (`coverRatio`, 80%–85%)
+ * rodeada de un aro negro mate con micro-surcos concéntricos, eje central opcional y brillo fijo.
  */
 @Composable
 fun VinylDiscPlatter(
@@ -247,21 +254,24 @@ fun VinylDiscPlatter(
     isBuffering: Boolean,
     rotationDegreesState: State<Float>,
     discSize: Dp,
+    coverRatio: Float = VinylRotationMath.COVER_TO_DISC_RATIO,
+    showSpindle: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val activeAccent = ArixuColors.AccentActive
     val shouldSpin = VinylRotationMath.shouldSpin(isPlaying = isPlaying, isBuffering = isBuffering)
-    val labelSize = discSize * VinylRotationMath.COVER_TO_DISC_RATIO
+    val safeCoverRatio = coverRatio.coerceIn(0.45f, 0.90f)
+    val labelSize = discSize * safeCoverRatio
     val spindleOuterSize = (discSize * 0.068f).coerceIn(12.dp, 20.dp)
     val spindleInnerSize = (spindleOuterSize * 0.44f).coerceAtLeast(5.dp)
 
     Box(
         modifier = modifier
-            .size(discSize)
-            .shadow(elevation = 20.dp, shape = CircleShape, clip = false),
+            .requiredSize(discSize)
+            .shadow(elevation = 24.dp, shape = CircleShape, clip = false),
         contentAlignment = Alignment.Center,
     ) {
-        // Capa giratoria (aro fino con micro-surcos + gran portada circular) animada solo en graphicsLayer
+        // Capa giratoria (aro negro con surcos + gran portada circular) animada solo en graphicsLayer
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -273,17 +283,17 @@ fun VinylDiscPlatter(
             VinylGroovesCanvas(
                 accentColor = accentColor,
                 themeAccent = activeAccent,
+                coverRatio = safeCoverRatio,
                 isSpinning = shouldSpin,
                 modifier = Modifier.fillMaxSize(),
             )
 
-            // Filete oscuro fino de transición + portada circular protagonista (80% del diámetro)
+            // Portada circular protagonista (80%–85% del diámetro) con filete sutil de transición
             Box(
                 modifier = Modifier
-                    .size(labelSize + 4.dp)
+                    .requiredSize(labelSize + 3.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF090A0E))
-                    .border(0.85.dp, activeAccent.copy(alpha = 0.34f), CircleShape),
+                    .background(Color(0xFF06070A)),
                 contentAlignment = Alignment.Center,
             ) {
                 CoverArtwork(
@@ -293,27 +303,26 @@ fun VinylDiscPlatter(
                     size = labelSize,
                     cornerRadius = labelSize / 2,
                     isPlayingIndicator = false,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape),
+                    modifier = Modifier.clip(CircleShape),
                 )
             }
 
-            // Orificio y eje metálico central discreto (no tapa el detalle de la portada)
-            Box(
-                modifier = Modifier
-                    .size(spindleOuterSize)
-                    .clip(CircleShape)
-                    .background(Color(0xFF1A1C24))
-                    .border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
+            if (showSpindle) {
                 Box(
                     modifier = Modifier
-                        .size(spindleInnerSize)
+                        .size(spindleOuterSize)
                         .clip(CircleShape)
-                        .background(Color(0xFF07080B)),
-                )
+                        .background(Color(0xFF1A1C24))
+                        .border(1.dp, Color.White.copy(alpha = 0.34f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(spindleInnerSize)
+                            .clip(CircleShape)
+                            .background(Color(0xFF07080B)),
+                    )
+                }
             }
         }
 
@@ -326,63 +335,285 @@ fun VinylDiscPlatter(
 }
 
 /**
- * Escenario de **vinilo editorial de gran formato anclado arriba a la izquierda** (empezando bajo
- * el selector superior y las *safe areas*):
- * - Ocupa la mayor parte del ancho de pantalla con recorte/sangrado limpio en los bordes izquierdo y superior.
- * - Se alinea al borde inferior de su zona (`Alignment.BottomStart` con 4 dp de respiro) para eliminar
- *   huecos muertos y abrazar de forma natural la curva de progreso en cualquier altura de pantalla.
+ * Vista vertical **Vinilo** fiel al diseño de referencia:
+ * - **Vinilo gigante en cuadrante superior izquierdo (sangrado full-bleed):** portada enorme (85 %)
+ *   rodeada por un aro negro mate con micro-surcos sutiles, girando solo cuando `isPlaying == true`.
+ * - **Arco de progreso diagonal concéntrico:** abraza el borde exacto del vinilo de abajo-izquierda
+ *   a centro-derecha con punto blanco nítido y tiempos alineados bajo ambos extremos.
+ * - **Zona inferior equilibrada:**
+ *   - Izquierda: 4 iconos flotantes minimalistas (`Letras`, `Cola`, `Aleatorio`, `Repetir`).
+ *   - Centro: Artista arriba, Título en negrita debajo, pastilla única `[ Favorito | Lore ]` y
+ *     cápsula oscura semitransparente con botón cuadrado redondeado (*squircle*) en color de acento.
+ *   - Derecha: barra vertical delgada de volumen (`+` / barra luminosa / `-`) sincronizada con la plataforma.
  */
 @Composable
-fun GiantBleedVinylHero(
-    title: String,
-    coverUrl: String,
+fun ReferenceVinylPlayerStage(
+    track: Track,
+    playbackMeta: PlaybackMetaState,
+    progressStateFlow: StateFlow<PlaybackProgressState>,
+    volumeStateFlow: StateFlow<Float>,
     accentColor: Color,
-    isPlaying: Boolean,
-    isBuffering: Boolean,
+    isFavorite: Boolean,
     rotationDegreesState: State<Float>,
+    showLoreNote: Boolean,
+    hasSingableLyrics: Boolean,
+    isShortHeight: Boolean,
+    onToggleFavorite: () -> Unit,
+    onPrevious: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    onSetVolume: (Float) -> Unit,
+    onOpenLyrics: () -> Unit,
+    onOpenQueue: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeatMode: () -> Unit,
+    onOpenPromoAd: (() -> Unit)?,
+    errorBanner: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val lyricistsText = remember(track.credits.lyricists) {
+        track.credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
+    }
+    var showInlineLore by remember(track.id) { mutableStateOf(false) }
+    val hasLore = showLoreNote && !track.loreNote.isNullOrBlank()
+    val density = LocalDensity.current
+
     BoxWithConstraints(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .clipToBounds(),
-        contentAlignment = Alignment.BottomStart,
     ) {
-        val discSize = minOf(maxWidth * 1.18f, maxHeight * 1.12f, 492.dp).coerceAtLeast(260.dp)
-        // Desplazado hacia el borde izquierdo (16%) y sangrado automáticamente hacia arriba si supera maxHeight
-        val leftBleed = discSize * 0.16f
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
+        val arcOffsetPx = with(density) { (if (isShortHeight) 18.dp else 24.dp).toPx() }
+        val minLowerZonePx = with(density) { (if (isShortHeight) 256.dp else 306.dp).toPx() }
 
+        val geometry = remember(widthPx, heightPx, arcOffsetPx, minLowerZonePx) {
+            CurvedProgressMath.resolveConcentricVinylGeometry(
+                widthPx = widthPx,
+                heightPx = heightPx,
+                arcOffsetPx = arcOffsetPx,
+                minLowerZoneHeightPx = minLowerZonePx,
+            )
+        }
+
+        val discDiameterDp = with(density) { (geometry.vinylRadiusPx * 2f).toDp() }
+        val discOffsetXDp = with(density) { (geometry.center.x - geometry.vinylRadiusPx).toDp() }
+        val discOffsetYDp = with(density) { (geometry.center.y - geometry.vinylRadiusPx).toDp() }
+
+        // 1. Vinilo gigante sangrado hacia el borde superior e izquierdo (sin aguja invasiva)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = 4.dp),
-            contentAlignment = Alignment.BottomStart,
+                .clipToBounds(),
+            contentAlignment = Alignment.TopStart,
         ) {
-            // Halo cromático suave detrás del disco grande superior izquierdo
-            Box(
+            VinylDiscPlatter(
+                title = track.title,
+                coverUrl = track.coverUrl,
+                accentColor = accentColor,
+                isPlaying = playbackMeta.isPlaying,
+                isBuffering = playbackMeta.isBuffering,
+                rotationDegreesState = rotationDegreesState,
+                discSize = discDiameterDp,
+                coverRatio = CurvedProgressMath.COVER_TO_VINYL_RADIUS_RATIO,
+                showSpindle = false,
+                modifier = Modifier.offset(x = discOffsetXDp, y = discOffsetYDp),
+            )
+        }
+
+        // 2. Línea curva de progreso concéntrica con el borde del vinilo + tiempos alineados
+        ConcentricVinylProgressOverlay(
+            trackId = track.id,
+            fallbackDurationSec = track.durationSec,
+            geometry = geometry,
+            progressStateFlow = progressStateFlow,
+            activeColor = ArixuColors.AccentActive,
+            onSeekTo = onSeekTo,
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        // 3. Zona inferior interactiva protegida por safe areas inferiores y laterales
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                ),
+        ) {
+            // Izquierda: 4 iconos flotantes minimalistas sin caja
+            FloatingSideActionsColumn(
+                isLyricsActive = false,
+                shuffleEnabled = playbackMeta.shuffleEnabled,
+                repeatMode = playbackMeta.repeatMode,
+                onToggleLyrics = onOpenLyrics,
+                onOpenQueue = onOpenQueue,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeatMode = onCycleRepeatMode,
+                height = if (isShortHeight) 160.dp else 188.dp,
                 modifier = Modifier
-                    .size(discSize * 0.96f)
-                    .offset(x = -leftBleed)
-                    .background(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                accentColor.copy(alpha = if (isPlaying) 0.25f else 0.14f),
-                                Color.Transparent,
-                            ),
-                        ),
-                    ),
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = if (isShortHeight) 14.dp else 22.dp),
             )
 
-            VinylDiscPlatter(
-                title = title,
-                coverUrl = coverUrl,
-                accentColor = accentColor,
-                isPlaying = isPlaying,
-                isBuffering = isBuffering,
-                rotationDegreesState = rotationDegreesState,
-                discSize = discSize,
-                modifier = Modifier.offset(x = -leftBleed),
+            // Derecha: barra vertical delgada y alta de volumen (+ / barra blanca / -)
+            MinimalVerticalVolumeBar(
+                volumeStateFlow = volumeStateFlow,
+                onSetVolume = onSetVolume,
+                height = if (isShortHeight) 172.dp else 212.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = if (isShortHeight) 12.dp else 18.dp),
             )
+
+            // Centro: Artista -> Título -> Pastilla [Favorito | Lore] -> Cápsula con Play squircle
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(
+                        start = 60.dp,
+                        end = 60.dp,
+                        bottom = if (isShortHeight) 14.dp else 22.dp,
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (isShortHeight) 10.dp else 14.dp),
+            ) {
+                AnimatedVisibility(
+                    visible = showInlineLore && hasLore,
+                    enter = fadeIn(tween(160)),
+                    exit = fadeOut(tween(140)),
+                ) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { showInlineLore = false },
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.Black.copy(alpha = 0.48f),
+                        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.16f)),
+                    ) {
+                        Text(
+                            text = "«${track.loreNote.orEmpty()}»",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.90f),
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+
+                // Artista arriba, Título en negrita debajo (jerarquía de la referencia)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = lyricistsText,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = if (isShortHeight) 11.5.sp else 12.5.sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        color = Color.White.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = track.title,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = if (isShortHeight) 18.5.sp else 21.sp,
+                            lineHeight = if (isShortHeight) 23.sp else 26.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        ),
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+
+                // Pastilla única translúcida con divisor central: [ Favorito | Lore / Comunidad ]
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color.Black.copy(alpha = 0.28f),
+                    border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.12f)),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 36.dp)
+                                .width(52.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = if (isFavorite) "Quitar de favoritos" else "Añadir a favoritos",
+                                    onClick = onToggleFavorite,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            ArixuFavoriteIcon(
+                                isFavorite = isFavorite,
+                                size = 22.dp,
+                                activeAccentColor = ArixuColors.AccentActive,
+                            )
+                        }
+
+                        if (hasLore || (!hasSingableLyrics && onOpenPromoAd != null)) {
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(16.dp)
+                                    .background(Color.White.copy(alpha = 0.16f)),
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = 36.dp)
+                                    .width(52.dp)
+                                    .clip(RoundedCornerShape(999.dp))
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = if (hasLore) "Ver lore del temazo" else "Ver anuncios comunidad",
+                                    ) {
+                                        if (hasLore) {
+                                            showInlineLore = !showInlineLore
+                                        } else {
+                                            onOpenPromoAd?.invoke()
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = ArixuIcons.Sparkles,
+                                    contentDescription = if (hasLore) "Lore" else "Comunidad",
+                                    tint = if (showInlineLore) ArixuColors.AccentActive else accentColor,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (errorBanner != null) {
+                    errorBanner()
+                }
+
+                // Cápsula oscura de reproducción con botón squircle protagonista
+                PlaybackCapsuleControls(
+                    playbackMeta = playbackMeta,
+                    onPrevious = onPrevious,
+                    onTogglePlayPause = onTogglePlayPause,
+                    onNext = onNext,
+                    compact = isShortHeight,
+                )
+            }
         }
     }
 }
@@ -391,6 +622,7 @@ fun GiantBleedVinylHero(
 private fun VinylGroovesCanvas(
     accentColor: Color,
     themeAccent: Color,
+    coverRatio: Float,
     isSpinning: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -398,15 +630,15 @@ private fun VinylGroovesCanvas(
         val center = Offset(size.width / 2f, size.height / 2f)
         val radius = size.minDimension / 2f
 
-        // Aro exterior negro mate de vinilo fino rodeando la portada del 80%
+        // Aro exterior negro profundo mate con ligerísima variación tonal
         drawCircle(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0.0f to Color(0xFF0E0F14),
-                    0.80f to Color(0xFF0A0B0F),
-                    0.91f to Color(0xFF14151D),
-                    0.97f to Color(0xFF0D0E14),
-                    1.0f to Color(0xFF07080B),
+                    0.0f to Color(0xFF0A0B0E),
+                    coverRatio to Color(0xFF06070A),
+                    (coverRatio + (1f - coverRatio) * 0.45f) to Color(0xFF0E1015),
+                    0.985f to Color(0xFF08090D),
+                    1.0f to Color(0xFF040507),
                 ),
                 center = center,
                 radius = radius,
@@ -415,38 +647,38 @@ private fun VinylGroovesCanvas(
             center = center,
         )
 
-        // Micro-surcos delicados concentrados exclusivamente en el aro exterior (82%..97.5% del radio)
-        val grooveCount = 10
-        val minFrac = 0.82f
-        val maxFrac = 0.975f
+        // Micro-surcos concéntricos discretos exclusivamente dentro del aro negro exterior
+        val grooveCount = 12
+        val minFrac = (coverRatio + 0.015f).coerceAtMost(0.95f)
+        val maxFrac = 0.98f
         for (i in 0 until grooveCount) {
             val t = i.toFloat() / (grooveCount - 1).toFloat()
             val grooveRadius = radius * (minFrac + (maxFrac - minFrac) * t)
-            val isTrackSeparator = i == 4
+            val isTrackSeparator = i == 5
             val strokeColor = when {
-                isTrackSeparator -> Color.Black.copy(alpha = 0.45f)
-                i % 2 == 0 -> Color.White.copy(alpha = 0.075f)
-                else -> Color.White.copy(alpha = 0.036f)
+                isTrackSeparator -> Color.Black.copy(alpha = 0.52f)
+                i % 2 == 0 -> Color.White.copy(alpha = 0.055f)
+                else -> Color.White.copy(alpha = 0.025f)
             }
             drawCircle(
                 color = strokeColor,
                 radius = grooveRadius,
                 center = center,
-                style = Stroke(width = if (isTrackSeparator) 1.1.dp.toPx() else 0.55.dp.toPx()),
+                style = Stroke(width = if (isTrackSeparator) 1.2.dp.toPx() else 0.55.dp.toPx()),
             )
         }
 
-        // Discreto punto índice en el aro exterior para apreciar el giro con sutileza
+        // Discreto punto índice en el aro para percibir suavemente la rotación
+        val markerFrac = minFrac + (maxFrac - minFrac) * 0.55f
         drawCircle(
-            color = accentColor.copy(alpha = if (isSpinning) 0.28f else 0.16f),
-            radius = 1.5.dp.toPx(),
-            center = Offset(center.x + radius * 0.905f, center.y),
+            color = accentColor.copy(alpha = if (isSpinning) 0.24f else 0.12f),
+            radius = 1.6.dp.toPx(),
+            center = Offset(center.x + radius * markerFrac, center.y),
         )
 
-        // Filete sutil bordeando la etiqueta circular
         drawCircle(
-            color = themeAccent.copy(alpha = 0.18f),
-            radius = radius * 0.812f,
+            color = themeAccent.copy(alpha = 0.12f),
+            radius = radius * (coverRatio + 0.008f),
             center = center,
             style = Stroke(width = 0.75.dp.toPx()),
         )
@@ -547,7 +779,7 @@ fun VerticalEditorialPlayerBody(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // 1. Escenario visual protagonista (Vinilo sangrado + progreso curvo, o Portada enmarcada + barra fina)
+        // 1. Escenario visual de portada enmarcada + barra de progreso fina integrada
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -555,84 +787,57 @@ fun VerticalEditorialPlayerBody(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Bottom,
         ) {
-            if (isVinylMode) {
-                GiantBleedVinylHero(
-                    title = track.title,
-                    coverUrl = track.coverUrl,
-                    accentColor = accentColor,
-                    isPlaying = playbackMeta.isPlaying,
-                    isBuffering = playbackMeta.isBuffering,
-                    rotationDegreesState = rotationDegreesState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                )
-
-                Spacer(modifier = Modifier.height(2.dp))
-
-                CurvedVinylProgressBar(
-                    trackId = track.id,
-                    fallbackDurationSec = track.durationSec,
-                    progressStateFlow = progressStateFlow,
-                    activeColor = ArixuColors.AccentActive,
-                    onSeekTo = onSeekTo,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                )
-            } else {
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    val coverSize = minOf(maxWidth * 0.84f, maxHeight * 0.88f, 320.dp).coerceAtLeast(164.dp)
-                    val coverRadius = 22.dp
-                    Box(contentAlignment = Alignment.Center) {
-                        Box(
-                            modifier = Modifier
-                                .size(coverSize + 48.dp)
-                                .background(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(
-                                            accentColor.copy(alpha = 0.28f),
-                                            Color.Transparent,
-                                        ),
+            BoxWithConstraints(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val coverSize = minOf(maxWidth * 0.84f, maxHeight * 0.88f, 320.dp).coerceAtLeast(164.dp)
+                val coverRadius = 22.dp
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .size(coverSize + 48.dp)
+                            .background(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        accentColor.copy(alpha = 0.28f),
+                                        Color.Transparent,
                                     ),
                                 ),
-                        )
-                        CoverArtwork(
-                            title = track.title,
-                            coverUrl = track.coverUrl,
-                            accentColor = accentColor,
-                            size = coverSize,
-                            cornerRadius = coverRadius,
-                            isPlayingIndicator = playbackMeta.isPlaying,
-                            modifier = Modifier
-                                .shadow(elevation = 20.dp, shape = RoundedCornerShape(coverRadius))
-                                .border(
-                                    width = 1.dp,
-                                    color = Color.White.copy(alpha = 0.22f),
-                                    shape = RoundedCornerShape(coverRadius),
-                                ),
-                        )
-                    }
+                            ),
+                    )
+                    CoverArtwork(
+                        title = track.title,
+                        coverUrl = track.coverUrl,
+                        accentColor = accentColor,
+                        size = coverSize,
+                        cornerRadius = coverRadius,
+                        isPlayingIndicator = playbackMeta.isPlaying,
+                        modifier = Modifier
+                            .shadow(elevation = 20.dp, shape = RoundedCornerShape(coverRadius))
+                            .border(
+                                width = 1.dp,
+                                color = Color.White.copy(alpha = 0.22f),
+                                shape = RoundedCornerShape(coverRadius),
+                            ),
+                    )
                 }
-
-                PlayerProgressBar(
-                    trackId = track.id,
-                    fallbackDurationSec = track.durationSec,
-                    progressStateFlow = progressStateFlow,
-                    activeColor = ArixuColors.AccentActive,
-                    onSeekTo = onSeekTo,
-                    compact = isShortHeight,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 4.dp),
-                )
             }
+
+            PlayerProgressBar(
+                trackId = track.id,
+                fallbackDurationSec = track.durationSec,
+                progressStateFlow = progressStateFlow,
+                activeColor = ArixuColors.AccentActive,
+                onSeekTo = onSeekTo,
+                compact = isShortHeight,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 4.dp),
+            )
         }
 
         Spacer(modifier = Modifier.height(if (isShortHeight) 8.dp else 12.dp))
@@ -829,8 +1034,8 @@ fun VerticalEditorialPlayerBody(
 
         Spacer(modifier = Modifier.height(if (isShortHeight) 8.dp else 14.dp))
 
-        // 3. Zona inferior de 3 bloques equilibrados:
-        //    [Columna acciones (IZQUIERDA)]  —  [Cápsula Anterior·Play·Siguiente (CENTRO)]  —  [Volumen vertical alto (DERECHA)]
+        // 3. Zona inferior de 3 bloques coherente con el estilo minimalista flotante:
+        //    [Iconos flotantes (IZQUIERDA)]  —  [Cápsula squircle (CENTRO)]  —  [Barra vertical de volumen (DERECHA)]
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -838,7 +1043,7 @@ fun VerticalEditorialPlayerBody(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SecondaryActionsRail(
+            FloatingSideActionsColumn(
                 isLyricsActive = false,
                 shuffleEnabled = playbackMeta.shuffleEnabled,
                 repeatMode = playbackMeta.repeatMode,
@@ -857,7 +1062,7 @@ fun VerticalEditorialPlayerBody(
                 compact = isShortHeight,
             )
 
-            VerticalVolumeSlider(
+            MinimalVerticalVolumeBar(
                 volumeStateFlow = volumeStateFlow,
                 onSetVolume = onSetVolume,
                 height = volumeSliderHeight,
