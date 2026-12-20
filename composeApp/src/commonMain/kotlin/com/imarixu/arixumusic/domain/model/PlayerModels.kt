@@ -69,6 +69,10 @@ data class PlaybackMetaState(
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val shuffleEnabled: Boolean = false,
     val errorMessage: String? = null,
+    val canSkipPrevious: Boolean = currentTrack != null,
+    val canSkipNext: Boolean = queue.size > 1 && (repeatMode == RepeatMode.ALL || currentIndex in 0 until queue.lastIndex),
+    val effectiveQueueIndex: Int = currentIndex,
+    val effectiveQueueSize: Int = queue.size,
 ) {
     val hasActiveTrack: Boolean
         get() = currentTrack != null
@@ -99,16 +103,51 @@ data class PlaybackProgressState(
         }
 }
 
-fun PlayerState.toMetaState(): PlaybackMetaState = PlaybackMetaState(
-    currentTrack = currentTrack,
-    queue = queue,
-    currentIndex = currentIndex,
-    isPlaying = isPlaying,
-    isBuffering = isBuffering,
-    repeatMode = repeatMode,
-    shuffleEnabled = shuffleState.isEnabled,
-    errorMessage = errorMessage,
-)
+fun PlayerState.toMetaState(): PlaybackMetaState {
+    val orderedIds = resolveEffectiveTrackOrder()
+    val activeId = currentTrack?.id
+    val orderPos = if (activeId != null) orderedIds.indexOf(activeId) else -1
+    val effectiveSize = orderedIds.size
+    val canPrev = currentTrack != null && (effectiveSize > 0 || queue.isNotEmpty())
+    val canNext = when {
+        currentTrack == null || effectiveSize <= 1 -> false
+        repeatMode == RepeatMode.ALL -> true
+        orderPos in 0 until (effectiveSize - 1) -> true
+        else -> false
+    }
+    return PlaybackMetaState(
+        currentTrack = currentTrack,
+        queue = queue,
+        currentIndex = currentIndex,
+        isPlaying = isPlaying,
+        isBuffering = isBuffering,
+        repeatMode = repeatMode,
+        shuffleEnabled = shuffleState.isEnabled,
+        errorMessage = errorMessage,
+        canSkipPrevious = canPrev,
+        canSkipNext = canNext,
+        effectiveQueueIndex = if (orderPos >= 0) orderPos else currentIndex,
+        effectiveQueueSize = if (effectiveSize > 0) effectiveSize else queue.size,
+    )
+}
+
+/**
+ * Orden efectivo de reproducción de IDs respetando el modo aleatorio activo.
+ */
+fun PlayerState.resolveEffectiveTrackOrder(): List<String> {
+    if (queue.isEmpty()) return emptyList()
+    val validIds = queue.mapTo(HashSet(queue.size)) { it.id }
+    return if (shuffleState.isEnabled) {
+        val shuffledValid = shuffleState.shuffledTrackIds.filter { it in validIds }
+        if (shuffledValid.size == queue.size) {
+            shuffledValid
+        } else {
+            queue.map { it.id }
+        }
+    } else {
+        queue.map { it.id }
+    }
+}
 
 fun PlayerState.toProgressState(
     updatedAtMonotonicMs: Long = 0L,

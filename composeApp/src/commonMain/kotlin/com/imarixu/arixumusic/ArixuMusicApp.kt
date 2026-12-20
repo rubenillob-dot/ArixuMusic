@@ -552,7 +552,9 @@ fun ArixuMusicApp(
                                 accentColor = activeAccentColor,
                                 isFavorite = miniTrackId != null && miniTrackId in libraryState.favoriteTrackIds,
                                 onToggleFavorite = miniTrackId?.let { id -> { onToggleFavoriteTrack(id) } },
+                                onPrevious = onPreviousTrack,
                                 onTogglePlayPause = onTogglePlayPause,
+                                onNext = onNextTrack,
                                 onOpenNowPlaying = onOpenNowPlaying,
                             )
                         }

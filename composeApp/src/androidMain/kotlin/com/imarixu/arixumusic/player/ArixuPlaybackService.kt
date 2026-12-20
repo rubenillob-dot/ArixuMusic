@@ -5,10 +5,13 @@ import android.content.Intent
 import android.os.Process
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommands
@@ -16,6 +19,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.imarixu.arixumusic.MainActivity
 import com.imarixu.arixumusic.core.security.UrlSecurityValidator
+import com.imarixu.arixumusic.domain.player.ArixuMediaSessionTransportHub
 
 /**
  * Servicio en primer plano basado en AndroidX Media3 para mantener la reproducción
@@ -62,10 +66,92 @@ class ArixuPlaybackService : MediaSessionService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        mediaSession = MediaSession.Builder(this, player)
+        val sessionPlayer = ArixuSessionForwardingPlayer(player)
+
+        mediaSession = MediaSession.Builder(this, sessionPlayer)
             .setSessionActivity(sessionActivityPendingIntent)
+            .setBitmapLoader(CacheBitmapLoader(DataSourceBitmapLoader.Builder(this).build()))
             .setCallback(ArixuSessionCallback())
             .build()
+    }
+
+    /**
+     * Envoltorio oficial de Media3 que sincroniza los comandos externos de anterior/siguiente
+     * (notificación, pantalla de bloqueo, auriculares Bluetooth, Android Auto) con [PlayerManager]
+     * a través de [ArixuMediaSessionTransportHub], respetando aleatorio, repetición y umbral de reinicio.
+     *
+     * No produce bucles porque [AndroidAudioPlayerController] navega con `seekTo(index, 0L)` y
+     * nunca invoca `seekToNext*` ni `seekToPrevious*`.
+     */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private class ArixuSessionForwardingPlayer(
+        player: Player,
+    ) : ForwardingPlayer(player) {
+
+        override fun hasNextMediaItem(): Boolean =
+            ArixuMediaSessionTransportHub.canSkipNext() ?: super.hasNextMediaItem()
+
+        override fun hasPreviousMediaItem(): Boolean =
+            ArixuMediaSessionTransportHub.canSkipPrevious() ?: super.hasPreviousMediaItem()
+
+        override fun isCommandAvailable(command: Int): Boolean = when (command) {
+            COMMAND_SEEK_TO_NEXT,
+            COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+            -> ArixuMediaSessionTransportHub.canSkipNext() ?: super.isCommandAvailable(command)
+
+            COMMAND_SEEK_TO_PREVIOUS,
+            COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+            -> ArixuMediaSessionTransportHub.canSkipPrevious() ?: super.isCommandAvailable(command)
+
+            else -> super.isCommandAvailable(command)
+        }
+
+        override fun getAvailableCommands(): Player.Commands {
+            val base = super.getAvailableCommands()
+            val canNext = ArixuMediaSessionTransportHub.canSkipNext()
+            val canPrev = ArixuMediaSessionTransportHub.canSkipPrevious()
+            if (canNext == null && canPrev == null) return base
+            val builder = base.buildUpon()
+            if (canNext == true) {
+                builder.add(COMMAND_SEEK_TO_NEXT)
+                builder.add(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+            } else if (canNext == false) {
+                builder.remove(COMMAND_SEEK_TO_NEXT)
+                builder.remove(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+            }
+            if (canPrev == true) {
+                builder.add(COMMAND_SEEK_TO_PREVIOUS)
+                builder.add(COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+            } else if (canPrev == false) {
+                builder.remove(COMMAND_SEEK_TO_PREVIOUS)
+                builder.remove(COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+            }
+            return builder.build()
+        }
+
+        override fun seekToNext() {
+            if (!ArixuMediaSessionTransportHub.dispatchNext()) {
+                super.seekToNext()
+            }
+        }
+
+        override fun seekToNextMediaItem() {
+            if (!ArixuMediaSessionTransportHub.dispatchNext()) {
+                super.seekToNextMediaItem()
+            }
+        }
+
+        override fun seekToPrevious() {
+            if (!ArixuMediaSessionTransportHub.dispatchPrevious()) {
+                super.seekToPrevious()
+            }
+        }
+
+        override fun seekToPreviousMediaItem() {
+            if (!ArixuMediaSessionTransportHub.dispatchPrevious()) {
+                super.seekToPreviousMediaItem()
+            }
+        }
     }
 
     /**

@@ -475,6 +475,24 @@ class AndroidAudioPlayerController(
 
         val mediaItems = tracks.map { it.toMediaItem() }
         val isSameTrackActive = currentMediaId == selectedTrack.id
+        val currentIdx = controller.currentMediaItemIndex
+        if (isSameTrackActive && currentIdx in 0 until controller.mediaItemCount && controller.playerError == null) {
+            // Actualización en caliente alrededor de la pista activa: cero cortes ni re-buffering al cambiar shuffle/cola
+            if (currentIdx + 1 < controller.mediaItemCount) {
+                controller.removeMediaItems(currentIdx + 1, controller.mediaItemCount)
+            }
+            if (currentIdx > 0) {
+                controller.removeMediaItems(0, currentIdx)
+            }
+            if (safeIndex > 0) {
+                controller.addMediaItems(0, mediaItems.subList(0, safeIndex))
+            }
+            if (safeIndex + 1 < mediaItems.size) {
+                controller.addMediaItems(mediaItems.subList(safeIndex + 1, mediaItems.size))
+            }
+            return
+        }
+
         val preservedPosition = if (isSameTrackActive) {
             controller.currentPosition.coerceAtLeast(0L)
         } else {
@@ -610,14 +628,21 @@ class AndroidAudioPlayerController(
         else -> "No se pudo reproducir el audio. Inténtalo de nuevo."
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun Track.toMediaItem(): MediaItem {
         val artistText = credits.lyricists.joinToString(", ").ifBlank { "Comunidad ImArixu" }
+        val albumText = credits.featuredIn?.takeIf { it.isNotBlank() } ?: style.ifBlank { "ArixuMusic" }
         val safeCover = UrlSecurityValidator.sanitizeMediaUrl(coverUrl)
         val safeAudio = UrlSecurityValidator.sanitizeMediaUrl(audioUrl).orEmpty()
         val metadataBuilder = MediaMetadata.Builder()
             .setTitle(title)
+            .setDisplayTitle(title)
             .setArtist(artistText)
-            .setAlbumTitle(credits.featuredIn ?: style)
+            .setSubtitle(artistText)
+            .setAlbumTitle(albumText)
+        if (durationSec > 0) {
+            metadataBuilder.setDurationMs(durationSec * 1_000L)
+        }
         if (safeCover != null) {
             metadataBuilder.setArtworkUri(Uri.parse(safeCover))
         }

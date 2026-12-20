@@ -23,8 +23,8 @@ import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.mood.DailyMoodManager
 import com.imarixu.arixumusic.domain.player.PlayerManager
+import com.imarixu.arixumusic.domain.player.bindPlatformMediaSession
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
-import com.imarixu.arixumusic.player.bindWebMediaSession
 import com.imarixu.arixumusic.player.createWebAudioPlayerController
 import com.imarixu.arixumusic.ui.theme.paletteForPreset
 import com.imarixu.arixumusic.ui.theme.resolveCurrentThemePreset
@@ -69,7 +69,7 @@ fun main() {
         controller = createWebAudioPlayerController(),
         scope = appScope,
     )
-    bindWebMediaSession(playerManager = playerManager, scope = appScope)
+    bindPlatformMediaSession(playerManager = playerManager, scope = appScope)
     val webRouteFlow = observeWebLocationRoute(appScope)
 
     ComposeViewport {

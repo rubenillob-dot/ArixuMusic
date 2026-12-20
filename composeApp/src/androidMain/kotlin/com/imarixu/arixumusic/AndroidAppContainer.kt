@@ -11,7 +11,9 @@ import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
 import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.mood.DailyMoodManager
+import com.imarixu.arixumusic.domain.player.PlatformMediaSessionBridge
 import com.imarixu.arixumusic.domain.player.PlayerManager
+import com.imarixu.arixumusic.domain.player.bindPlatformMediaSession
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.player.AndroidAudioPlayerController
 import io.ktor.client.HttpClient
@@ -44,6 +46,7 @@ internal object AndroidAppContainer {
         private set
     lateinit var playerManager: PlayerManager
         private set
+    private var mediaSessionBridge: PlatformMediaSessionBridge? = null
 
     fun ensureInitialized(context: Context) {
         if (initialized) return
@@ -89,6 +92,10 @@ internal object AndroidAppContainer {
             )
             playerManager = PlayerManager(
                 controller = audioController,
+                scope = appScope,
+            )
+            mediaSessionBridge = bindPlatformMediaSession(
+                playerManager = playerManager,
                 scope = appScope,
             )
             initialized = true

@@ -1185,3 +1185,131 @@ fun DailyMoodCheckInRecommendationPreview() {
         )
     }
 }
+
+@Preview(
+    name = "MiniPlayerBar — Móvil estrecho (360dp Oscuro)",
+    showBackground = true,
+    backgroundColor = 0xFF050506,
+    widthDp = 360,
+)
+@Composable
+fun MiniPlayerBarCompactDarkPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val tracks = catalogUi.latestTracks
+    val activeTrack = tracks.getOrNull(1) ?: tracks.first()
+    val accent = catalogUi.accentForEra(activeTrack.eraId)
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 42_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
+        Box(modifier = Modifier.background(ArixuColors.Background)) {
+            MiniPlayerBar(
+                playbackMeta = PlaybackMetaState(
+                    currentTrack = activeTrack,
+                    queue = tracks,
+                    currentIndex = 1,
+                    isPlaying = true,
+                    shuffleEnabled = true,
+                    repeatMode = RepeatMode.ALL,
+                    canSkipPrevious = true,
+                    canSkipNext = true,
+                    effectiveQueueIndex = 1,
+                    effectiveQueueSize = tracks.size,
+                ),
+                progressStateFlow = progressFlow,
+                accentColor = accent,
+                isFavorite = true,
+                onToggleFavorite = {},
+                onPrevious = {},
+                onTogglePlayPause = {},
+                onNext = {},
+                onOpenNowPlaying = {},
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "MiniPlayerBar — Tablet / Web ancho (720dp Oscuro)",
+    showBackground = true,
+    backgroundColor = 0xFF050506,
+    widthDp = 720,
+)
+@Composable
+fun MiniPlayerBarWideDarkPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val tracks = catalogUi.latestTracks
+    val activeTrack = tracks.first()
+    val accent = catalogUi.accentForEra(activeTrack.eraId)
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 28_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
+        Box(modifier = Modifier.background(ArixuColors.Background)) {
+            MiniPlayerBar(
+                playbackMeta = PlaybackMetaState(
+                    currentTrack = activeTrack,
+                    queue = tracks,
+                    currentIndex = 0,
+                    isPlaying = true,
+                    canSkipPrevious = true,
+                    canSkipNext = true,
+                    effectiveQueueIndex = 0,
+                    effectiveQueueSize = tracks.size,
+                ),
+                progressStateFlow = progressFlow,
+                accentColor = accent,
+                isFavorite = true,
+                onToggleFavorite = {},
+                onPrevious = {},
+                onTogglePlayPause = {},
+                onNext = {},
+                onOpenNowPlaying = {},
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "MiniPlayerBar — Móvil estrecho (360dp Claro)",
+    showBackground = true,
+    backgroundColor = 0xFFF7F7F9,
+    widthDp = 360,
+)
+@Composable
+fun MiniPlayerBarCompactLightPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    val tracks = catalogUi.latestTracks
+    val activeTrack = tracks.first()
+    val accent = catalogUi.accentForEra(activeTrack.eraId)
+    val progressFlow = remember {
+        MutableStateFlow(PlaybackProgressState(progressMs = 28_000L, durationMs = activeTrack.durationSec * 1_000L))
+    }
+
+    ArixuTheme(themeMode = ThemeModeOption.LIGHT) {
+        Box(modifier = Modifier.background(ArixuColors.Background)) {
+            MiniPlayerBar(
+                playbackMeta = PlaybackMetaState(
+                    currentTrack = activeTrack,
+                    queue = tracks,
+                    currentIndex = 0,
+                    isPlaying = false,
+                    canSkipPrevious = true,
+                    canSkipNext = true,
+                    effectiveQueueIndex = 0,
+                    effectiveQueueSize = tracks.size,
+                ),
+                progressStateFlow = progressFlow,
+                accentColor = accent,
+                isFavorite = false,
+                onToggleFavorite = {},
+                onPrevious = {},
+                onTogglePlayPause = {},
+                onNext = {},
+                onOpenNowPlaying = {},
+            )
+        }
+    }
+}
