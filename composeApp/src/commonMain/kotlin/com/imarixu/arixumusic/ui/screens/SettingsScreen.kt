@@ -104,6 +104,9 @@ fun SettingsScreen(
     onClearAllLocalData: () -> Unit,
     onResetDefaults: () -> Unit,
     onOpenInfo: () -> Unit,
+    dailyMoodStatusSummary: String? = null,
+    onOpenDailyMoodCheckIn: (() -> Unit)? = null,
+    onResetDailyMoodCheckIn: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var pendingConfirm by remember { mutableStateOf<PendingConfirmation?>(null) }
@@ -500,6 +503,42 @@ fun SettingsScreen(
                         }
                     },
                 )
+            }
+        }
+
+        // 5b. CHECK-IN DIARIO DE ESTADO DE ÁNIMO (acceso discreto para reabrir o reiniciar el día)
+        if (onOpenDailyMoodCheckIn != null || onResetDailyMoodCheckIn != null) {
+            item(key = "section-daily-mood") {
+                SettingsSectionCard(
+                    title = "Check-in diario de ánimo",
+                    icon = ArixuIcons.Sparkles,
+                ) {
+                    onOpenDailyMoodCheckIn?.let { openCheckIn ->
+                        SettingsActionRow(
+                            title = "Reabrir vista diaria de estado de ánimo",
+                            subtitle = dailyMoodStatusSummary
+                                ?: "Se muestra automáticamente una vez al día al abrir ArixuMusic sin cortar tu música.",
+                            actionLabel = strings.actionOpen,
+                            onClick = openCheckIn,
+                        )
+                    }
+
+                    if (onOpenDailyMoodCheckIn != null && onResetDailyMoodCheckIn != null) {
+                        HorizontalDivider(color = ArixuColors.BorderSubtle)
+                    }
+
+                    onResetDailyMoodCheckIn?.let { resetToday ->
+                        SettingsActionRow(
+                            title = "Reiniciar check-in de hoy",
+                            subtitle = "Limpia el estado guardado de hoy para volver a probar la aparición diaria.",
+                            actionLabel = "Reiniciar",
+                            onClick = {
+                                resetToday()
+                                feedbackBanner = "Check-in diario de hoy reiniciado."
+                            },
+                        )
+                    }
+                }
             }
         }
 

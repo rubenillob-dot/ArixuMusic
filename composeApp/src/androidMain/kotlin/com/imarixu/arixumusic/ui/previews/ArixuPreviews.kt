@@ -19,6 +19,7 @@ import com.imarixu.arixumusic.domain.library.LibraryState
 import com.imarixu.arixumusic.domain.model.PlaybackMetaState
 import com.imarixu.arixumusic.domain.model.PlaybackProgressState
 import com.imarixu.arixumusic.domain.model.RepeatMode
+import com.imarixu.arixumusic.domain.mood.MoodEmotion
 import com.imarixu.arixumusic.domain.settings.AppSettingsState
 import com.imarixu.arixumusic.domain.settings.FontPresetOption
 import com.imarixu.arixumusic.domain.settings.ThemeModeOption
@@ -29,6 +30,7 @@ import com.imarixu.arixumusic.ui.components.MiniPlayerBar
 import com.imarixu.arixumusic.ui.components.about.SocialLinksGrid
 import com.imarixu.arixumusic.ui.navigation.MainTab
 import com.imarixu.arixumusic.ui.screens.AboutImArixuScreen
+import com.imarixu.arixumusic.ui.screens.DailyMoodCheckInScreen
 import com.imarixu.arixumusic.ui.screens.DeveloperScreen
 import com.imarixu.arixumusic.ui.screens.ExploreScreen
 import com.imarixu.arixumusic.ui.screens.HomeScreen
@@ -1127,6 +1129,59 @@ fun DeveloperScreenLightPreview() {
         DeveloperScreen(
             onBack = {},
             onOpenLegalInfo = {},
+        )
+    }
+}
+
+@Preview(
+    name = "DailyMoodCheckIn — Selector de orbes",
+    showBackground = true,
+    backgroundColor = 0xFF050506,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun DailyMoodCheckInSelectorPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
+        DailyMoodCheckInScreen(
+            availableTracks = catalogUi.latestTracks,
+            erasById = catalogUi.erasById,
+            isCatalogLoading = false,
+            initialMood = MoodEmotion.RELAXED,
+            hourOverride = 10,
+            onMoodConfirmed = { _, _ -> },
+            onListenRecommendedTrack = {},
+            onEnterApp = {},
+            onNotInterested = {},
+        )
+    }
+}
+
+@Preview(
+    name = "DailyMoodCheckIn — Recomendación y frase",
+    showBackground = true,
+    backgroundColor = 0xFF050506,
+    widthDp = 390,
+    heightDp = 844,
+)
+@Composable
+fun DailyMoodCheckInRecommendationPreview() {
+    val catalogUi = remember { previewCatalogUi() }
+    ArixuTheme(themeMode = ThemeModeOption.DARK) {
+        DailyMoodCheckInScreen(
+            availableTracks = catalogUi.latestTracks,
+            erasById = catalogUi.erasById,
+            isCatalogLoading = false,
+            currentlyPlayingTrack = catalogUi.latestTracks.firstOrNull(),
+            isAudioPlaying = true,
+            initialMood = MoodEmotion.HYPE_STREAM,
+            initialShowRecommendation = true,
+            hourOverride = 18,
+            onMoodConfirmed = { _, _ -> },
+            onListenRecommendedTrack = {},
+            onEnterApp = {},
+            onNotInterested = {},
         )
     }
 }

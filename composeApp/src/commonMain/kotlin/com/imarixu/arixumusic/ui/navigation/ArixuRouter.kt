@@ -97,6 +97,12 @@ object ArixuRouter {
                 notFoundRoute(normalized)
             }
 
+            "mood", "animo", "checkin", "check-in" -> if (segments.size == 1) {
+                ArixuNavigationTarget.OpenDailyMoodCheckIn
+            } else {
+                notFoundRoute(normalized)
+            }
+
             "playlist", "lista" -> {
                 val rawId = segments.getOrNull(1)
                 val safeId = InputSanitizer.sanitizeIdentifier(rawId)

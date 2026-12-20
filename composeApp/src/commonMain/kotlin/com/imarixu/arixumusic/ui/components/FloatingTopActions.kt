@@ -118,6 +118,7 @@ fun FloatingTopActions(
     onOpenInfo: () -> Unit,
     onOpenDeveloper: () -> Unit,
     onRefreshCatalog: () -> Unit,
+    onOpenDailyMoodCheckIn: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -261,6 +262,30 @@ fun FloatingTopActions(
                             onToggleTheme()
                         },
                     )
+
+                    onOpenDailyMoodCheckIn?.let { openMood ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = "Check-in de ánimo",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = ArixuColors.TextPrimary,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = ArixuIcons.Sparkles,
+                                    contentDescription = null,
+                                    tint = ArixuColors.AccentActive,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
+                            onClick = {
+                                menuExpanded = false
+                                openMood()
+                            },
+                        )
+                    }
 
                     DropdownMenuItem(
                         text = {

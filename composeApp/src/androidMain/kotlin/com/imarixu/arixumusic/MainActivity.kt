@@ -45,8 +45,9 @@ class MainActivity : ComponentActivity() {
             val settings by AndroidAppContainer.settingsManager.state.collectAsState()
             val isDark = resolveIsDarkTheme(settings.themeMode)
             var isNowPlayingOpen by remember { mutableStateOf(false) }
-            // El reproductor inmersivo siempre usa fondo oscuro: mantener iconos claros mientras esté visible
-            val useDarkSystemBars = isDark || isNowPlayingOpen
+            var isMoodOverlayOpen by remember { mutableStateOf(false) }
+            // El reproductor inmersivo y el check-in diario usan fondo oscuro: mantener iconos claros
+            val useDarkSystemBars = isDark || isNowPlayingOpen || isMoodOverlayOpen
 
             LaunchedEffect(useDarkSystemBars) {
                 val barStyle = if (useDarkSystemBars) {
@@ -65,9 +66,11 @@ class MainActivity : ComponentActivity() {
                 catalogRepository = AndroidAppContainer.catalogRepository,
                 libraryManager = AndroidAppContainer.libraryManager,
                 settingsManager = AndroidAppContainer.settingsManager,
+                dailyMoodManager = AndroidAppContainer.dailyMoodManager,
                 httpClientProvider = AndroidAppContainer.httpClientProvider,
                 externalRouteFlow = externalRouteFlow,
                 onNowPlayingVisibleChange = { visible -> isNowPlayingOpen = visible },
+                onMoodCheckInVisibleChange = { visible -> isMoodOverlayOpen = visible },
             )
         }
     }

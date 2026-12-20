@@ -4,11 +4,13 @@ import android.content.Context
 import com.imarixu.arixumusic.data.local.AndroidKeyValueStorage
 import com.imarixu.arixumusic.data.local.LocalAppSettings
 import com.imarixu.arixumusic.data.local.LocalCatalogCache
+import com.imarixu.arixumusic.data.local.LocalDailyMoodCheckIn
 import com.imarixu.arixumusic.data.local.LocalUserPreferences
 import com.imarixu.arixumusic.data.remote.CatalogConfig
 import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
 import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
+import com.imarixu.arixumusic.domain.mood.DailyMoodManager
 import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.player.AndroidAudioPlayerController
@@ -38,6 +40,8 @@ internal object AndroidAppContainer {
         private set
     lateinit var settingsManager: AppSettingsManager
         private set
+    lateinit var dailyMoodManager: DailyMoodManager
+        private set
     lateinit var playerManager: PlayerManager
         private set
 
@@ -52,6 +56,7 @@ internal object AndroidAppContainer {
             val catalogCache = LocalCatalogCache(storage)
             val userPreferences = LocalUserPreferences(storage)
             val appSettings = LocalAppSettings(storage)
+            val dailyMoodStorage = LocalDailyMoodCheckIn(storage)
             val remoteDataSource = RemoteCatalogDataSource(
                 catalogUrl = CatalogConfig.DEFAULT_CATALOG_URL,
                 httpClientProvider = httpClientProvider,
@@ -64,6 +69,11 @@ internal object AndroidAppContainer {
             )
             settingsManager = AppSettingsManager(
                 localSettings = appSettings,
+                persistenceScope = appScope,
+                autoHydrateSync = false,
+            )
+            dailyMoodManager = DailyMoodManager(
+                localStorage = dailyMoodStorage,
                 persistenceScope = appScope,
                 autoHydrateSync = false,
             )

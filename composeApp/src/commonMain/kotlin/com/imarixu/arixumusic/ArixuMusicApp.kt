@@ -48,6 +48,8 @@ import com.imarixu.arixumusic.domain.i18n.LocalAppStrings
 import com.imarixu.arixumusic.domain.library.LibraryManager
 import com.imarixu.arixumusic.domain.model.Playlist
 import com.imarixu.arixumusic.domain.model.Track
+import com.imarixu.arixumusic.domain.mood.DailyMoodManager
+import com.imarixu.arixumusic.domain.mood.DailyMoodStatus
 import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.domain.repository.CatalogLoadState
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
@@ -71,6 +73,7 @@ import com.imarixu.arixumusic.ui.screens.InfoScreen
 import com.imarixu.arixumusic.ui.screens.LibraryFilterTab
 import com.imarixu.arixumusic.ui.screens.LibraryScreen
 import com.imarixu.arixumusic.ui.screens.LoadErrorScreen
+import com.imarixu.arixumusic.ui.screens.MoodCheckInOverlay
 import com.imarixu.arixumusic.ui.screens.NotFound404Screen
 import com.imarixu.arixumusic.ui.screens.NowPlayingScreen
 import com.imarixu.arixumusic.ui.screens.PlaylistDetailScreen
@@ -102,10 +105,12 @@ fun ArixuMusicApp(
     catalogRepository: RemoteCatalogRepository,
     libraryManager: LibraryManager,
     settingsManager: AppSettingsManager = remember { AppSettingsManager() },
+    dailyMoodManager: DailyMoodManager = remember { DailyMoodManager() },
     httpClientProvider: () -> HttpClient = RemoteCatalogDataSource::createDefaultHttpClient,
     initialRoute: String? = null,
     externalRouteFlow: StateFlow<String?>? = null,
     onNowPlayingVisibleChange: (Boolean) -> Unit = {},
+    onMoodCheckInVisibleChange: (Boolean) -> Unit = {},
 ) {
     setSingletonImageLoaderFactory { context ->
         createArixuImageLoader(
@@ -117,6 +122,7 @@ fun ArixuMusicApp(
     val playbackMeta by playerManager.metaState.collectAsState()
     val libraryState by libraryManager.state.collectAsState()
     val settingsState by settingsManager.state.collectAsState()
+    val dailyMoodState by dailyMoodManager.state.collectAsState()
     val catalogLoadState by catalogRepository.state.collectAsState()
     val externalRoute = externalRouteFlow?.collectAsState()?.value
     val coroutineScope = rememberCoroutineScope()
@@ -143,9 +149,10 @@ fun ArixuMusicApp(
     val libraryListState = rememberLazyListState()
 
     // Hidratar primero LibraryManager antes de aplicar políticas de privacidad de Settings
-    LaunchedEffect(libraryManager, settingsManager) {
+    LaunchedEffect(libraryManager, settingsManager, dailyMoodManager) {
         libraryManager.hydrate()
         settingsManager.hydrate()
+        dailyMoodManager.hydrate()
         areManagersHydrated = true
     }
 
@@ -187,8 +194,12 @@ fun ArixuMusicApp(
     }
 
     val isNowPlayingVisible = isNowPlayingOpen && playbackMeta.hasActiveTrack
+    val isMoodCheckInVisible = dailyMoodState.isVisible && !isNowPlayingVisible
     LaunchedEffect(isNowPlayingVisible) {
         onNowPlayingVisibleChange(isNowPlayingVisible)
+    }
+    LaunchedEffect(isMoodCheckInVisible) {
+        onMoodCheckInVisibleChange(isMoodCheckInVisible)
     }
 
     val loadedCatalog = (catalogLoadState as? CatalogLoadState.Success)?.catalog
@@ -212,7 +223,7 @@ fun ArixuMusicApp(
             }
         }
     }
-    val onNavigateToRoute = remember<(String?) -> Unit>(pushOverlay) {
+    val onNavigateToRoute = remember<(String?) -> Unit>(pushOverlay, dailyMoodManager) {
         { rawRoute ->
             when (val target = ArixuRouter.resolveRoute(rawRoute)) {
                 null -> Unit
@@ -225,6 +236,9 @@ fun ArixuMusicApp(
                 }
                 is ArixuNavigationTarget.PlayTrack -> {
                     pendingTrackRouteId = target.trackId
+                }
+                ArixuNavigationTarget.OpenDailyMoodCheckIn -> {
+                    dailyMoodManager.openManually()
                 }
             }
         }
@@ -380,10 +394,34 @@ fun ArixuMusicApp(
             }
         }
     }
-    val onClearAllLocalData = remember<() -> Unit>(libraryManager, catalogRepository, coroutineScope) {
+    val onClearAllLocalData = remember<() -> Unit>(libraryManager, catalogRepository, dailyMoodManager, coroutineScope) {
         {
             libraryManager.clearAllLocalData()
+            dailyMoodManager.resetTodayState(reopenImmediately = false)
             coroutineScope.launch { catalogRepository.clearLocalCache() }
+        }
+    }
+    val onOpenDailyMoodCheckIn = remember<() -> Unit>(dailyMoodManager) {
+        { dailyMoodManager.openManually() }
+    }
+    val onResetDailyMoodCheckIn = remember<() -> Unit>(dailyMoodManager) {
+        { dailyMoodManager.resetTodayState(reopenImmediately = false) }
+    }
+    val onListenRecommendedMoodTrack = remember<(Track) -> Unit>(playerManager, catalogUi, dailyMoodManager) {
+        { recommended ->
+            val queue = catalogUi?.latestTracks?.takeIf { it.isNotEmpty() } ?: listOf(recommended)
+            val startIndex = queue.indexOfFirst { it.id == recommended.id }.let { idx ->
+                if (idx >= 0) idx else 0
+            }
+            val currentState = playerManager.state.value
+            if (currentState.currentTrack?.id == recommended.id) {
+                if (!currentState.isPlaying) {
+                    playerManager.play()
+                }
+            } else {
+                playerManager.playQueue(queue, startIndex = startIndex)
+            }
+            dailyMoodManager.closeOverlay()
         }
     }
     val onTogglePlayPause = remember<() -> Unit>(playerManager) {
@@ -448,10 +486,11 @@ fun ArixuMusicApp(
     }
 
     // Botón/gesto "Atrás" del sistema: cierra capas internas sin salir de la app ni cortar el audio
-    val hasOverlayBackTarget = isNowPlayingVisible || overlayBackStack.isNotEmpty()
+    val hasOverlayBackTarget = isNowPlayingVisible || isMoodCheckInVisible || overlayBackStack.isNotEmpty()
     PlatformBackHandler(enabled = hasOverlayBackTarget) {
         when {
             isNowPlayingVisible -> isNowPlayingOpen = false
+            isMoodCheckInVisible -> dailyMoodManager.closeOverlay()
             overlayBackStack.isNotEmpty() -> popOverlay()
         }
     }
@@ -482,7 +521,7 @@ fun ArixuMusicApp(
                     .widthIn(max = 920.dp)
                     .fillMaxSize()
                     .then(
-                        if (isNowPlayingVisible) {
+                        if (isNowPlayingVisible || isMoodCheckInVisible) {
                             Modifier.semantics {
                                 @Suppress("DEPRECATION")
                                 invisibleToUser()
@@ -725,6 +764,19 @@ fun ArixuMusicApp(
                                     }
 
                                     ArixuOverlayRoute.Settings -> {
+                                        val moodStatusSummary = remember(dailyMoodState) {
+                                            val record = dailyMoodState.todayRecord
+                                            when (record?.status) {
+                                                DailyMoodStatus.COMPLETED -> {
+                                                    val moodName = record.selectedMood?.label ?: "Emoción elegida"
+                                                    "Completado hoy (${record.dateIso}) · $moodName"
+                                                }
+                                                DailyMoodStatus.DISMISSED ->
+                                                    "Descartado hoy (${record.dateIso}) · volverá mañana"
+                                                null ->
+                                                    "Pendiente hoy · se mostrará automáticamente en tu próxima apertura"
+                                            }
+                                        }
                                         SettingsScreen(
                                             settings = settingsState,
                                             isDarkTheme = isDarkTheme,
@@ -751,6 +803,9 @@ fun ArixuMusicApp(
                                             onClearAllLocalData = onClearAllLocalData,
                                             onResetDefaults = settingsManager::resetToDefaults,
                                             onOpenInfo = onOpenInfo,
+                                            dailyMoodStatusSummary = moodStatusSummary,
+                                            onOpenDailyMoodCheckIn = onOpenDailyMoodCheckIn,
+                                            onResetDailyMoodCheckIn = onResetDailyMoodCheckIn,
                                             modifier = screenModifier,
                                         )
                                     }
@@ -826,6 +881,7 @@ fun ArixuMusicApp(
                                 onOpenInfo = onOpenInfo,
                                 onOpenDeveloper = onOpenDeveloper,
                                 onRefreshCatalog = onRetryCatalog,
+                                onOpenDailyMoodCheckIn = onOpenDailyMoodCheckIn,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
                                     .padding(top = 12.dp, end = 16.dp),
@@ -833,6 +889,31 @@ fun ArixuMusicApp(
                         }
                     }
                 }
+            }
+
+            AnimatedVisibility(
+                visible = isMoodCheckInVisible,
+                enter = fadeIn(animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)),
+                exit = fadeOut(animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)),
+            ) {
+                MoodCheckInOverlay(
+                    availableTracks = catalogUi?.latestTracks.orEmpty(),
+                    erasById = catalogUi?.erasById.orEmpty(),
+                    isCatalogLoading = catalogLoadState is CatalogLoadState.Loading,
+                    currentlyPlayingTrack = playbackMeta.currentTrack,
+                    isAudioPlaying = playbackMeta.isPlaying,
+                    initialMood = dailyMoodState.todayRecord?.selectedMood,
+                    onMoodConfirmed = { mood, recommendedTrackId ->
+                        dailyMoodManager.recordMoodSelection(
+                            mood = mood,
+                            recommendedTrackId = recommendedTrackId,
+                        )
+                    },
+                    onListenRecommendedTrack = onListenRecommendedMoodTrack,
+                    onEnterApp = dailyMoodManager::closeOverlay,
+                    onNotInterested = dailyMoodManager::dismissNotInterested,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
 
             AnimatedVisibility(

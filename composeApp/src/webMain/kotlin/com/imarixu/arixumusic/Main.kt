@@ -14,12 +14,14 @@ import com.imarixu.arixumusic.core.openSafeWebExternalUrl
 import com.imarixu.arixumusic.core.syncWebDocumentTheme
 import com.imarixu.arixumusic.data.local.LocalAppSettings
 import com.imarixu.arixumusic.data.local.LocalCatalogCache
+import com.imarixu.arixumusic.data.local.LocalDailyMoodCheckIn
 import com.imarixu.arixumusic.data.local.LocalUserPreferences
 import com.imarixu.arixumusic.data.local.createWebKeyValueStorage
 import com.imarixu.arixumusic.data.remote.CatalogConfig
 import com.imarixu.arixumusic.data.remote.RemoteCatalogDataSource
 import com.imarixu.arixumusic.data.repository.RemoteCatalogRepository
 import com.imarixu.arixumusic.domain.library.LibraryManager
+import com.imarixu.arixumusic.domain.mood.DailyMoodManager
 import com.imarixu.arixumusic.domain.player.PlayerManager
 import com.imarixu.arixumusic.domain.settings.AppSettingsManager
 import com.imarixu.arixumusic.player.bindWebMediaSession
@@ -50,6 +52,11 @@ fun main() {
     )
     val settingsManager = AppSettingsManager(
         localSettings = LocalAppSettings(storage),
+        persistenceScope = appScope,
+        autoHydrateSync = false,
+    )
+    val dailyMoodManager = DailyMoodManager(
+        localStorage = LocalDailyMoodCheckIn(storage),
         persistenceScope = appScope,
         autoHydrateSync = false,
     )
@@ -93,6 +100,7 @@ fun main() {
                 catalogRepository = catalogRepository,
                 libraryManager = libraryManager,
                 settingsManager = settingsManager,
+                dailyMoodManager = dailyMoodManager,
                 httpClientProvider = httpClientProvider,
                 externalRouteFlow = webRouteFlow,
             )

@@ -54,4 +54,5 @@ sealed interface ArixuNavigationTarget {
     data class Tab(val tab: MainTab) : ArixuNavigationTarget
     data class Overlay(val route: ArixuOverlayRoute) : ArixuNavigationTarget
     data class PlayTrack(val trackId: String) : ArixuNavigationTarget
+    data object OpenDailyMoodCheckIn : ArixuNavigationTarget
 }
