@@ -1,4 +1,109 @@
 {
   "_comment": "Edita este archivo para completar o personalizar metadatos comunitarios (style, producersOrTools, featuredIn, loreNote, releaseDate, isFeatured, title, lyricists) sin perderlos al volver a ejecutar `python scripts/sync_musica_arixu.py`.",
-  "tracks": {}
+  "tracks": {
+    "trk-otn-adri-sandok-rumbita-de-navidad": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "MakebestMusic"
+      ],
+      "loreNote": "Palmas, ritmo navideño y espíritu festivo de Adri_Sandok para encender la gala.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-raquelvete-feliz-navidad": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Fiesta navideña en directo para jugar, cantar y celebrar con toda la comunidad.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-bailen82-una-navidad-con-arixu": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Guitarra, setup navideño y una noche especial celebrando la Navidad junto a ImArixu.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-piyuyin-que-bonita-es-la-navidad": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Cuatro, güiro, maracas y alegría navideña celebrando unidos con Arixu y su corillo.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-jaratos-arixu-trae-lo-mejor": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Sintetizadores épicos, guitarras potentes y un drop festivo celebrando las sorpresas del calendario.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-livingbenidorm-ticket-pirata": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Cofres dorados, autobús de batalla bajo la nieve y el codiciado Ticket Pirata.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-sitogamingz-navidad-con-arixu": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Aurora boreal, código Arixu, regalos y hasta Papá Noel echando partida con el chat.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-jelpro24-arixu-comienza-la-aventura": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Bastón de caramelo, aldea nevada, trineo bajo la luna llena y una nueva aventura navideña junto a Arixu.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-kirkified-bendita-mi-navidad": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Guitarra, cajón, panderetas y palmas en un patio iluminado celebrando una Nochebuena en familia.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-ferdinang-en-el-portal-de-arixu": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Un portal de Belén con mandos de Twitch, mods angelicales, Fortnite, GTA VI y Arixu bajo la estrella.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-neus-el-villancico-de-arixu": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Setup navideño con gorro de Papá Noel, jersey de reno, árbol iluminado y código Arixu listo para el directo.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-jesulito-la-magia-vuelve-en-navidad-con-ari": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Pueblo nevado iluminado bajo un cielo estrellado con campanas doradas deseando una feliz Navidad a Ari.",
+      "releaseDate": "2026-12-24"
+    },
+    "trk-otn-rubenillo-mazapan-y-ban": {
+      "producersOrTools": [
+        "Comunidad ImArixu",
+        "Suno AI"
+      ],
+      "loreNote": "Mazapanes, turrón y caos navideño en el chat para cerrar la gala por todo lo alto.",
+      "releaseDate": "2026-12-24"
+    }
+  }
 }

@@ -130,7 +130,7 @@ class RemoteCatalogAndPersistenceTest {
         val recoveredState = assertIs<CatalogLoadState.Success>(repo.state.value)
         assertFalse(recoveredState.isFromCache)
         assertEquals(sampleCatalog.tracks.size, recoveredState.catalog.tracks.size)
-        assertEquals(29, recoveredState.catalog.tracks.size)
+        assertEquals(42, recoveredState.catalog.tracks.size)
     }
 
     @Test

@@ -233,7 +233,10 @@ object DailyMoodCatalog {
                     haystack.contains("feliz") ||
                     haystack.contains("felicidades") ||
                     haystack.contains("primaveras") ||
-                    haystack.contains("dorado")
+                    haystack.contains("dorado") ||
+                    haystack.contains("navidad") ||
+                    haystack.contains("navide") ||
+                    haystack.contains("villancico")
         }
     }
 }

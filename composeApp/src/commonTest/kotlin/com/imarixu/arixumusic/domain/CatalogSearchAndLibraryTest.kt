@@ -29,6 +29,7 @@ class CatalogSearchAndLibraryTest {
                 "trk-ot-xenodeformo-arixu",
                 "trk-ba-livingbenidorm-living-the-king",
                 "trk-ca-ey-arixu-livingbenidorm",
+                "trk-otn-livingbenidorm-ticket-pirata",
             ),
             byLyricist.map { it.id }.toSet(),
         )
@@ -49,6 +50,13 @@ class CatalogSearchAndLibraryTest {
         )
         assertEquals(11, combined.size)
         assertTrue("trk-ba-piyuyin-rip-living" in combined.map { it.id })
+
+        val christmasEra = CatalogSearchFilter.filterTracks(
+            tracks = tracks,
+            selectedEraId = "era-operacion-temazo-navideno",
+        )
+        assertEquals(13, christmasEra.size)
+        assertTrue("trk-otn-adri-sandok-rumbita-de-navidad" in christmasEra.map { it.id })
     }
 
     @Test

@@ -1,13 +1,13 @@
 {
-  "syncedAt": "2026-12-12T18:16:30Z",
+  "syncedAt": "2026-12-24T10:17:03Z",
   "sourceDir": "Musica Arixu",
   "pillowCoverOptimization": true,
   "summary": {
-    "eras": 3,
-    "playlists": 4,
-    "tracksMatched": 29,
-    "tracksWithCover": 29,
-    "tracksWithLyrics": 29,
+    "eras": 4,
+    "playlists": 5,
+    "tracksMatched": 42,
+    "tracksWithCover": 42,
+    "tracksWithLyrics": 42,
     "tracksWithWarnings": 0,
     "unmatchedItems": 0
   },
@@ -445,6 +445,201 @@
       "sourceLyrics": "canciones cumpleaños\\nuestra-arichu-sito\\letra.txt",
       "cleanAudio": "audio/ca-nuestra-arichu-sito.m4a",
       "cleanCover": "covers/tracks/ca-nuestra-arichu-sito.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-adri-sandok-rumbita-de-navidad",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "Rumbita de Navidad",
+      "lyricists": [
+        "Adri_Sandok"
+      ],
+      "durationSec": 145,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\01 - Adri_Sandok - Rumbita de Navidad\\Adri_Sandok - Rumbita de Navidad.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\01 - Adri_Sandok - Rumbita de Navidad\\Adri_Sandok - Rumbita de Navidad.webp",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\01 - Adri_Sandok - Rumbita de Navidad\\Adri_Sandok - Rumbita de Navidad.txt",
+      "cleanAudio": "audio/otn-adri-sandok-rumbita-de-navidad.mp3",
+      "cleanCover": "covers/tracks/otn-adri-sandok-rumbita-de-navidad.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-raquelvete-feliz-navidad",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "FELIZ NAVIDAD!!!",
+      "lyricists": [
+        "Raquelvete"
+      ],
+      "durationSec": 135,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\02 - Raquelvete - FELIZ NAVIDAD!!!\\Raquelvete - FELIZ NAVIDAD!!!.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\02 - Raquelvete - FELIZ NAVIDAD!!!\\Raquelvete - FELIZ NAVIDAD!!!.webp",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\02 - Raquelvete - FELIZ NAVIDAD!!!\\Raquelvete - FELIZ NAVIDAD!!!.txt",
+      "cleanAudio": "audio/otn-raquelvete-feliz-navidad.mp3",
+      "cleanCover": "covers/tracks/otn-raquelvete-feliz-navidad.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-bailen82-una-navidad-con-arixu",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "Una Navidad con Arixu",
+      "lyricists": [
+        "Bailen82"
+      ],
+      "durationSec": 177,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\03 - Bailen82 - Una Navidad con Arixu\\Bailen82 - Una Navidad con Arixu.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\03 - Bailen82 - Una Navidad con Arixu\\Bailen82 - Una Navidad con Arixu.webp",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\03 - Bailen82 - Una Navidad con Arixu\\Bailen82 - Una Navidad con Arixu.txt",
+      "cleanAudio": "audio/otn-bailen82-una-navidad-con-arixu.mp3",
+      "cleanCover": "covers/tracks/otn-bailen82-una-navidad-con-arixu.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-piyuyin-que-bonita-es-la-navidad",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "Qué bonita es la Navidad",
+      "lyricists": [
+        "Piyuyin"
+      ],
+      "durationSec": 119,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\04 - Piyuyin - Qué bonita es la Navidad\\Piyuyin - Qué bonita es la Navidad.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\04 - Piyuyin - Qué bonita es la Navidad\\Piyuyin - Qué bonita es la Navidad.jpeg",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\04 - Piyuyin - Qué bonita es la Navidad\\Piyuyin - Qué bonita es la Navidad.txt",
+      "cleanAudio": "audio/otn-piyuyin-que-bonita-es-la-navidad.mp3",
+      "cleanCover": "covers/tracks/otn-piyuyin-que-bonita-es-la-navidad.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-jaratos-arixu-trae-lo-mejor",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "Arixu trae lo mejor",
+      "lyricists": [
+        "Jaratos"
+      ],
+      "durationSec": 148,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\05 - Jaratos - Arixu trae lo mejor\\Jaratos - Arixu trae lo mejor.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\05 - Jaratos - Arixu trae lo mejor\\Jaratos - Arixu trae lo mejor.webp",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\05 - Jaratos - Arixu trae lo mejor\\Jaratos - Arixu trae lo mejor.txt",
+      "cleanAudio": "audio/otn-jaratos-arixu-trae-lo-mejor.mp3",
+      "cleanCover": "covers/tracks/otn-jaratos-arixu-trae-lo-mejor.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-livingbenidorm-ticket-pirata",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "Ticket Pirata",
+      "lyricists": [
+        "LivingBenidorm"
+      ],
+      "durationSec": 60,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\06 - LivingBenidorm - Ticket Pirata\\LivingBenidorm - Ticket Pirata.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\06 - LivingBenidorm - Ticket Pirata\\LivingBenidorm - Ticket Pirata.webp",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\06 - LivingBenidorm - Ticket Pirata\\LivingBenidorm - Ticket Pirata.txt",
+      "cleanAudio": "audio/otn-livingbenidorm-ticket-pirata.mp3",
+      "cleanCover": "covers/tracks/otn-livingbenidorm-ticket-pirata.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-sitogamingz-navidad-con-arixu",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "Navidad con Arixu",
+      "lyricists": [
+        "SitoGamingz"
+      ],
+      "durationSec": 118,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\07 - SitoGamingz - Navidad con Arixu\\SitoGamingz - Navidad con Arixu.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\07 - SitoGamingz - Navidad con Arixu\\SitoGamingz - Navidad con Arixu.webp",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\07 - SitoGamingz - Navidad con Arixu\\SitoGamingz - Navidad con Arixu.txt",
+      "cleanAudio": "audio/otn-sitogamingz-navidad-con-arixu.mp3",
+      "cleanCover": "covers/tracks/otn-sitogamingz-navidad-con-arixu.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-jelpro24-arixu-comienza-la-aventura",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "Arixu comienza la aventura",
+      "lyricists": [
+        "Jelpro24"
+      ],
+      "durationSec": 149,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\08 - Jelpro24 - Arixu comienza la aventura\\Jelpro24 - Arixu comienza la aventura.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\08 - Jelpro24 - Arixu comienza la aventura\\Jelpro24 - Arixu comienza la aventura.webp",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\08 - Jelpro24 - Arixu comienza la aventura\\Jelpro24 - Arixu comienza la aventura.txt",
+      "cleanAudio": "audio/otn-jelpro24-arixu-comienza-la-aventura.mp3",
+      "cleanCover": "covers/tracks/otn-jelpro24-arixu-comienza-la-aventura.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-kirkified-bendita-mi-navidad",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "Bendita mi Navidad",
+      "lyricists": [
+        "Kirkified"
+      ],
+      "durationSec": 92,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\09 - Kirkified - Bendita mi Navidad\\Kirkified - Bendita mi Navidad.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\09 - Kirkified - Bendita mi Navidad\\Kirkified - Bendita mi Navidad.webp",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\09 - Kirkified - Bendita mi Navidad\\Kirkified - Bendita mi Navidad.txt",
+      "cleanAudio": "audio/otn-kirkified-bendita-mi-navidad.mp3",
+      "cleanCover": "covers/tracks/otn-kirkified-bendita-mi-navidad.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-ferdinang-en-el-portal-de-arixu",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "En el portal de Arixu",
+      "lyricists": [
+        "Ferdinang"
+      ],
+      "durationSec": 122,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\10 - Ferdinang - En el portal de Arixu\\Ferdinang - En el portal de Arixu.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\10 - Ferdinang - En el portal de Arixu\\Ferdinang - En el portal de Arixu.webp",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\10 - Ferdinang - En el portal de Arixu\\Ferdinang - En el portal de Arixu.txt",
+      "cleanAudio": "audio/otn-ferdinang-en-el-portal-de-arixu.mp3",
+      "cleanCover": "covers/tracks/otn-ferdinang-en-el-portal-de-arixu.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-neus-el-villancico-de-arixu",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "El villancico de Arixu",
+      "lyricists": [
+        "Neus"
+      ],
+      "durationSec": 159,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\11 - Neus - El villancico de Arixu\\Neus - El villancico de Arixu.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\11 - Neus - El villancico de Arixu\\Neus - El villancico de Arixu.png",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\11 - Neus - El villancico de Arixu\\Neus - El villancico de Arixu.txt",
+      "cleanAudio": "audio/otn-neus-el-villancico-de-arixu.mp3",
+      "cleanCover": "covers/tracks/otn-neus-el-villancico-de-arixu.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-jesulito-la-magia-vuelve-en-navidad-con-ari",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "La magia vuelve en Navidad con Ari",
+      "lyricists": [
+        "Jesulito"
+      ],
+      "durationSec": 140,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\12 - Jesulito - La magia vuelve en Navidad con Ari\\Jesulito - La magia vuelve en Navidad con Ari.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\12 - Jesulito - La magia vuelve en Navidad con Ari\\Jesulito - La magia vuelve en Navidad con Ari.webp",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\12 - Jesulito - La magia vuelve en Navidad con Ari\\Jesulito - La magia vuelve en Navidad con Ari.txt",
+      "cleanAudio": "audio/otn-jesulito-la-magia-vuelve-en-navidad-con-ari.mp3",
+      "cleanCover": "covers/tracks/otn-jesulito-la-magia-vuelve-en-navidad-con-ari.webp",
+      "warnings": []
+    },
+    {
+      "id": "trk-otn-rubenillo-mazapan-y-ban",
+      "eraId": "era-operacion-temazo-navideno",
+      "title": "Mazapán y Ban",
+      "lyricists": [
+        "Rubenillo"
+      ],
+      "durationSec": 147,
+      "sourceAudio": "Canciones Operacion Temazo Navideno\\13 - Rubenillo - Mazapán y Ban\\Rubenillo - Mazapán y Ban.mp3",
+      "sourceCover": "Canciones Operacion Temazo Navideno\\13 - Rubenillo - Mazapán y Ban\\Rubenillo - Mazapán y Ban.png",
+      "sourceLyrics": "Canciones Operacion Temazo Navideno\\13 - Rubenillo - Mazapán y Ban\\Rubenillo - Mazapán y Ban.txt",
+      "cleanAudio": "audio/otn-rubenillo-mazapan-y-ban.mp3",
+      "cleanCover": "covers/tracks/otn-rubenillo-mazapan-y-ban.webp",
       "warnings": []
     }
   ],

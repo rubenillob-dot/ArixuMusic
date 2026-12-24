@@ -16,8 +16,8 @@ import com.imarixu.arixumusic.domain.model.TrackCredits
 internal object GeneratedCommunityCatalog {
 
     val catalog: Catalog = Catalog(
-        version = 4,
-        updatedAt = "2026-12-14T13:05:00Z",
+        version = 5,
+        updatedAt = "2026-12-24T10:17:03Z",
         featuredPlaylistId = "pl-esenciales-imarixu",
         eras = listOf(
             Era(
@@ -38,12 +38,18 @@ internal object GeneratedCommunityCatalog {
                 description = "Canciones homenaje dedicadas a Ariadna (ImArixu) por su cumpleaños.",
                 accentHex = "#00E5FF",
             ),
+            Era(
+                id = "era-operacion-temazo-navideno",
+                name = "Operación Temazo Navideño",
+                description = "Edición Navidad de Operación Temazo: villancicos y temazos festivos creados por la comunidad de ImArixu.",
+                accentHex = "#00E676",
+            ),
         ),
         playlists = listOf(
             Playlist(
                 id = "pl-esenciales-imarixu",
                 title = "Esenciales de ArixuMusic",
-                subtitle = "Selección destacada de Operación Temazo, Batalla de Arixulitos y Cumpleaños",
+                subtitle = "Selección destacada de todas las eras de la comunidad de ImArixu",
                 coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/playlists/pl-esenciales-imarixu.webp",
                 eraId = "era-operacion-temazo",
                 trackIds = listOf(
@@ -54,6 +60,9 @@ internal object GeneratedCommunityCatalog {
                     "trk-ba-livingbenidorm-living-the-king",
                     "trk-ca-aqui-seguimos-ari-rubenillo",
                     "trk-ca-ey-arixu-livingbenidorm",
+                    "trk-otn-adri-sandok-rumbita-de-navidad",
+                    "trk-otn-raquelvete-feliz-navidad",
+                    "trk-otn-bailen82-una-navidad-con-arixu",
                 ),
             ),
             Playlist(
@@ -112,6 +121,28 @@ internal object GeneratedCommunityCatalog {
                     "trk-ca-nuestra-arichu-sito",
                 ),
             ),
+            Playlist(
+                id = "pl-operacion-temazo-navideno",
+                title = "Operación Temazo Navideño",
+                subtitle = "Los 13 temazos de la gala navideña de la comunidad de ImArixu",
+                coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/playlists/pl-operacion-temazo-navideno.webp",
+                eraId = "era-operacion-temazo-navideno",
+                trackIds = listOf(
+                    "trk-otn-adri-sandok-rumbita-de-navidad",
+                    "trk-otn-raquelvete-feliz-navidad",
+                    "trk-otn-bailen82-una-navidad-con-arixu",
+                    "trk-otn-piyuyin-que-bonita-es-la-navidad",
+                    "trk-otn-jaratos-arixu-trae-lo-mejor",
+                    "trk-otn-livingbenidorm-ticket-pirata",
+                    "trk-otn-sitogamingz-navidad-con-arixu",
+                    "trk-otn-jelpro24-arixu-comienza-la-aventura",
+                    "trk-otn-kirkified-bendita-mi-navidad",
+                    "trk-otn-ferdinang-en-el-portal-de-arixu",
+                    "trk-otn-neus-el-villancico-de-arixu",
+                    "trk-otn-jesulito-la-magia-vuelve-en-navidad-con-ari",
+                    "trk-otn-rubenillo-mazapan-y-ban",
+                ),
+            ),
         ),
         tracks = buildTracks(),
     )
@@ -120,6 +151,8 @@ internal object GeneratedCommunityCatalog {
         addAll(tracksPart1())
         addAll(tracksPart2())
         addAll(tracksPart3())
+        addAll(tracksPart4())
+        addAll(tracksPart5())
     }
 
     private fun tracksPart1(): List<Track> = listOf(
@@ -285,9 +318,6 @@ internal object GeneratedCommunityCatalog {
             releaseDate = "2026-12-11",
             isFeatured = false,
         ),
-    )
-
-    private fun tracksPart2(): List<Track> = listOf(
         Track(
             id = "trk-ot-perdonalo",
             title = "Perdonalo",
@@ -306,6 +336,9 @@ internal object GeneratedCommunityCatalog {
             releaseDate = "2026-12-11",
             isFeatured = false,
         ),
+    )
+
+    private fun tracksPart2(): List<Track> = listOf(
         Track(
             id = "trk-ot-que-vuelva-franco",
             title = "Que vuelva Franco",
@@ -468,9 +501,6 @@ internal object GeneratedCommunityCatalog {
             releaseDate = "2026-12-11",
             isFeatured = false,
         ),
-    )
-
-    private fun tracksPart3(): List<Track> = listOf(
         Track(
             id = "trk-ba-javiert5-el-rapero",
             title = "El rapero",
@@ -489,6 +519,9 @@ internal object GeneratedCommunityCatalog {
             releaseDate = "2026-12-11",
             isFeatured = false,
         ),
+    )
+
+    private fun tracksPart3(): List<Track> = listOf(
         Track(
             id = "trk-ba-rubencillo-game-over-hann",
             title = "Game Over Hann",
@@ -649,6 +682,246 @@ internal object GeneratedCommunityCatalog {
             lyrics = "[INTRO – HABLADO]\n¡Ey, ey, ey!\n¡Que se prepare el chat, que hoy es un día especial!\nQue se escuchen los emotes, que comience la celebración…\n¡Porque hoy cumple años nuestra Arichu! ❤️🎉\n\n[VERSO 1]\nSe enciende el directo, ya comienza la misión,\nArichu está en la partida, preparados corazón.\nCon el Fortnite en la pantalla y su gente alrededor,\ncada tarde se convierte en una fiesta de emoción.\n\nEntre risas y victorias, algún baile inesperado,\ncon su comunidad entera siempre tiene un escuadrón preparado.\nNo importa si hay derrota o si toca remontar,\nporque estando todos juntos siempre hay ganas de jugar.\n\n[PREESTRIBILLO]\nY que lo sepa todo el mundo, que hoy no hay que competir,\nhoy las estrellas del directo solo brillan para ti.\nQue se llene todo el chat, que no pare la ilusión,\n¡que hoy cumple años Arichu y lo celebra el corazón!\n\n[ESTRIBILLO]\n¡Feliz cumpleaños, Arichu,\nhoy el mundo es para ti!\nQue te sobren las victorias\ny mil sueños por cumplir.\n\nCon tu gente a tu lado,\ncon Lusimi junto a ti,\ny Simba moviendo la cola,\n¡qué bonito es verte feliz!\n\n¡Feliz cumpleaños, Arichu,\nque no pare la emoción!\nTu comunidad es tu familia,\n¡y hoy te canta esta canción!\n\n[VERSO 2]\nHay un montón de personas que se quedan por aquí,\nque no vienen solo al juego, vienen porque estás tú ahí.\nUna comunidad gigante, leal de corazón,\nque convierte cada directo en una gran celebración.\n\nDesde el lobby hasta la victoria, desde el meme hasta el baile,\ncada día hay mil recuerdos que hacen que nada les falle.\nY aunque cambie la temporada y haya un nuevo aterrizaje,\ntu comunidad seguirá acompañándote en el viaje.\n\n[PREESTRIBILLO 2]\nQue hoy las preocupaciones se vayan a desconectar,\nque las velas de tu tarta sean deseos por cumplir.\nQue la vida te regale mil motivos para sonreír,\nporque todo lo bonito hoy se merece quedar junto a ti.\n\n[ESTRIBILLO]\n¡Feliz cumpleaños, Arichu,\nhoy el mundo es para ti!\nQue te sobren las victorias\ny mil sueños por cumplir.\n\nCon tu gente a tu lado,\ncon Lusimi junto a ti,\ny Simba moviendo la cola,\n¡qué bonito es verte feliz!\n\n¡Feliz cumpleaños, Arichu,\nque no pare la emoción!\nTu comunidad es tu familia,\n¡y hoy te canta esta canción!\n\n[PUENTE – MÁS EMOTIVO]\nY entre tantas aventuras que nos quedan por jugar,\nhay momentos que en la vida no se pueden reiniciar.\nSon las risas, son las noches, son las ganas de volver,\nson las personas que te quieren y que siempre van a estar.\n\nQue Lusimi te acompañe en cada nuevo amanecer,\nque Simba llene de alegría cada rincón de tu hogar.\nY que nunca te falten motivos para celebrar,\nni una comunidad entera que te quiera hacer brillar.\n\n¡Emotes arriba! ¡Que se escuche ese chat!\n¡Hoy no hay tormenta que nos pueda parar!\n\n[ESTRIBILLO FINAL – A LO GRANDE]\n¡Feliz cumpleaños, Arichu,\nhoy el mundo es para ti!\nQue la vida te dé todo\nlo que sueñas conseguir.\n\nCon Lusimi a tu lado,\ncon Simba junto a ti,\ny esa gente que te quiere\nque hoy se reúne por ti.\n\n¡Feliz cumpleaños, Arichu,\nnuestra estrella del directo!\nQue haya risas, amor y sueños,\n¡y mil años de momentos!\n\nY si mañana hay otra partida,\nallí nos vamos a encontrar,\nporque más que una comunidad,\n¡somos tu familia digital!\n\n[OUTRO – HABLADO]\nDe parte de toda tu comunidad,\npor las risas, los momentos y todo lo compartido…\nQue este nuevo año te traiga felicidad, amor y muchísimas aventuras.\n\nUn abrazo enorme para Lusimi,\nun montón de mimos para Simba…\nY para ti, Arichu, todo el cariño del mundo.\n\n¡Feliz cumpleaños! ❤️🎂🎮\nY recuerda: ¡código ARIXU en la tienda de Fortnite!",
             loreNote = "Dedicada a Arichu (ImArixu). Crédito comunitario: Dúo Legendario.",
             releaseDate = "2026-12-10",
+            isFeatured = false,
+        ),
+        Track(
+            id = "trk-otn-adri-sandok-rumbita-de-navidad",
+            title = "Rumbita de Navidad",
+            credits = TrackCredits(
+                lyricists = listOf("Adri_Sandok"),
+                producersOrTools = listOf("Comunidad ImArixu", "MakebestMusic"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Rumba Navideña",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 145,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-adri-sandok-rumbita-de-navidad.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-adri-sandok-rumbita-de-navidad.webp",
+            lyrics = "Llegó el Adri de Benissa a manquear\ny Arixu siempre en partida le tiene que salvar.\nCon una racha de 69 confirmo mi fidelidad al canal,\ny para celebrar mis tres meses por aquí, un TIER 3 no está nada mal.\n\nQuien me iba a decir a mi que un video de Instagram me iba a hacer conocer esta gran comunidad,\nArixu se lo curra cada día para que todos puedan disfrutar.\nNoviembre fue marcado por el token,\nhoras y horas abriendo cofres para conseguir una skin GOLDEN.\n\nPero por fin llegó la navidad y Arixu en su comunidad no para de regalar,\nskins, pavos, VIPS y mucho más.\nMucho trabajo detrás de los directos, que si ves su videos sabréis apreciar;\nTrucos, tienda, logros y momentos para recordar.\n\nPero todo esto solo acaba de empezar,\nel 2027 te va a dar mucho más, ya verás, lo conseguirás.\nNo hay que olvidarse de los moderadores, que si te pasas de la raya te regalan un BAN;\nChristian por bits hace que Arixu se ponga un disfraz y Piyu la hace hablar en catalán.\n\nY para cerrar no olvidéis poner en vuestra tienda de Fornai,\ncódigo Arixu para poder apoyar.",
+            loreNote = "Palmas, ritmo navideño y espíritu festivo de Adri_Sandok para encender la gala.",
+            releaseDate = "2026-12-24",
+            isFeatured = true,
+        ),
+    )
+
+    private fun tracksPart4(): List<Track> = listOf(
+        Track(
+            id = "trk-otn-raquelvete-feliz-navidad",
+            title = "FELIZ NAVIDAD!!!",
+            credits = TrackCredits(
+                lyricists = listOf("Raquelvete"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Temazo Navideño",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 135,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-raquelvete-feliz-navidad.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-raquelvete-feliz-navidad.webp",
+            lyrics = "Se encienden las luces, comienza la función,\nArixu ha llegado, prepara el corazón.\nFuera cae la nieve, dentro hay diversión,\n¡Feliz Navidad para toda la población!\n\nXeno, el más icónico, Laura y Lucía,\nMarta, Palau y Ferdinan, ¡qué alegría!\nJaratos, Sito, Daniela y Chookity,\nPiyuyin, el sexy, ¡que se venga por aquí!\n\nErick con sus doscientas subs nos hizo flipar,\nNoopo, Neus y Rubén, ¡los mods a controlar!\nY Rubén se lo curra, eso hay que reconocer,\n¡Este chat es una locura, qué bonito es!\n\n¡Feliz Navidad, Feliz Navidad!\nArixu y su chat, vamos a celebrar.\nLuces de colores, fiesta sin final,\n¡Que viva la magia de esta Navidad!\n\n¡Feliz Navidad, Feliz Navidad!\nQue todo el mundo empiece a bailar.\nArixu está en directo, qué felicidad,\n¡Feliz Navidad una vez más!\n\nLlegó diciembre, se viene la diversión,\nSube ese volumen, que comienza la canción.\nEntre risas y locuras, nadie quiere desconectar,\n¡Que esta Navidad no se pueda olvidar!\n\nEl veintiocho de diciembre algo especial llegará,\n¡Cumplo trece añitos, qué felicidad!\nGracias por acogerme y hacerme sentir bien,\nAunque sea una pesada, ¡os quiero un montón también!\n\n¡FELIZ NAVIDAD! ¡FELIZ NAVIDAD!\nQue se escuche fuerte por toda la ciudad.\nArixu está en directo, comienza la fiesta,\n¡Y esta Navidad nadie se queda fuera!\n\n¡FELIZ NAVIDAD! ¡FELIZ NAVIDAD!\nEl chat entero lo vuelve a gritar.\n¡Que nieve, que brille, que suene el tambor!\n¡Feliz Navidad con todo el corazón!\n\n¡Feliz Navidad!\n¡Y el 28 de diciembre, cumpleaños!\n¡Nos vemos en directo! 🎄",
+            loreNote = "Fiesta navideña en directo para jugar, cantar y celebrar con toda la comunidad.",
+            releaseDate = "2026-12-24",
+            isFeatured = true,
+        ),
+        Track(
+            id = "trk-otn-bailen82-una-navidad-con-arixu",
+            title = "Una Navidad con Arixu",
+            credits = TrackCredits(
+                lyricists = listOf("Bailen82"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Flamenco-Pop Navideño",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 177,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-bailen82-una-navidad-con-arixu.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-bailen82-una-navidad-con-arixu.webp",
+            lyrics = "Diecinueve meses ya,\nentre tardes de directo... y aquel noviembre sin dormir.\n¡Navidad con Arixu!\n\nCuando cae la tarde se enciende el directo,\nentre risas, chat y buen efecto.\nDesde un pueblo de Alicante llega el compás,\ndiecinueve meses y queremos más.\n\nTardes de turrón, de calma y de juego,\ndonde en las redes se apaga el fuego.\nPero aquel noviembre cambió el reloj,\ncon One Piece en el mapa no hubo adiós.\n\nSuenan campanas entre arbustos y nieve,\neste flamenco-pop nadie lo mueve.\nEn noviembre entero hasta la madrugada,\npeleando el token sin perder la mirada.\n¡Feliz Navidad, Arixu, no hay mal que dure!\nSea cual sea el rumbo, el próximo nos lo asegure.\n\nCon el café ya frío a las tantas,\nla tormenta aprieta pero tú aguantas.\nAndalucía y Alicante en el mismo plan,\ndiecinueve meses de amistad, risa y afán.\nSe escapó el tesoro cuando acabó el mes,\npero el cariño sigue firme otra vez.\n\nQue vuelva la calma al barco,\nque suene el brindis final,\nese token pendiente... ¡ya volverá!\n\nSuenan campanas entre arbustos y nieve,\neste flamenco-pop nadie lo mueve.\nEn noviembre entero hasta la madrugada,\npeleando el token sin perder la mirada.\n¡Feliz Navidad, Arixu, no hay mal que dure!\nSea cual sea el rumbo, el próximo nos lo asegure.\n\nDiecinueve meses y lo que nos queda...\n¡Felices fiestas, Arixu, esta se queda!",
+            loreNote = "Guitarra, setup navideño y una noche especial celebrando la Navidad junto a ImArixu.",
+            releaseDate = "2026-12-24",
+            isFeatured = true,
+        ),
+        Track(
+            id = "trk-otn-piyuyin-que-bonita-es-la-navidad",
+            title = "Qué bonita es la Navidad",
+            credits = TrackCredits(
+                lyricists = listOf("Piyuyin"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Temazo Navideño",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 119,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-piyuyin-que-bonita-es-la-navidad.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-piyuyin-que-bonita-es-la-navidad.webp",
+            lyrics = "Ya llegó la Navidad,\ntiempo de amor y alegría,\nde compartir la amistad\ny agradecer cada día.\n\nHay luces en las ventanas,\nhay esperanza en el hogar,\ny aunque nos separen millas,\nla amistad nos vuelve a juntar.\n\nNo hacen falta grandes cosas,\nni regalos de valor,\nbasta una sonrisa sincera\ny compartir el corazón.\n\nArixu desde su stream,\nnos reúne con emoción,\nPiyuyin trae su alegría,\ny Rubencillo su canción.\n\nNupo, Laura y Xeno también,\nson parte de esta amistad,\nY juntos en el chat esta Navidad,\nes tiempo de celebrar.\n\n¡Qué bonita es la Navidad!\nCuando compartimos la vida,\ncuando reina la amistad\ny ninguna puerta está cerrada.\n\nQue nunca falte la ilusión,\nque siempre sobre alegría,\n¡porque el mejor regalo es\ntener amigos cada día!\n\nQue viva la paz, que viva el amor,\nque nunca se apague esta unión.\n¡Feliz Navidad, familia querida,\nque Dios bendiga sus vidas!",
+            loreNote = "Cuatro, güiro, maracas y alegría navideña celebrando unidos con Arixu y su corillo.",
+            releaseDate = "2026-12-24",
+            isFeatured = false,
+        ),
+        Track(
+            id = "trk-otn-jaratos-arixu-trae-lo-mejor",
+            title = "Arixu trae lo mejor",
+            credits = TrackCredits(
+                lyricists = listOf("Jaratos"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "EDM Rock Navideño",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 148,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-jaratos-arixu-trae-lo-mejor.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-jaratos-arixu-trae-lo-mejor.webp",
+            lyrics = "Esta Navidad viene con calidad,\nporque Arixu cada día\nnos sorprende en cantidad.\n\nLos xulitos esperando,\npacientes y emocionados,\npor saber qué toca hoy\nen el calendario.\n\nTodo el mundo quiere saberlo,\nsin misterio y con denuedo,\nporque Arixu siempre trae lo mejor.\n\nArixu siempre trae lo mejor.\n¡Arixu!\nArixu siempre trae lo mejor.\n\nViene el 27 con sorpresas\ny se siente que trae cosas\nnuevas y grandiosas\npara la comunidad xulita.\n\nTodo el mundo quiere saberlo,\nsin misterio y con denuedo,\nporque Arixu siempre trae lo mejor.\n\nArixu siempre trae lo mejor.\nArixu siempre trae lo mejor.",
+            loreNote = "Sintetizadores épicos, guitarras potentes y un drop festivo celebrando las sorpresas del calendario.",
+            releaseDate = "2026-12-24",
+            isFeatured = false,
+        ),
+        Track(
+            id = "trk-otn-livingbenidorm-ticket-pirata",
+            title = "Ticket Pirata",
+            credits = TrackCredits(
+                lyricists = listOf("LivingBenidorm"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Temazo Navideño",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 60,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-livingbenidorm-ticket-pirata.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-livingbenidorm-ticket-pirata.webp",
+            lyrics = "Jo, jo, jo, que empieza la Navidad,\nprepara los mandos, que vamos a aterrizar.\nLas luces brillan, se escucha una explosión,\nImarixu está en Twitch, comienza la diversión.\n\nEn la isla ya ha nevado,\nel autobús va cargado.\nLas chicas están al salto,\nhoy nadie se queda abajo.\nCon los squads preparados,\nlos enemigos asustados;\nentre risas y disparos,\nlos pavos van volando.\n\nSuena una campana,\nla tormenta se aproxima,\npero nadie se preocupa,\nque aquí manda Imarixu arriba.",
+            loreNote = "Cofres dorados, autobús de batalla bajo la nieve y el codiciado Ticket Pirata.",
+            releaseDate = "2026-12-24",
+            isFeatured = false,
+        ),
+        Track(
+            id = "trk-otn-sitogamingz-navidad-con-arixu",
+            title = "Navidad con Arixu",
+            credits = TrackCredits(
+                lyricists = listOf("SitoGamingz"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Temazo Navideño",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 118,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-sitogamingz-navidad-con-arixu.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-sitogamingz-navidad-con-arixu.webp",
+            lyrics = "¡Que suenen las campanas!\n¡Que se encienda el ordenador!\nQue esta Navidad ha llegado...\n¡Y Ari está en directo!\n\nYa se encienden las luces,\nla nieve empieza a caer,\nlos Arixulitos se reúnen,\nque hoy tenemos que volver.\n\nAri prepara la partida,\nPapá Noel quiere jugar,\nha cambiado los renos por un loot\ny no para de aterrizar.\n\nY en el chat ya se respira\nesa magia tan especial,\nentre risas y partidas,\n¡hoy toca celebrar!\n\n¡Es Navidad con Arixu!\nQue se escuche nuestra voz,\nlos Arixulitos unidos,\ncompartiendo la ilusión.\n\n¡Es Navidad con Arixu!\nQue no pare la diversión,\nentre Fortnite, risas y regalos,\n¡Ari nos alegra el corazón!\n\nPapá Noel viene de camino,\ncon regalos en el camión,\npero Ari le ha dicho:\n«¡Primero échate una squad conmigo, campeón!».\n\nLos elfos están en el chat,\nlos renos quieren jugar,\ny si nos quedamos sin victorias,\n¡otra partida y a empezar!\n\nQue hoy no importan las derrotas,\nni quién consiga ganar,\nlo importante es estar juntos\ny esta noche disfrutar.\n\n¡Es Navidad con Arixu!\nQue se escuche nuestra voz,\nlos Arixulitos unidos,\ncompartiendo la ilusión.\n¡Es Navidad con Arixu!\nQue no pare la diversión,\nentre Fortnite, risas y regalos,\n¡Ari nos alegra el corazón!\n\nY aunque pase cada año,\nhay algo que sigue igual,\nuna comunidad preciosa\nque se vuelve a encontrar.\nPor cada risa compartida,\npor cada momento especial,\ngracias, Ari, por reunirnos,\n¡esta Navidad es especial!\n\n¡Es Navidad con Arixu!\nQue retumbe el corazón,\nque lo escuchen desde Twitch\nhasta el mismísimo Polo Norte hoy.\n¡Es Navidad con Arixu!\n¡Arixulitos, a cantar!\nCon el código ARIXU,\n¡esta fiesta va a empezar!\n\n¡Feliz Navidad, Arixulitos!\nUn abrazo enorme para Ari...\nY recordad:\n¡En esta Navidad nadie se queda sin su squad!",
+            loreNote = "Aurora boreal, código Arixu, regalos y hasta Papá Noel echando partida con el chat.",
+            releaseDate = "2026-12-24",
+            isFeatured = false,
+        ),
+        Track(
+            id = "trk-otn-jelpro24-arixu-comienza-la-aventura",
+            title = "Arixu comienza la aventura",
+            credits = TrackCredits(
+                lyricists = listOf("Jelpro24"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Temazo Navideño",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 149,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-jelpro24-arixu-comienza-la-aventura.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-jelpro24-arixu-comienza-la-aventura.webp",
+            lyrics = "¡Ey, ey!\nSube el volumen, empieza la acción,\nArixu está en directo, ¡prepárate, campeón!\nLas luces se encienden, comienza el show,\n¡Bienvenidos todos al canal de Arixu!\n\nEnciende la pantalla, conecta el ordenador,\nhoy toca un directo cargado de emoción.\nFortnite, GTA, carreras sin final,\ncada nuevo directo es algo espectacular.\n\nEntre risas y partidas, nadie quiere parar,\nla comunidad de Arixu siempre vuelve a conectar.\nNo importa si ganamos o nos toca perder,\nlo importante es disfrutar y pasarlo de diez.\n\nQue se escuchen los mensajes,\nque retumbe el chat entero,\ncuando Arixu está jugando,\n¡se conecta el mundo entero!\n\n¡Arixu, Arixu, comienza la diversión!\nCada directo es una nueva misión.\nCon toda la comunidad vamos a despegar,\n¡en el canal de Arixu nadie quiere parar!\n\n¡Arixu, Arixu, enciende la emoción!\nSomos un equipo, una misma conexión.\nDesde el primer minuto hasta el final,\n¡Arixu en Twitch es algo espectacular!\n\nNuevos retos nos esperan, nuevas metas que alcanzar,\ncada día una aventura que queremos recordar.\nEl chat está encendido, los seguidores también,\nsiempre hay algo que nos sorprende.\n\n¡Dale al follow, ven a disfrutar!\nQue esta aventura acaba de empezar.\nPrepara los mandos, comienza el festival,\n¡la comunidad de Arixu es fenomenal!\n\n¡Arixu, Arixu, comienza la diversión!\nCada directo es una nueva misión.\nQue se escuche por todas partes,\n¡Arixu ha llegado para quedarse!\n\n¡Nos vemos en el próximo directo!\n¡Esto es Arixu!",
+            loreNote = "Bastón de caramelo, aldea nevada, trineo bajo la luna llena y una nueva aventura navideña junto a Arixu.",
+            releaseDate = "2026-12-24",
+            isFeatured = false,
+        ),
+        Track(
+            id = "trk-otn-kirkified-bendita-mi-navidad",
+            title = "Bendita mi Navidad",
+            credits = TrackCredits(
+                lyricists = listOf("Kirkified"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Villancico Flamenco",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 92,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-kirkified-bendita-mi-navidad.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-kirkified-bendita-mi-navidad.webp",
+            lyrics = "¡Ay, qué bonita está la noche,\nay, qué bonito es celebrar!\n(Qué bonito es celebrar)\nCuando se juntan los corazones\npara cantarle a la Navidad.\n\nEn mi casa hay una estrella\nque no se apaga jamás,\nes la luz de los que quiero,\nmi familia y mi hogar.\nQue repiquen las campanas,\nque se escuche por el cielo,\nque hoy no existen las distancias\nsi nos une el mismo sueño.\n\n¡Ay, Navidad, Navidad,\nqué bonito es compartir!\nEl amor sobre la mesa\ny mil motivos pa' vivir.\nQue suenen los panderos,\nque no pare la alegría,\nel mejor regalo del mundo\nes tenernos todavía.\n\nUna guitarra está sonando,\nmi gente empieza a cantar,\ny hasta las penas se marchan\ncuando llega Navidad.\nQue ningún niño esté solo,\nque haya pan en cada hogar,\nque donde falte una sonrisa\nla podamos regalar.\n\n¡Ay, Navidad, Navidad,\nqué bonito es compartir!\nEl amor sobre la mesa\ny mil motivos pa' vivir.\nQue suenen los panderos,\nque repiquen de alegría,\nque viva toda mi gente\ny bendita Navidad.\n\n¡Qué bonita es mi Navidad!\n¡Ay, ay, ay, ay!\nQue nunca falte la felicidad.",
+            loreNote = "Guitarra, cajón, panderetas y palmas en un patio iluminado celebrando una Nochebuena en familia.",
+            releaseDate = "2026-12-24",
+            isFeatured = false,
+        ),
+        Track(
+            id = "trk-otn-ferdinang-en-el-portal-de-arixu",
+            title = "En el portal de Arixu",
+            credits = TrackCredits(
+                lyricists = listOf("Ferdinang"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Villancico Tradicional",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 122,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-ferdinang-en-el-portal-de-arixu.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-ferdinang-en-el-portal-de-arixu.webp",
+            lyrics = "En el canal ha nacido\nuna niña de ilusión,\nArixu, la niña del directo,\n¡qué bonita es su emoción!\nGTA VI y Fortnite,\nJosé y María en su portal.\n\n¡Arixu, Arixu, qué linda Navidad!\n¡Arixu, Arixu, vamos a cantar!\nCon cascabeles y zambomba,\n¡Arixu, Arixu, Feliz Navidad!\n\nComo ángeles de la guarda,\nNeus, Noopo, Rubencillo y Nekrun\ncuidan el chat con su ban\ny su bondad, uno a uno.\n\nPor el camino de estrellas\nvienen Dani, Christian y Abito,\ntres Reyes de Oriente\ncon regalos para la pequeñina.\n\n¡Arixu, Arixu, qué linda Navidad!\n¡Arixu, Arixu, vamos a cantar!\nCon cascabeles y zambomba,\n¡Arixu, Arixu, Feliz Navidad!\n\nLa plebe, como los peces,\nbeben y beben en el río.\nPiyu y Xeno, buey y mula,\ncalentitos junto a ella,\ny Ferdinang, el pastorcico,\ncon sus VIPs corderitos.\n\n¡Arixu, Arixu, qué linda Navidad!\n¡Arixu, Arixu, vamos a cantar!\nCon cascabeles y zambomba,\n¡Arixu, Arixu, Feliz Navidad!\n\n¡Feliz Navidad!\n¡Feliz Navidad!\n¡Feliz Navidad!\n¡Feliz Navidad!",
+            loreNote = "Un portal de Belén con mandos de Twitch, mods angelicales, Fortnite, GTA VI y Arixu bajo la estrella.",
+            releaseDate = "2026-12-24",
+            isFeatured = false,
+        ),
+        Track(
+            id = "trk-otn-neus-el-villancico-de-arixu",
+            title = "El villancico de Arixu",
+            credits = TrackCredits(
+                lyricists = listOf("Neus"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Temazo Navideño",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 159,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-neus-el-villancico-de-arixu.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-neus-el-villancico-de-arixu.webp",
+            lyrics = "Din, don, dan, ya llegó Navidad,\nlas luces se encienden, comienza a sonar.\nPrepara el chat, que empieza la función,\n¡Arixu está en directo, que suba la emoción!\n\nYa llegó diciembre, qué felicidad,\nArixu nos reúne una tarde más.\nCon risas y partidas, empieza el festival,\nen este rinconcito no hay nadie igual.\nLa pantalla se ilumina, se escucha una canción,\nel chat está preparado, comienza la diversión.\nQue suenen las campanas, que retumbe el salón,\n¡hoy baila toda Twitch al ritmo de esta canción!\n\nLaura en TikTok tiene ideas sin final,\ncon sus grandes ocurrencias hace al canal especial.\nNoopo está pendiente, siempre atento al chat,\nlas veinticuatro horas, ¡no se le escapa na'!\nRubén con sus webs demuestra su talento,\ny Neus siempre está dispuesta en cualquier momento.\nCuatro grandes compañeros, cada uno con su don,\nque ayudan a que brille esta gran transmisión.\n\nAy, Arixu, Arixu, reina del canal,\nesta Navidad contigo es mucho más especial.\nAy, Arixu, Arixu, vamos a bailar,\nque toda tu familia te viene a acompañar.\nDin, don, dan, que suene el tambor,\nque en este canal sobra el buen humor.\nDin, don, dan, que empiece el fiestón,\n¡Arixu es el regalo de esta celebración!\n\nLos VIP con sus coronas vienen a desfilar,\ny los que piden su VIP no paran de insistir.\nLos spammers con sus emotes no dejan de escribir,\n¡hay tanto movimiento que no se puede ni leer allí!\n\nSúbelo, súbelo, que empiece el meneo,\nque hasta Papá Noel quiere entrar al sorteo.\nMuévelo, muévelo, que suene el bajo,\n¡que en el canal de Arixu nadie se queda abajo!\n\nAy, Arixu, Arixu, reina del canal,\nque nunca se termine esta amistad tan especial.\nEntre risas y locuras, partidas y emoción,\n¡nos has regalado una segunda familia y un montón de ilusión!\n\nDin, don, dan, ya se acaba la canción,\npero mañana por la tarde vuelve a abrirse la emisión.\nQue venga Papá Noel, que venga Navidad...\n¡QUE EN EL CANAL DE ARIXU HAY FIESTA HASTA EL FINAL! 🎅🎄❤",
+            loreNote = "Setup navideño con gorro de Papá Noel, jersey de reno, árbol iluminado y código Arixu listo para el directo.",
+            releaseDate = "2026-12-24",
+            isFeatured = false,
+        ),
+    )
+
+    private fun tracksPart5(): List<Track> = listOf(
+        Track(
+            id = "trk-otn-jesulito-la-magia-vuelve-en-navidad-con-ari",
+            title = "La magia vuelve en Navidad con Ari",
+            credits = TrackCredits(
+                lyricists = listOf("Jesulito"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Pop Navideño",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 140,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-jesulito-la-magia-vuelve-en-navidad-con-ari.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-jesulito-la-magia-vuelve-en-navidad-con-ari.webp",
+            lyrics = "Esta noche brilla algo especial,\nlas estrellas anuncian Navidad,\ny entre tantos deseos por cumplir,\nhay uno que lleva tu nombre, Ari.\n\nSe encienden las luces de la ciudad,\nlas calles se llenan de felicidad,\nhay miles de sueños por despertar,\ny personas que nunca debemos olvidar.\n\nQue la vida te regale ilusión,\nque nunca se apague tu corazón,\nque encuentres motivos para sonreír,\ny mil momentos bonitos por vivir.\n\nY aunque el tiempo siga su camino,\nhay personas que iluminan el destino,\ny hoy quiero que puedas escuchar\nlo especial que eres en Navidad.\n\n¡Ari, feliz Navidad!\nQue nunca te falte felicidad,\nque todos tus sueños puedan florecer,\ny que tengas mil razones para creer.\n\n¡Ari, que brille tu luz!\nQue la vida te regale salud,\nporque hay personas que hacen magia al pasar,\ny tú eres una de ellas esta Navidad.\n\nQue lleguen abrazos sinceros,\nque se cumplan tus sueños enteros,\nque cada mañana te traiga emoción,\ny que nunca te falte cariño y amor.\n\nNo hacen falta regalos de oro,\nni grandes tesoros para celebrar,\nporque lo más bonito de estas fechas\nson las personas que nos hacen soñar.",
+            loreNote = "Pueblo nevado iluminado bajo un cielo estrellado con campanas doradas deseando una feliz Navidad a Ari.",
+            releaseDate = "2026-12-24",
+            isFeatured = false,
+        ),
+        Track(
+            id = "trk-otn-rubenillo-mazapan-y-ban",
+            title = "Mazapán y Ban",
+            credits = TrackCredits(
+                lyricists = listOf("Rubenillo"),
+                producersOrTools = listOf("Comunidad ImArixu", "Suno AI"),
+                featuredIn = "Operación Temazo: Edición Navidad",
+            ),
+            style = "Temazo Navideño",
+            eraId = "era-operacion-temazo-navideno",
+            durationSec = 147,
+            audioUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/audio/otn-rubenillo-mazapan-y-ban.mp3",
+            coverUrl = "https://xhlnplcdobwaqtfzcvxw.supabase.co/storage/v1/object/public/arixumusic-media/covers/tracks/otn-rubenillo-mazapan-y-ban.webp",
+            lyrics = "¡Venga, que se cae el turrón de la mesa!\n\nEs diciembre otra vez, ya llegó la Navidad,\nno quiero trabajar, tengo deudas sin pagar.\nPor lo menos tengo a Ari pa' pasarla bien,\ny a mi chica para darla también.\n\nComer de todo y no parar de engordar,\nEspaña va mal y si no trabajo el jefe me la mete doblá,\n¡ojalá, ojalá me paguen ya, eh!\n\nTengo al Papá Noel que se quiere meter de okupa,\nya lo que me faltaba, ¡menuda lupa!\nSolo me quedan los Reyes, qué cantar,\ny a Baltasar ya sabemos que no lo van a dejar entrar.\n\nGracias al código Arixu me ha llegao un extra de mazapán,\nya saben, si no lo ponen, les voy a regalar un ban.\nSubimos desde el sótano con la escalera a cuestas pa' poner la estrella,\nnos dio un bajón de tensión y casi acabamos debajo de ella.\n\nEl Piyuyín con sus amantes, ¡qué suerte de portal!,\nel Xeno y su bichota montando el festival.\nLa lotería ni me roza, solo me toca pagar,\ny yo que solo quería el token pa' poder brindar.\n\nA ver si llegamos a diez K en la morá,\nque si el chat aprieta, ¡sale el bombazo ya!\n\nComer de todo y no parar de engordar,\nEspaña va mal y si no trabajo el jefe me la mete doblá,\n¡ojalá, ojalá me paguen ya, eh!\n\n¡Gracias por el aguinaldo y feli' Navidad!",
+            loreNote = "Mazapanes, turrón y caos navideño en el chat para cerrar la gala por todo lo alto.",
+            releaseDate = "2026-12-24",
             isFeatured = false,
         ),
     )

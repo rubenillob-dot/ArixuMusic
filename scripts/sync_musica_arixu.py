@@ -121,6 +121,20 @@ ERA_PRESETS: dict[str, dict[str, Any]] = {
         "featured_in": "Especial Cumpleaños de ImArixu",
         "featured_count": 2,
     },
+    "canciones-operacion-temazo-navideno": {
+        "order": 4,
+        "id": "era-operacion-temazo-navideno",
+        "short_code": "otn",
+        "name": "Operación Temazo Navideño",
+        "description": "Edición Navidad de Operación Temazo: villancicos y temazos festivos creados por la comunidad de ImArixu.",
+        "accent_hex": "#00E676",
+        "playlist_id": "pl-operacion-temazo-navideno",
+        "playlist_title": "Operación Temazo Navideño",
+        "playlist_subtitle": "Los 13 temazos de la gala navideña de la comunidad de ImArixu",
+        "default_style": "Temazo Navideño",
+        "featured_in": "Operación Temazo: Edición Navidad",
+        "featured_count": 3,
+    },
 }
 
 
@@ -1037,7 +1051,7 @@ def build_catalog_dict(
         {
             "id": "pl-esenciales-imarixu",
             "title": "Esenciales de ArixuMusic",
-            "subtitle": "Selección destacada de Operación Temazo, Batalla de Arixulitos y Cumpleaños",
+            "subtitle": "Selección destacada de todas las eras de la comunidad de ImArixu",
             "coverUrl": join_url(covers_base_url, featured_cover_rel.removeprefix("covers/")),
             "eraId": primary_era.id,
             "trackIds": [t.track_id for t in featured_tracks],
@@ -1566,8 +1580,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--catalog-version",
         type=int,
-        default=2,
-        help="Número de versión entero del catálogo generado (por defecto: 2).",
+        default=5,
+        help="Número de versión entero del catálogo generado (por defecto: 5).",
     )
     parser.add_argument(
         "--skip-audio-copy",

@@ -19,7 +19,7 @@ Temazos, batallas y dedicatorias nacidas en directo, disponibles en **Android** 
 
 <p>
   <img src="https://img.shields.io/badge/Plataformas-Android_%26_Web_(PWA)-7F52FF?style=flat-square" alt="Android y Web PWA" />
-  <img src="https://img.shields.io/badge/Catálogo-29_canciones_·_3_eras-FF4D8D?style=flat-square" alt="Catálogo de 29 canciones y 3 eras" />
+  <img src="https://img.shields.io/badge/Catálogo-42_canciones_·_4_eras-FF4D8D?style=flat-square" alt="Catálogo de 42 canciones y 4 eras" />
   <img src="https://img.shields.io/badge/Privacidad-100%25_local_·_Sin_registro-00B8D4?style=flat-square" alt="Privacidad local" />
 </p>
 
@@ -39,13 +39,14 @@ Temazos, batallas y dedicatorias nacidas en directo, disponibles en **Android** 
 
 ## Catálogo
 
-**29 canciones** con portada, créditos y letra completa, organizadas en **3 eras** y **4 playlists** (*Esenciales de ArixuMusic* + una por era):
+**42 canciones** con portada, créditos y letra completa, organizadas en **4 eras** y **5 playlists** (*Esenciales de ArixuMusic* + una por era):
 
 | Era | Temas | Contenido |
 | :--- | :---: | :--- |
 | **Operación Temazo** | 13 | Temazos originales creados por la comunidad. |
 | **Batalla de Arixulitos** | 11 | Tiraderas, barras y duelos musicales del chat. |
 | **Cumpleaños de Arixu** | 5 | Dedicatorias y homenajes especiales para Ari. |
+| **Operación Temazo Navideño** | 13 | Villancicos y temazos navideños de la gala especial de Navidad. |
 
 ---
 
