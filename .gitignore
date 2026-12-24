@@ -9,6 +9,7 @@ kotlin-js-store/
 
 # Android & local SDK configuration
 local.properties
+keystore.properties
 captures/
 *.apk
 *.ap_

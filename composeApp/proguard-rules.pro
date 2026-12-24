@@ -13,9 +13,13 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 -keep,includedescriptorclasses class com.imarixu.arixumusic.domain.model.**$$serializer { *; }
+-keep,includedescriptorclasses class com.imarixu.arixumusic.domain.mood.**$$serializer { *; }
 -keep,includedescriptorclasses class com.imarixu.arixumusic.domain.settings.**$$serializer { *; }
 -keep,includedescriptorclasses class com.imarixu.arixumusic.data.local.**$$serializer { *; }
 -keepclassmembers class com.imarixu.arixumusic.domain.model.** {
+    *** Companion;
+}
+-keepclassmembers class com.imarixu.arixumusic.domain.mood.** {
     *** Companion;
 }
 -keepclassmembers class com.imarixu.arixumusic.domain.settings.** {
